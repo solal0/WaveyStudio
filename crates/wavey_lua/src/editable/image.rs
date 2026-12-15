@@ -14,7 +14,7 @@ use mlua::{
 use wavey_dom::editable::{self, lock, Editable, Pixels};
 use wavey_dom::Ref;
 
-use super::{budget, editable_ref, publish, Env};
+use super::{editable_ref, publish};
 use crate::datatypes::misc::LuaVector2;
 use blend::{alpha_of, color, combine, Combine, Lock, Paint};
 
@@ -25,8 +25,6 @@ const MAX_SIZE: u32 = 1024;
 pub(crate) struct LuaEditableImage {
     pub(crate) referent: Ref,
     pub(crate) pixels: Arc<Mutex<Pixels>>,
-    /// See `LuaEditableMesh::token`.
-    pub(crate) token: Arc<()>,
 }
 
 pub(crate) fn vector2(value: &Value, what: &str) -> Result<(f32, f32)> {
@@ -56,17 +54,12 @@ fn checked_size(method: &str, (x, y): (f32, f32)) -> Result<(u32, u32)> {
     Ok((x as u32, y as u32))
 }
 
-/// A new image of these pixels, or nothing when a client's budget has no
-/// room for it.
+/// A new image of these pixels. Never nothing: Wavey has no client editable
+/// budget (owner decision, DECISIONS.md D-26), where Roblox hands back `nil`.
 pub(crate) fn from_rgba(
     lua: &Lua,
-    env: &Env,
     (width, height, rgba): (u32, u32, Vec<u8>),
 ) -> Result<Option<LuaEditableImage>> {
-    let cost = budget::image_cost(width, height);
-    if !budget::admit(lua, env.client, false, cost) {
-        return Ok(None);
-    }
     let pixels = Arc::new(Mutex::new(Pixels {
         width,
         height,
@@ -77,16 +70,13 @@ pub(crate) fn from_rgba(
     let image = LuaEditableImage {
         referent,
         pixels,
-        token: Arc::default(),
     };
-    budget::hold(lua, env.client, referent, false, cost, &image.token);
     Ok(Some(image))
 }
 
 /// `AssetService:CreateEditableImage`.
 pub(crate) fn create(
     lua: &Lua,
-    env: &Env,
     options: Option<Table>,
 ) -> Result<Option<LuaEditableImage>> {
     let size: Value = match &options {
@@ -97,7 +87,7 @@ pub(crate) fn create(
         Value::Nil => (DEFAULT_SIZE, DEFAULT_SIZE),
         size => checked_size("AssetService:CreateEditableImage", vector2(&size, "Size")?)?,
     };
-    from_rgba(lua, env, (w, h, vec![0; (w * h * 4) as usize]))
+    from_rgba(lua, (w, h, vec![0; (w * h * 4) as usize]))
 }
 
 impl LuaEditableImage {
@@ -404,9 +394,8 @@ impl UserData for LuaEditableImage {
         );
         transform::add(methods);
         project::add(methods);
-        methods.add_method("Destroy", |lua, this, ()| {
+        methods.add_method("Destroy", |_, this, ()| {
             editable::withdraw(this.referent);
-            budget::release(lua, this.referent);
             Ok(())
         });
     }

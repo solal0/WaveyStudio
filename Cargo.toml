@@ -39,6 +39,11 @@ lto = "thin"
 # GPUI Kit's own recommendation: the toolkit and its text/layout stack are far
 # too slow unoptimised, even for a debug build of the editor.
 [profile.dev.package]
+# The Luau VM and compiler (C++, built by mlua-sys) and their bindings: unoptimised,
+# a script runs many times slower, and a big ModuleScript (a GTA map's packed
+# model data) compiles for longer than the script timeout allows.
+mlua-sys = { opt-level = 3 }
+mlua = { opt-level = 3 }
 gpui-pre = { opt-level = 3 }
 gpui-component = { opt-level = 3 }
 gpui-kit = { opt-level = 3 }

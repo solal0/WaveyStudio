@@ -311,9 +311,8 @@ pub(super) fn add<M: UserDataMethods<LuaEditableMesh>>(methods: &mut M) {
             Ok(vector(std::array::from_fn(|i| (min[i] + max[i]) / 2.0)))
         })
     });
-    methods.add_method("Destroy", |lua, this, ()| {
+    methods.add_method("Destroy", |_, this, ()| {
         wavey_dom::editable::withdraw(this.referent);
-        super::super::budget::release(lua, this.referent);
         let mut mesh = wavey_dom::editable::lock(&this.mesh.0);
         let version = mesh.version + 1;
         *mesh = MeshData {

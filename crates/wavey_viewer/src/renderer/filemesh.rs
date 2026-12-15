@@ -124,9 +124,9 @@ impl FileMeshes {
     ) -> Self {
         let image_layout = texture::layout(device);
         let appearance_layout = appearance::layout(device);
-        // Clamped, not repeated: a mesh's UVs are an authored atlas, not a
-        // tiling pattern the way a `Texture` face is.
-        let sampler = texture::sampler(device, wgpu::AddressMode::ClampToEdge, quality.anisotropy);
+        // Repeated, as Roblox draws a MeshPart's texture: UVs past 0..1 tile it
+        // (a building's brick wall), and an atlas inside 0..1 looks the same.
+        let sampler = texture::sampler(device, wgpu::AddressMode::Repeat, quality.anisotropy);
         let layouts = Layouts {
             frame: frame_layout,
             image: &image_layout,
@@ -259,7 +259,7 @@ impl FileMeshes {
     /// Re-views every mesh texture and `SurfaceAppearance` map at the new cap and
     /// anisotropy. Nothing is decoded, uploaded or re-batched.
     pub(super) fn set_quality(&mut self, device: &wgpu::Device, quality: &QualityProfile) {
-        self.sampler = texture::sampler(device, wgpu::AddressMode::ClampToEdge, quality.anisotropy);
+        self.sampler = texture::sampler(device, wgpu::AddressMode::Repeat, quality.anisotropy);
         self.texture_max_size = quality.texture_max_size;
         self.images.rebind(
             device,

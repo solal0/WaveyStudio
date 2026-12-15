@@ -333,23 +333,43 @@ impl Project {
         }
         self.library.replace_all(records);
 
-        // Typed imports for whatever needs one.
-        let cancel_flag = cancel;
-        for (rel, meta) in self.library.records() {
-            if !matches!(meta.status, Status::Stale | Status::PendingImport) {
-                continue;
+        // Typed imports for whatever needs one, on every core: a dropped map of
+        // tens of thousands of models imports in minutes, not hours.
+        let pending: Vec<String> = match self.read_only {
+            true => Vec::new(),
+            false => self
+                .library
+                .records()
+                .into_iter()
+                .filter(|(_, meta)| matches!(meta.status, Status::Stale | Status::PendingImport))
+                .map(|(rel, _)| rel)
+                .collect(),
+        };
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let outcomes = Mutex::new((Vec::new(), Vec::new()));
+        let workers = std::thread::available_parallelism().map_or(1, |n| n.get()).min(pending.len());
+        std::thread::scope(|scope| {
+            for _ in 0..workers {
+                scope.spawn(|| loop {
+                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some(rel) = pending.get(i) else { break };
+                    let outcome = self.process(rel, cancel);
+                    let mut outcomes = outcomes.lock().unwrap_or_else(|e| e.into_inner());
+                    match outcome {
+                        Ok(meta) if meta.status == Status::ImportFailed => {
+                            outcomes.0.push((rel.clone(), meta.messages.join("; ")));
+                        }
+                        Ok(_) => {}
+                        Err(err) => outcomes.1.push(err.to_string()),
+                    }
+                });
             }
-            if self.read_only {
-                continue;
-            }
-            match self.process(&rel, cancel_flag) {
-                Ok(meta) if meta.status == Status::ImportFailed => {
-                    report.failed.push((rel, meta.messages.join("; ")));
-                }
-                Ok(_) => {}
-                Err(err) => report.errors.push(err.to_string()),
-            }
-        }
+        });
+        let (mut failed, mut errors) = outcomes.into_inner().unwrap_or_else(|e| e.into_inner());
+        failed.sort();
+        errors.sort();
+        report.failed.extend(failed);
+        report.errors.extend(errors);
         self.save_hashes();
         report
     }

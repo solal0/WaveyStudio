@@ -400,6 +400,15 @@ impl Deadline {
         at
     }
 
+    /// Gives the running thread its whole budget again: what the engine
+    /// itself spent (compiling a `require`d module's source, which a 1 GB
+    /// data module takes seconds over) is not script time.
+    pub(crate) fn refresh(lua: &Lua) {
+        if let Some(deadline) = lua.app_data_ref::<Deadline>() {
+            deadline.at.set(Instant::now() + deadline.budget);
+        }
+    }
+
     /// Runs `f`, a thread's resumption, with the whole budget, and gives
     /// what runs after it (the thread that resumed it, the scheduler) a
     /// fresh one: a thread the timeout killed doesn't take its resumer down

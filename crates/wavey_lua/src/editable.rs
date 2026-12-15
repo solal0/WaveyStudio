@@ -5,7 +5,6 @@
 //! `Content::Object` a property holds.
 
 mod assets;
-pub(crate) mod budget;
 pub(crate) mod image;
 pub(crate) mod mesh;
 mod parts;
@@ -88,7 +87,6 @@ fn handle(lua: &Lua, referent: Ref) -> Result<Option<AnyUserData>> {
         Some(Editable::Image(pixels)) => lua.create_userdata(LuaEditableImage {
             referent,
             pixels,
-            token: Arc::default(),
         })?,
         Some(Editable::Mesh(mesh)) => mesh::handle(lua, referent, mesh)?,
         None => return Ok(None),
@@ -119,8 +117,6 @@ pub(crate) struct Env {
     /// `game.GameId`: whose experience the place is.
     pub(crate) universe: u64,
     pub(crate) cache_dir: Option<PathBuf>,
-    /// A client, whose editables come out of a memory budget.
-    pub(crate) client: bool,
     /// The command bar or a plugin rather than a running game.
     pub(crate) edit: bool,
 }
@@ -143,7 +139,6 @@ impl Env {
             owners,
             universe,
             cache_dir,
-            client: false,
             edit: true,
         })
     }
@@ -223,15 +218,10 @@ fn fixed_option(options: &Option<Table>) -> Result<bool> {
     }
 }
 
-/// A new mesh, or nothing when a client's budget has no room for it.
-fn budgeted(lua: &Lua, env: &Env, data: mesh::MeshData) -> Result<Option<LuaEditableMesh>> {
-    let cost = budget::mesh_cost(&data);
-    if !budget::admit(lua, env.client, true, cost) {
-        return Ok(None);
-    }
-    let made = mesh::new_mesh(lua, data);
-    budget::hold(lua, env.client, made.referent, true, cost, &made.token);
-    Ok(Some(made))
+/// A new mesh. Never nothing: Wavey has no client editable budget (owner
+/// decision, DECISIONS.md D-26), where Roblox hands back `nil`.
+fn made(lua: &Lua, data: mesh::MeshData) -> Result<Option<LuaEditableMesh>> {
+    Ok(Some(mesh::new_mesh(lua, data)))
 }
 
 /// `AssetService`'s editable members; `None` for any other key.
@@ -240,7 +230,7 @@ pub(crate) fn member(lua: &Lua, env: &Rc<Env>, key: &str) -> Result<Option<Value
     let f = match key {
         "CreateEditableImage" => {
             lua.create_function(move |lua, (_this, options): (Value, Option<Table>)| {
-                image::create(lua, &env, options)
+                image::create(lua, options)
             })?
         }
         "CreateEditableImageAsync" => lua.create_function(
@@ -250,7 +240,7 @@ pub(crate) fn member(lua: &Lua, env: &Rc<Env>, key: &str) -> Result<Option<Value
         )?,
         // An empty mesh is never fixed, whatever the options ask.
         "CreateEditableMesh" => lua.create_function(move |lua, _: mlua::MultiValue| {
-            budgeted(lua, &env, mesh::MeshData::default())
+            made(lua, mesh::MeshData::default())
         })?,
         "CreateEditableMeshAsync" => lua.create_function(
             move |lua, (_this, content, options): (Value, Value, Option<Table>)| {
@@ -259,7 +249,7 @@ pub(crate) fn member(lua: &Lua, env: &Rc<Env>, key: &str) -> Result<Option<Value
                 data.fixed = fixed;
                 data.in_edit = env.edit;
                 data.version = 0;
-                budgeted(lua, &env, data)
+                made(lua, data)
             },
         )?,
         "CreateMeshPartAsync" => lua.create_function(

@@ -678,11 +678,6 @@ pub const TESTS: &[Test] = &[
         tolerance: &[],
     },
     Test {
-        name: "EditableBudget",
-        source: include_str!("../conformance/tests/EditableBudget.luau"),
-        tolerance: &[],
-    },
-    Test {
         name: "DragDetectorApi",
         source: include_str!("../conformance/tests/DragDetectorApi.luau"),
         tolerance: &[],
@@ -833,10 +828,6 @@ pub const CLIENT_FOLDER: &str = "ConformanceClient";
 /// Client modules, by name: `Shared` and each test's client half.
 const CLIENT_MODULES: &[(&str, &str)] = &[
     ("Shared", include_str!("../conformance/client/Shared.luau")),
-    (
-        "EditableBudget",
-        include_str!("../conformance/client/EditableBudget.luau"),
-    ),
     (
         "CameraInput",
         include_str!("../conformance/client/CameraInput.luau"),

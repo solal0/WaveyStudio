@@ -163,5 +163,5 @@ pub(super) fn image_async(
             decode(bytes).ok_or_else(|| error(format!("Failed to load texture {uri}")))?
         }
     };
-    image::from_rgba(lua, env, pixels)
+    image::from_rgba(lua, pixels)
 }

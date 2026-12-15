@@ -239,7 +239,6 @@ impl ServerHooks {
             owners: config.asset_owners.clone(),
             universe: config.game_id as u64,
             cache_dir: config.cache_dir.clone(),
-            client: self.client.get(),
             edit: false,
         })
     }

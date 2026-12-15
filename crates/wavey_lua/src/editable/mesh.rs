@@ -71,9 +71,6 @@ impl MeshSource for SharedMesh {
 pub(crate) struct LuaEditableMesh {
     pub(crate) referent: Ref,
     pub(crate) mesh: Arc<SharedMesh>,
-    /// Alive while a script holds the handle it was made as (a client's
-    /// budget counts it until then).
-    pub(crate) token: Arc<()>,
 }
 
 impl LuaEditableMesh {
@@ -185,18 +182,13 @@ pub(crate) fn handle(lua: &Lua, referent: Ref, mesh: Arc<dyn MeshSource>) -> Res
     lua.create_userdata(LuaEditableMesh {
         referent,
         mesh,
-        token: Arc::default(),
     })
 }
 
 pub(crate) fn new_mesh(lua: &Lua, data: MeshData) -> LuaEditableMesh {
     let mesh = Arc::new(SharedMesh(Mutex::new(data)));
     let referent = super::publish(lua, Editable::Mesh(mesh.clone()));
-    LuaEditableMesh {
-        referent,
-        mesh,
-        token: Arc::default(),
-    }
+    LuaEditableMesh { referent, mesh }
 }
 
 /// A mesh of the triangles given, for an engine-made part (a fragment).
