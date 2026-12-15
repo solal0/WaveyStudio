@@ -4,11 +4,11 @@ One pass over a place before it goes to Roblox, listing what would break or
 look wrong once players join. In the editor it's View › Pre-publish Check
 (or the Pre-publish tile on the Home tab), and File › Save to Roblox /
 Publish to Roblox runs it before the confirmation. For CI it's
-`rbxaudit --prepublish`.
+`waveyaudit --prepublish`.
 
 Every finding has a severity:
 
-- **error** (High): fix it before publishing. `rbxaudit` exits 1 when there
+- **error** (High): fix it before publishing. `waveyaudit` exits 1 when there
   is one.
 - **warning** (Medium): probably a bug, worth a look.
 - **info** (Low): a note or a cleanup.
@@ -108,13 +108,13 @@ linked to a Roblox place) turns it back on.
 ## CI
 
 ```sh
-rbxaudit --prepublish place.rbxl            # one line per finding, then a summary
-rbxaudit --prepublish --json place.rbxl     # one JSON object
-rbxaudit --prepublish --offline place.rbxl  # don't ask the asset service
+waveyaudit --prepublish place.rbxl            # one line per finding, then a summary
+waveyaudit --prepublish --json place.rbxl     # one JSON object
+waveyaudit --prepublish --offline place.rbxl  # don't ask the asset service
 ```
 
 The JSON has `findings` (each with `severity`, `check`, `title`, `path`,
 `line` or `null`, and `message`) and `summary` (`high`, `medium`, `low`).
 The exit code is 1 when there's at least one error, 0 otherwise, and 2 for
-bad usage or a file that can't be read. Without `--prepublish`, `rbxaudit`
+bad usage or a file that can't be read. Without `--prepublish`, `waveyaudit`
 runs only the Security Audit, as before.

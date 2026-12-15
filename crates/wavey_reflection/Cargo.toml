@@ -1,0 +1,20 @@
+[package]
+name = "wavey_reflection"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+# The API dump is a 4 MB asset; only binaries that actually need it opt in.
+embedded-dump = []
+
+[dependencies]
+# A class's default values are handed out as the DOM's own `Variant`s, so a
+# caller can compare them with, or write them beside, what a file stored.
+wavey_dom = { path = "../wavey_dom" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+# Class lookups (`is_subclass_of`, defaults) run per instance in hot loops.
+rustc-hash = "2"

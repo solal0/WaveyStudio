@@ -1,7 +1,7 @@
-# Runs a place's TestEZ / Jest-Lua specs headlessly with `rbxlua test`
-# (see docs/testing.md). Builds rbxlua from this repository at `branch`; the
+# Runs a place's TestEZ / Jest-Lua specs headlessly with `waveylua test`
+# (see docs/testing.md). Builds waveylua from this repository at `branch`; the
 # Swatinem cache keeps that to the first run.
-name: rbxlua test
+name: waveylua test
 description: Run a Roblox place's Luau specs without Studio
 inputs:
   place:
@@ -18,9 +18,9 @@ inputs:
   junit:
     description: Where to write JUnit XML (empty for none)
     required: false
-    default: rbxlua-test.xml
+    default: waveylua-test.xml
   branch:
-    description: The rbx-native branch to build rbxlua from
+    description: The Wavey Studio branch to build waveylua from
     required: false
     default: dev
 runs:
@@ -29,12 +29,12 @@ runs:
     - uses: dtolnay/rust-toolchain@stable
     - uses: Swatinem/rust-cache@v2
       with:
-        key: rbxlua-${{ inputs.branch }}
-    - name: Install rbxlua
+        key: waveylua-${{ inputs.branch }}
+    - name: Install waveylua
       shell: bash
       run: |
         cargo install --locked --git https://github.com/chteau/rbx-native \
-          --branch "${{ inputs.branch }}" rbx_parser_cli --bin rbxlua
+          --branch "${{ inputs.branch }}" wavey_parser_cli --bin waveylua
     - name: Run specs
       shell: bash
       env:
@@ -47,4 +47,4 @@ runs:
         [ -n "$FILTER" ] && args+=(--filter "$FILTER")
         for root in $ROOTS; do args+=(--root "$root"); done
         [ -n "$JUNIT" ] && args+=(--junit "$JUNIT")
-        rbxlua "${args[@]}"
+        waveylua "${args[@]}"

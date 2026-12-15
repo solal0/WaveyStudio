@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds RbxNative.icns, the macOS bundle icon, from the app SVG with resvg
+# Builds Wavey Studio.icns, the macOS bundle icon, from the app SVG with resvg
 # (`cargo install resvg`): every size macOS asks for, PNG-encoded, with the
 # margin Apple's icon grid leaves (824 of 1024) so it sits right in the Dock.
 #
 # Usage: make-icns.sh <app.svg> <out.icns>
-#   .github/release/make-icns.sh packaging/flatpak/io.github.chteau.rbx_native.Editor.svg .github/release/RbxNative.icns
+#   .github/release/make-icns.sh packaging/flatpak/io.github.chteau.rbx_native.Editor.svg .github/release/Wavey Studio.icns
 set -euo pipefail
 
 svg="$1"

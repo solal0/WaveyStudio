@@ -33,7 +33,7 @@ run() {
 # those stale numbers would be printed and written to JSON under the *current*
 # commit. bench.ps1 checks $LASTEXITCODE for the same reason.
 LOG="$OUT/build.log"
-if ! run cargo build --release --example bench -p rbx_viewer >"$LOG" 2>&1; then
+if ! run cargo build --release --example bench -p wavey_viewer >"$LOG" 2>&1; then
   cat "$LOG" >&2
   echo "error: the benchmark did not build; target/ may still hold an older binary" >&2
   exit 1

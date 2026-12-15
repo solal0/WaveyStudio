@@ -1,14 +1,14 @@
 # Animation Graph behaviour measured in real Studio
 
-Measured 2026-10-28 in Roblox Studio 0.745 (Vinegar, Linux) for rbx-native.
+Measured 2026-10-28 in Roblox Studio 0.745 (Vinegar, Linux) for Wavey Studio.
 This covers what `docs/research/animation.md` §6 could only infer from the
 docs. Over, Add and Subtract were already held to Studio by
-`crates/rbx_animation/tests/studio_graph.rs` (to 1e-3, Cartesian Blend2D
+`crates/wavey_animation/tests/studio_graph.rs` (to 1e-3, Cartesian Blend2D
 on a square too).
 
 ## How
 
-`crates/rbx_animation/tests/studio_graph_probe.rs` (an ignored test,
+`crates/wavey_animation/tests/studio_graph_probe.rs` (an ignored test,
 `RBX_GRAPH_OUT=<dir>`) writes `probe.rbxl` and `probe.lua`. The place holds
 a rig with four Motor6Ds `P0..P3/J` and local KeyframeSequences:
 
@@ -99,13 +99,13 @@ locally. `GetAttribute("EntryState")` returns the `State` ObjectValue.
   `<Ref name="__attrRef_EntryState">RBX…</Ref>` straight after the blob.
 
 The graph subtree of that save is
-`tests/fixtures/studio_state_machine.rbxmx`. `rbx_xml` now folds
+`tests/fixtures/studio_state_machine.rbxmx`. `wavey_xml` now folds
 `__attrRef_*` into the blob on reading and splits it back out on writing.
 
 ## Second pass: triggers, events, state machines, phase sync
 
 Measured 2026-10-28/29 in the same Studio, with the same harness. The
-graphs are in `crates/rbx_animation/tests/studio_graph_probe/unknowns.rs`.
+graphs are in `crates/wavey_animation/tests/studio_graph_probe/unknowns.rs`.
 Two clip sets were added: `MA`/`MB` hold P0/P1 at x = 1 for a one-second
 loop, with `KeyframeMarker`s `Ev` "A0".."A3" at 0, 0.25, 0.5 and 0.75 s
 and "B0".."B3" at 0.1, 0.35, 0.6 and 0.85 s. `L1`/`L2` loop P0/P1 from
@@ -126,7 +126,7 @@ Four things about the harness:
   read so far. A target whose INST chunk comes later stays an unresolved
   `InstanceHandle` (`:Get()` returns nil, and Studio saves it back as
   referent `0xFFFFFFFF`), and the state machine plays nothing. Studio
-  writes every INST chunk before the first PROP. `rbx_binary` used to
+  writes every INST chunk before the first PROP. `wavey_binary` used to
   write each class's PROPs right after its INST, and `AnimationNodeDefinition`
   is seen before `ObjectValue`, so every `EntryState` it wrote was lost.
   The referent numbers, the blob bytes and the PRNT order were not the

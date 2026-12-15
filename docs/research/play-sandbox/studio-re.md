@@ -97,7 +97,7 @@ which auth header the request carries. A mitmproxy capture of one pulse would se
 labels and `-task` itself were seen near the builder); how `-rbxTransportToken` is minted
 and checked; whether the local server still hits any web API for the client's identity.
 
-## What this means for rbx-native
+## What this means for Wavey Studio
 
 - Presence: we can show "In Studio" by sending the same pulse every 60 s with
   `studioLocationInfo`, using the user's own session auth. Needs one captured request to

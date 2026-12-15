@@ -2,7 +2,7 @@
 
 Studio stops a playtest's scripts at breakpoints: Watch, Call Stack, the
 stepping buttons, and per-breakpoint **Trigger At** contexts (Client,
-Server, Edit). This is how rbx-native does it against a real Roblox server
+Server, Edit). This is how Wavey Studio does it against a real Roblox server
 and client it cannot attach to.
 
 ## Constraints (Roblox docs, 2026-10-14)
@@ -22,7 +22,7 @@ and client it cannot attach to.
 
 ## Design
 
-**Instrumentation at publish** (`rbx_play::instrument`). Each script with
+**Instrumentation at publish** (`wavey_play::instrument`). Each script with
 breakpoints is rewritten in the published copy only. The first statement
 on each line gets, on that same line,
 
@@ -43,7 +43,7 @@ if __rbxdbg_B[N] or __rbxdbg_D.s then __rbxdbg_H(ID, N, "a b", {a, b}, COND, LOG
   requires the probe's `__rbxnative_debug` module. It passes each side's
   breakpoints that are active from the start, so code that runs at
   startup stops before the editor's first message arrives.
-- Each hooked script is compile-checked with Luau (`rbx_lua::compile_check`).
+- Each hooked script is compile-checked with Luau (`wavey_lua::compile_check`).
   A script that fails, e.g. with too many upvalues, is published as it was,
   with a warning in Output.
 

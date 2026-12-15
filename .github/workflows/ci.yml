@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install system dependencies
-        # rbx_studio (GPUI Kit) needs these for window/input handling on X11.
+        # wavey_studio (GPUI Kit) needs these for window/input handling on X11.
         run: |
           sudo apt-get update
           sudo apt-get install -y libxkbcommon-x11-dev libx11-xcb-dev libssl-dev libfontconfig1-dev
@@ -54,7 +54,7 @@ jobs:
       # a caller for, and `useless_conversion` on type widths that differ by
       # target (a C `unsigned long` is 32 bits here and 64 on Linux). Code
       # behind a `target_os` gate can pass clippy on Linux and fail it here,
-      # rbx_studio's X11-only helpers did, so it runs on this target too.
+      # wavey_studio's X11-only helpers did, so it runs on this target too.
       - name: cargo clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 

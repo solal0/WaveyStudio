@@ -39,10 +39,10 @@ trap 'rm -rf "$work_dir"' EXIT
 
 stamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 placeholder="$work_dir/README.md"
-echo "rbx-native PR screenshot(s), published $stamp — see the other file(s) in this gist." \
+echo "Wavey Studio PR screenshot(s), published $stamp — see the other file(s) in this gist." \
   >"$placeholder"
 
-gist_url=$(gh gist create --desc "rbx-native PR screenshot(s) — $stamp" "$placeholder")
+gist_url=$(gh gist create --desc "Wavey Studio PR screenshot(s) — $stamp" "$placeholder")
 gist_id=${gist_url##*/}
 
 clone_dir="$work_dir/clone"

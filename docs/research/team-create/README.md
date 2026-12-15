@@ -1,10 +1,10 @@
-# Team Create: the wire protocol, as verified (native client in `crates/rbx_tc`)
+# Team Create: the wire protocol, as verified (native client in `crates/wavey_tc`)
 
 Everything here was seen on the wire between a real Studio 0.749 and a real
-CloudEdit server, through a plaintext relay (`crates/rbx_tc/examples/relay.rs`
-plus the gamejoin proxy in `rbx-native-targets/tools/tc-capture/`), and
+CloudEdit server, through a plaintext relay (`crates/wavey_tc/examples/relay.rs`
+plus the gamejoin proxy in `wavey-targets/tools/tc-capture/`), and
 replayed with our own client. Control plane (REST) is in
-`crates/rbx_cloud/src/team_create.rs`.
+`crates/wavey_cloud/src/team_create.rs`.
 
 ## Join (gamejoin)
 
@@ -70,7 +70,7 @@ session says why in its close code (`session::describe_close`).
 
 ## Per-build constants
 
-`crates/rbx_tc/src/builds/<version>/` and `transport::BUILD_*` hold what the
+`crates/wavey_tc/src/builds/<version>/` and `transport::BUILD_*` hold what the
 server checks that changes with Roblox's client build: the ClientHello
 extension values, the flag list and digest in `90`, the block in `8a`, the
 `92` mask. They were identical across two sessions of one build. For a new
@@ -90,11 +90,11 @@ open while live Studio has no values here.
 ## One account, two sessions
 
 An account gets one Team Create session per place. Seen live with two
-RbxNative instances on one account: the newer join wins, and the older
+Wavey Studio instances on one account: the newer join wins, and the older
 session is closed with application code `0x114` right away. Rejoining from
 the evicted one evicts the other the same way, so the two can trade the
 session back and forth. `0x101` (an earlier session still held) never showed
-up in those runs. What Roblox Studio itself shows when RbxNative takes its
+up in those runs. What Roblox Studio itself shows when Wavey Studio takes its
 session wasn't checked: the Studio install used for testing is signed in
 with another account.
 

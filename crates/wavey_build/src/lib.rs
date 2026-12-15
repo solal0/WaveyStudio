@@ -1,0 +1,480 @@
+//! Wavey Build (spec §10): a saved project and a build profile in, a Game
+//! Build out: the Player renamed for the game, `data/game.wavepack`,
+//! licences, README and `build-info.json`, plus a report and, for release,
+//! a zip. Local, offline and repeatable: it never uploads, never downloads,
+//! never touches the project's sources, and never invokes a compiler (the
+//! Player is a prebuilt template). The previous build stays where it was
+//! until the new one has passed every stage.
+//!
+//! Entry point: [`build`]. Studio and the `wavey` CLI both call it.
+
+mod bundle;
+pub mod diagnostic;
+mod package;
+pub mod profile;
+mod report;
+mod resolve;
+mod roblox;
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::Instant;
+
+pub use diagnostic::{Diagnostic, Severity};
+pub use profile::Profile;
+
+use resolve::Plan;
+use roblox::Kept;
+
+/// One build's inputs.
+#[derive(Clone, Debug)]
+pub struct Options {
+    /// The project folder (or any path inside it).
+    pub project: PathBuf,
+    pub profile: String,
+    /// The Player runtime template (spec §10.7): the `waveyplayer.exe`
+    /// shipped beside Studio and the CLI.
+    pub player: PathBuf,
+    /// The asset cache the kept Roblox content is read from (`None`: the
+    /// user's, `%LOCALAPPDATA%\wavey\assets`).
+    pub cache: Option<PathBuf>,
+    /// Set from another thread to stop the build before its next stage; the
+    /// last good build stays in place (see [`Failure::cancelled`]).
+    pub cancel: Option<Arc<AtomicBool>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stage {
+    Preflight,
+    Resolve,
+    Validate,
+    Package,
+    Bundle,
+    Verify,
+    Smoke,
+    Emit,
+}
+
+impl Stage {
+    pub fn name(self) -> &'static str {
+        match self {
+            Stage::Preflight => "preflight",
+            Stage::Resolve => "resolve",
+            Stage::Validate => "validate",
+            Stage::Package => "package",
+            Stage::Bundle => "bundle",
+            Stage::Verify => "verify",
+            Stage::Smoke => "smoke-test",
+            Stage::Emit => "emit",
+        }
+    }
+}
+
+/// A finished build.
+#[derive(Debug)]
+pub struct Outcome {
+    /// The Game Build folder.
+    pub output: PathBuf,
+    pub program: PathBuf,
+    pub archive: Option<PathBuf>,
+    /// `build-report.json`, beside the output folder.
+    pub report: PathBuf,
+    pub diagnostics: Vec<Diagnostic>,
+    pub assets: usize,
+    pub roblox_files: usize,
+    pub pack_bytes: u64,
+}
+
+/// A build that stopped.
+#[derive(Debug)]
+pub struct Failure {
+    pub stage: Stage,
+    pub diagnostics: Vec<Diagnostic>,
+    /// The report of the failed build, when it got far enough to write one.
+    pub report: Option<PathBuf>,
+}
+
+/// The diagnostic code of a build stopped by [`Options::cancel`].
+pub const CANCELLED: &str = "cancelled";
+
+impl Failure {
+    /// Whether the build stopped because it was cancelled.
+    pub fn cancelled(&self) -> bool {
+        self.diagnostics.iter().any(|d| d.rule == CANCELLED)
+    }
+
+    /// The `wavey build` exit code (spec §10.9): 3 when the output failed
+    /// verification, 4 when it failed its smoke test, else 1.
+    pub fn exit_code(&self) -> u8 {
+        match self.stage {
+            Stage::Verify => 3,
+            Stage::Smoke => 4,
+            _ => 1,
+        }
+    }
+}
+
+/// Builds `options.project` with `options.profile`; `stage` hears each
+/// stage as it starts.
+pub fn build(options: &Options, stage: &dyn Fn(Stage)) -> Result<Outcome, Failure> {
+    let mut run = Run {
+        diags: Vec::new(),
+        timings: Vec::new(),
+        clock: Instant::now(),
+        stage: Stage::Preflight,
+        notify: stage,
+        cancel: options.cancel.as_deref(),
+    };
+    let started = std::time::SystemTime::now();
+    run.enter(Stage::Preflight)?;
+    let (project, profile) = run.preflight(options)?;
+    run.enter(Stage::Resolve)?;
+    let plan = resolve::resolve(&project, &profile, &mut run.diags);
+    let cache = wavey_assets::AssetCache::new(options.cache.clone()).ok();
+    let kept = match &cache {
+        Some(cache) if profile.carry_roblox => roblox::collect(cache, plan.roblox.clone()),
+        _ => Kept::default(),
+    };
+    run.enter(Stage::Validate)?;
+    run.validate(&project, &profile, &kept);
+    run.check()?;
+
+    let root = project.root().to_path_buf();
+    let work = root.join("build/.work").join(&profile.name);
+    let staged = work.join("game");
+    run.enter(Stage::Package)?;
+    let _ = std::fs::remove_dir_all(&work);
+    let data = staged.join("data");
+    std::fs::create_dir_all(&data).map_err(|err| run.fail(format!("{}: {err}", data.display())))?;
+    let pack_path = data.join("game.wavepack");
+    let manifest =
+        package::write(&project, &plan, &kept, &pack_path).map_err(|err| run.fail(err))?;
+
+    run.enter(Stage::Bundle)?;
+    let pack_bytes = std::fs::read(&pack_path).map_err(|err| run.fail(err.to_string()))?;
+    let pack_sha = wavey_pack::sha256(&pack_bytes);
+    let title = package::title(&project);
+    let exe = bundle::exe_name(profile.exe_name.as_deref().unwrap_or(&title));
+    let info = bundle::build_info(&manifest, &pack_sha);
+    let readme = bundle::readme(&title, &manifest.game.version, &exe, &manifest.game.game_id);
+    let program = bundle::lay_out(&staged, &options.player, &exe, &info, &readme)
+        .map_err(|err| run.fail(err))?;
+
+    run.enter(Stage::Verify)?;
+    run.verify(&pack_path, &plan)?;
+
+    let final_dir = root.join(&profile.directory);
+    let report_path = PathBuf::from(format!("{}.report.json", final_dir.display()));
+    let mut smoke = None;
+    if let Some(frames) = profile.smoke_frames {
+        run.enter(Stage::Smoke)?;
+        let tried = bundle::smoke_test(&program, &work.join("sandbox"), frames)
+            .map_err(|err| run.fail(err))?;
+        if !tried.ok {
+            let errors: Vec<String> = tried.report["errors"]
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|e| e.as_str().map(str::to_owned))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let why = match (errors.first(), tried.stderr.lines().last()) {
+                (Some(error), _) => format!(
+                    "the game reported {} error(s), first: {error}",
+                    errors.len()
+                ),
+                (None, Some(line)) if !line.is_empty() => line.to_owned(),
+                _ => "the game did not start a player".to_owned(),
+            };
+            run.diags.push(Diagnostic::error("smoke-test", "", why));
+            smoke = Some(tried.report);
+            let report = run.report(&report::Inputs {
+                project: &project,
+                profile: &profile,
+                plan: &plan,
+                kept: &kept,
+                manifest: &manifest,
+                started,
+                pack_sha: &pack_sha,
+                smoke: smoke.as_ref(),
+                output: None,
+            });
+            return Err(Failure {
+                stage: Stage::Smoke,
+                diagnostics: run.diags,
+                report: report::write(&report_path, &report)
+                    .ok()
+                    .map(|()| report_path),
+            });
+        }
+        smoke = Some(tried.report);
+    } else {
+        run.diags.push(Diagnostic::warning(
+            "smoke-test",
+            "",
+            "the profile turns the smoke test off: this build was never started",
+        ));
+    }
+
+    run.enter(Stage::Emit)?;
+    bundle::swap_in(&staged, &final_dir).map_err(|err| run.fail(err))?;
+    let program = final_dir.join(format!("{exe}.exe"));
+    let archive = if profile.zip {
+        let name = format!("{exe}-{}-{}", manifest.game.version, bundle::TARGET);
+        let out = final_dir.with_file_name(format!("{name}.zip"));
+        bundle::zip_folder(&final_dir, &name, &out).map_err(|err| run.fail(err))?;
+        Some(out)
+    } else {
+        None
+    };
+    let _ = std::fs::remove_dir_all(&work);
+    let report = run.report(&report::Inputs {
+        project: &project,
+        profile: &profile,
+        plan: &plan,
+        kept: &kept,
+        manifest: &manifest,
+        started,
+        pack_sha: &pack_sha,
+        smoke: smoke.as_ref(),
+        output: Some((&final_dir, &program, archive.as_deref())),
+    });
+    report::write(&report_path, &report).map_err(|err| run.fail(err))?;
+    Ok(Outcome {
+        output: final_dir,
+        program,
+        archive,
+        report: report_path,
+        diagnostics: run.diags,
+        assets: plan.assets.len(),
+        roblox_files: kept.ids.len() + kept.native.len(),
+        pack_bytes: pack_bytes.len() as u64,
+    })
+}
+
+struct Run<'a> {
+    diags: Vec<Diagnostic>,
+    timings: Vec<(Stage, f64)>,
+    clock: Instant,
+    stage: Stage,
+    notify: &'a dyn Fn(Stage),
+    cancel: Option<&'a AtomicBool>,
+}
+
+impl Run<'_> {
+    /// Starts `stage`, unless the build was cancelled: then it stops
+    /// before the stage does anything.
+    fn enter(&mut self, stage: Stage) -> Result<(), Failure> {
+        if self.cancel.is_some_and(|cancel| cancel.load(Ordering::Relaxed)) {
+            self.diags.push(Diagnostic::error(
+                CANCELLED,
+                "",
+                "the build was cancelled; the last good build is still in place",
+            ));
+            return Err(Failure {
+                stage: self.stage,
+                diagnostics: std::mem::take(&mut self.diags),
+                report: None,
+            });
+        }
+        if stage != Stage::Preflight {
+            self.timings
+                .push((self.stage, self.clock.elapsed().as_secs_f64()));
+        }
+        self.clock = Instant::now();
+        self.stage = stage;
+        (self.notify)(stage);
+        Ok(())
+    }
+
+    /// The build stops here with `message` as the stage's error.
+    fn fail(&mut self, message: String) -> Failure {
+        self.diags.push(Diagnostic::error("build", "", message));
+        Failure {
+            stage: self.stage,
+            diagnostics: std::mem::take(&mut self.diags),
+            report: None,
+        }
+    }
+
+    /// Stops the build if any error was found.
+    fn check(&mut self) -> Result<(), Failure> {
+        if self.diags.iter().any(|d| d.severity == Severity::Error) {
+            return Err(Failure {
+                stage: self.stage,
+                diagnostics: std::mem::take(&mut self.diags),
+                report: None,
+            });
+        }
+        Ok(())
+    }
+
+    fn preflight(
+        &mut self,
+        options: &Options,
+    ) -> Result<(wavey_project::Project, Profile), Failure> {
+        let root = wavey_project::Project::find(&options.project).ok_or_else(|| {
+            self.fail(format!("no Wavey project at {}", options.project.display()))
+        })?;
+        let (project, reconciled) =
+            wavey_project::Project::open(&root).map_err(|err| self.fail(err.to_string()))?;
+        if project.read_only() {
+            return Err(self
+                .fail("the project was saved by a newer Wavey; update Wavey to build it".into()));
+        }
+        for (path, why) in &reconciled.failed {
+            self.diags
+                .push(Diagnostic::warning("import-failed", path, why.clone()));
+        }
+        let profile = Profile::from_builds(&project.manifest().builds, &options.profile)
+            .map_err(|err| self.fail(err))?;
+        if !options.player.is_file() {
+            return Err(self.fail(format!(
+                "the Player runtime is missing: {} (it ships beside Wavey Studio)",
+                options.player.display()
+            )));
+        }
+        Ok((project, profile))
+    }
+
+    fn validate(&mut self, project: &wavey_project::Project, profile: &Profile, kept: &Kept) {
+        let game_id = &project.manifest().game_id;
+        if let Some(problem) = game_id_problem(game_id) {
+            let release = profile.kind == profile::Kind::Release;
+            let message = format!("gameId {game_id:?} {problem}; it names players' save folders, so set it once in Project Settings before shipping");
+            self.diags.push(if release {
+                Diagnostic::error("bad-gameid", "wavey.project.json", message)
+            } else {
+                Diagnostic::warning("bad-gameid", "wavey.project.json", message)
+            });
+        }
+        if !kept.missing.is_empty() {
+            self.diags.push(Diagnostic::warning(
+                "roblox-content-missing",
+                "",
+                format!(
+                    "{} Roblox file(s) the game uses are not kept on this machine yet (first: {}); build with `wavey build --fetch` or play the game once in Studio, or it downloads them at its first run",
+                    kept.missing.len(),
+                    kept.missing[0]
+                ),
+            ));
+        }
+        if !kept.ids.is_empty() || !kept.native.is_empty() {
+            self.diags.push(Diagnostic::info(
+                "roblox-content",
+                "",
+                format!(
+                    "carries {} Roblox file(s), {} KiB, so it plays offline (see data/game.wavepack's ROBLOX-CONTENT.txt)",
+                    kept.ids.len() + kept.native.len(),
+                    kept.bytes() / 1024
+                ),
+            ));
+        }
+    }
+
+    /// Stage 7: the written pack opens, every payload hashes to its name,
+    /// and every planned asset is in it.
+    fn verify(&mut self, pack: &Path, plan: &Plan) -> Result<(), Failure> {
+        let reader =
+            wavey_pack::PackReader::open(pack).map_err(|err| self.fail(err.to_string()))?;
+        reader
+            .verify_all()
+            .map_err(|err| self.fail(err.to_string()))?;
+        for (guid, included) in &plan.assets {
+            if reader.manifest().asset(guid).is_none() {
+                return Err(self.fail(format!("{} is missing from the pack", included.path)));
+            }
+        }
+        Ok(())
+    }
+
+    fn report(&mut self, inputs: &report::Inputs) -> serde_json::Value {
+        let mut timings = self.timings.clone();
+        timings.push((self.stage, self.clock.elapsed().as_secs_f64()));
+        report::build(inputs, &self.diags, &timings)
+    }
+}
+
+/// The Roblox content a build of `options` would carry, for a caller that
+/// downloads what isn't kept yet before building (`wavey build --fetch`):
+/// the build itself never downloads.
+/// The Player runtime template (spec §10.7): `named`, else `WAVEY_PLAYER`,
+/// else `waveyplayer.exe` beside the running program (Studio or the CLI)
+/// or in its `runtimes\windows-x86_64\`.
+pub fn find_player(named: Option<&Path>) -> Result<PathBuf, String> {
+    if let Some(path) = named {
+        return Ok(path.to_path_buf());
+    }
+    if let Some(path) = std::env::var_os("WAVEY_PLAYER").filter(|p| !p.is_empty()) {
+        return Ok(PathBuf::from(path));
+    }
+    let exe = std::env::current_exe().map_err(|err| err.to_string())?;
+    let dir = exe.parent().ok_or("this program has no folder")?;
+    let candidates = [
+        dir.join("waveyplayer.exe"),
+        dir.join("runtimes/windows-x86_64/waveyplayer.exe"),
+    ];
+    candidates
+        .iter()
+        .find(|p| p.is_file())
+        .cloned()
+        .ok_or_else(|| {
+            format!(
+                "no Player runtime: expected {} (or pass --player)",
+                candidates[0].display()
+            )
+        })
+}
+
+/// `profile`'s last good build of the project at `project` (any path in
+/// it): its folder and program, if one is there. A failed build leaves the
+/// last good one in place, so this is what Play Build runs.
+pub fn last_output(project: &Path, profile: &str) -> Option<(PathBuf, PathBuf)> {
+    let root = wavey_project::Project::find(project)?;
+    let manifest =
+        wavey_project::manifest::Manifest::load(&root.join(wavey_project::MANIFEST)).ok()?;
+    let profile = Profile::from_builds(&manifest.builds, profile).ok()?;
+    let dir = root.join(&profile.directory);
+    if !dir.join("data/game.wavepack").is_file() {
+        return None;
+    }
+    let program = std::fs::read_dir(&dir)
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")))?;
+    Some((dir, program))
+}
+
+pub fn roblox_needs(
+    options: &Options,
+) -> Result<std::collections::BTreeSet<wavey_assets::AssetRef>, String> {
+    let root = wavey_project::Project::find(&options.project)
+        .ok_or_else(|| format!("no Wavey project at {}", options.project.display()))?;
+    let (project, _) = wavey_project::Project::open(&root).map_err(|err| err.to_string())?;
+    let profile = Profile::from_builds(&project.manifest().builds, &options.profile)?;
+    let mut ignored = Vec::new();
+    let mut plan = resolve::resolve(&project, &profile, &mut ignored);
+    Ok(std::mem::take(&mut plan.roblox))
+}
+
+/// Why `game_id` can't ship, if it can't: reverse-DNS, lower-case letters,
+/// digits, `-` and `_`, at least two parts, not the `local.` placeholder.
+pub fn game_id_problem(game_id: &str) -> Option<&'static str> {
+    if game_id.starts_with("local.") {
+        return Some("is the placeholder a new project gets");
+    }
+    let parts: Vec<&str> = game_id.split('.').collect();
+    let good = parts.len() >= 2
+        && parts.iter().all(|p| {
+            !p.is_empty()
+                && p.chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+        });
+    (!good).then_some("is not reverse-DNS (like com.example.mygame)")
+}
+
+#[cfg(test)]
+mod tests;

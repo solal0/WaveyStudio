@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Puts WinDivert's x64 runtime next to the Windows build: WinDivert.dll,
 # WinDivert64.sys (both loaded at runtime by Play's network simulator,
-# `rbx_play::netsim::windivert`) and its license as WinDivert-LICENSE.txt.
+# `wavey_play::netsim::windivert`) and its license as WinDivert-LICENSE.txt.
 # WinDivert is LGPLv3 (or GPLv2); the files are the upstream release's,
 # unmodified, and the hash pins exactly that release.
 #

@@ -1,5 +1,5 @@
 #!/bin/sh
-# RbxNative installer for Linux (x86_64) and macOS (Apple Silicon).
+# Wavey Studio installer for Linux (x86_64) and macOS (Apple Silicon).
 #
 #   curl -fsSL https://rbxnative.chteau.bzh/install.sh | sh
 #   curl -fsSL https://rbxnative.chteau.bzh/install.sh | sh -s -- --version 0.2.0
@@ -8,16 +8,16 @@
 # Installs for the current user only, no sudo:
 #   Linux: ~/.local/share/rbxnative, ~/.local/bin/rbxnative, plus a menu
 #          entry, icon and the .rbxl/.rbxlx file types.
-#   macOS: ~/Applications/RbxNative.app
+#   macOS: ~/Applications/Wavey Studio.app
 # The download is checked against the release's SHA256SUMS, and that file
-# against its minisign signature when `minisign` is installed. RbxNative
+# against its minisign signature when `minisign` is installed. Wavey Studio
 # keeps itself up to date from there. --uninstall removes only what this
-# script added: settings, places, API keys and the keyring stay.
+# script added: settings and places stay.
 set -eu
 
 REPO="chteau/rbx-native"
 # The release signing key, the same one the editor's updater trusts
-# (crates/rbx_studio/src/updater/verify.rs).
+# (crates/wavey_studio/src/updater/verify.rs).
 PUBLIC_KEY="RWTH57MZqQ9zSpsJv14IQQqWjzpg9EdLyKUQ610z7gC7zShLMJb5kuJ+"
 ID="io.github.chteau.rbx_native.Editor"
 
@@ -57,7 +57,7 @@ esac
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 linux_dir="$data/rbxnative"
 linux_bin="$HOME/.local/bin"
-mac_app="$HOME/Applications/RbxNative.app"
+mac_app="$HOME/Applications/Wavey Studio.app"
 
 refresh_desktop() {
   if command -v update-mime-database >/dev/null 2>&1; then update-mime-database "$data/mime" >/dev/null 2>&1 || true; fi
@@ -67,7 +67,7 @@ refresh_desktop() {
 
 uninstall() {
   if [ "$os" = macos ]; then
-    if [ -d "$mac_app" ]; then rm -rf "$mac_app"; say "Removed $mac_app"; else say "RbxNative isn't in ~/Applications."; fi
+    if [ -d "$mac_app" ]; then rm -rf "$mac_app"; say "Removed $mac_app"; else say "Wavey Studio isn't in ~/Applications."; fi
     exit 0
   fi
   removed=0
@@ -79,25 +79,25 @@ uninstall() {
     if [ -e "$file" ]; then rm -f "$file"; say "Removed $file"; removed=1; fi
   done
   if [ -d "$linux_dir" ]; then rm -rf "$linux_dir"; say "Removed $linux_dir"; removed=1; fi
-  if [ "$removed" = 1 ]; then refresh_desktop; say "RbxNative is uninstalled. Your settings and places are still there."; else say "RbxNative isn't installed here."; fi
+  if [ "$removed" = 1 ]; then refresh_desktop; say "Wavey Studio is uninstalled. Your settings and places are still there."; else say "Wavey Studio isn't installed here."; fi
   exit 0
 }
 
 [ "$action" = uninstall ] && uninstall
 
 if [ "$os" = linux ]; then
-  [ "$(uname -m)" = x86_64 ] || fail "RbxNative builds for x86_64 Linux only (this is $(uname -m))."
+  [ "$(uname -m)" = x86_64 ] || fail "Wavey Studio builds for x86_64 Linux only (this is $(uname -m))."
   target=x86_64-unknown-linux-gnu
   # The build needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and up).
   glibc=$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}')
   if [ -n "$glibc" ]; then
     gmaj=${glibc%%.*}; gmin=${glibc#*.}; gmin=${gmin%%.*}
     if [ "$gmaj" -lt 2 ] || { [ "$gmaj" -eq 2 ] && [ "$gmin" -lt 35 ]; }; then
-      fail "RbxNative needs glibc 2.35 or newer, this system has $glibc (Ubuntu 22.04, Debian 12, Fedora 36 or newer work)."
+      fail "Wavey Studio needs glibc 2.35 or newer, this system has $glibc (Ubuntu 22.04, Debian 12, Fedora 36 or newer work)."
     fi
   fi
 else
-  [ "$(uname -m)" = arm64 ] || fail "RbxNative builds for Apple Silicon Macs only (this is $(uname -m))."
+  [ "$(uname -m)" = arm64 ] || fail "Wavey Studio builds for Apple Silicon Macs only (this is $(uname -m))."
   target=aarch64-apple-darwin
 fi
 
@@ -134,13 +134,13 @@ asset_url() {
   tr ',' '\n' < "$tmp/release.json" | sed -n "s|.*\"browser_download_url\": *\"\([^\"]*/$1\)\".*|\1|p" | head -n 1
 }
 has_asset() { [ -n "$(asset_url "$1")" ]; }
-asset="RbxNative-$version-$target.tar.gz"
+asset="Wavey Studio-$version-$target.tar.gz"
 exe=rbxnative
-[ "$os" = macos ] && exe=RbxNative
+[ "$os" = macos ] && exe=Wavey Studio
 if ! has_asset "$asset"; then
   # 0.1.0 was Linux only, under the old name.
-  asset="rbxstudio-$version-$target.tar.gz"
-  exe=rbxstudio
+  asset="waveystudio-$version-$target.tar.gz"
+  exe=waveystudio
   has_asset "$asset" || fail "release $tag has nothing for $target"
 fi
 
@@ -149,14 +149,14 @@ download() {
   [ -n "$url" ] || fail "release $tag has no $1"
   fetch "$url" "$tmp/$1" || fail "download failed: $url"
 }
-say "Downloading RbxNative $version ($asset)"
+say "Downloading Wavey Studio $version ($asset)"
 download "$asset"
 download SHA256SUMS
 
 if command -v minisign >/dev/null 2>&1; then
   download SHA256SUMS.minisig
   minisign -Vq -P "$PUBLIC_KEY" -m "$tmp/SHA256SUMS" -x "$tmp/SHA256SUMS.minisig" \
-    || fail "SHA256SUMS is not signed by the RbxNative release key. Nothing was installed."
+    || fail "SHA256SUMS is not signed by the Wavey Studio release key. Nothing was installed."
   say "Signature OK (minisign)"
 else
   say "minisign isn't installed, so only the checksum is checked."
@@ -181,14 +181,14 @@ replace_dir() {
 }
 
 if [ "$os" = macos ]; then
-  [ -d "$package/RbxNative.app" ] || fail "the package has no RbxNative.app"
+  [ -d "$package/Wavey Studio.app" ] || fail "the package has no Wavey Studio.app"
   mkdir -p "$HOME/Applications"
-  replace_dir "$mac_app" "$package/RbxNative.app"
+  replace_dir "$mac_app" "$package/Wavey Studio.app"
   # Downloaded by curl, so normally not quarantined, but a copy fetched
   # some other way would be, and Gatekeeper would stop the first launch.
   xattr -dr com.apple.quarantine "$mac_app" 2>/dev/null || true
   say ""
-  say "RbxNative $version is in ~/Applications. Open it from Launchpad or Spotlight,"
+  say "Wavey Studio $version is in ~/Applications. Open it from Launchpad or Spotlight,"
   say "or run: open \"$mac_app\""
   exit 0
 fi
@@ -209,9 +209,9 @@ fi
 
 say ""
 if [ -d "$linux_dir/share" ]; then
-  say "RbxNative $version is installed. It's in your app menu, or run: rbxnative"
+  say "Wavey Studio $version is installed. It's in your app menu, or run: rbxnative"
 else
-  say "RbxNative $version is installed. Run: rbxnative"
+  say "Wavey Studio $version is installed. Run: rbxnative"
 fi
 # Libraries the app loads at start. Desktops usually have them, minimal installs may not.
 # ldconfig often lives in /sbin, outside a normal user's PATH.
@@ -231,7 +231,7 @@ if [ -n "$missing" ]; then
     *" suse "*|*" opensuse "*) hint="sudo zypper in libxkbcommon-x11-0 libvulkan1 and libvulkan_radeon (AMD) or libvulkan_intel (Intel)" ;;
     *) hint="install libxkbcommon-x11 and a Vulkan loader + driver from your package manager" ;;
   esac
-  say "Heads up, missing:$missing. RbxNative won't start without them:"
+  say "Heads up, missing:$missing. Wavey Studio won't start without them:"
   say "  $hint"
 fi
 case ":${PATH:-}:" in

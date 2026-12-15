@@ -4,7 +4,7 @@
 - Same account in two experiences at once is rejected by Roblox's backend (error 273/264, "same account launched experience from different device"); a second client on the *same account* is not a viable sandbox.
 - The only clean way to keep the live game is a *second account* for the sandbox client, in an isolated client instance (separate Sober data dir / sandbox / second OS user).
 - Multi-instance on Windows is technically achievable (singleton event/mutex), but Roblox staff have called it malicious [Reported]; on Sober it is unsupported upstream. Neither is officially sanctioned.
-- Recommended: keep the roadmap design as is (one client at a time, same account), and offer an optional "sandbox profile" with a dedicated alt account. Do not ship multi-instance tricks in rbxstudio.
+- Recommended: keep the roadmap design as is (one client at a time, same account), and offer an optional "sandbox profile" with a dedicated alt account. Do not ship multi-instance tricks in waveystudio.
 - Limits of this note: Roblox's help page was Cloudflare-blocked and the ToS text and the devforum staff post were not fetched, so the policy claims below are second-hand.
 
 ## Possible
@@ -39,7 +39,7 @@
 | Second device (phone/other PC), alt or same | Alt yes, same no | Yes | None | Fully supported; manual |
 
 ## Account and profile design (if pursued)
-- A "sandbox profile" in rbxstudio would only store a profile name, a launch command, and the sandbox place id; it must never read or store the Roblox cookie. The user logs into the alt inside the isolated client once. [Inferred]
+- A "sandbox profile" in waveystudio would only store a profile name, a launch command, and the sandbox place id; it must never read or store the Roblox cookie. The user logs into the alt inside the isolated client once. [Inferred]
 - Linux launch: `flatpak run --env=HOME=<profile dir> org.vinegarhq.Sober roblox://placeId=…` is the idea, but Flatpak may ignore HOME; the reliable alternative is a second OS user or `bwrap`. Needs a live test.
 - Publishing remains via the Open Cloud API key, independent of which account plays. The alt account needs permission to join the private place (add as collaborator/allow in the test universe). [Inferred]
 

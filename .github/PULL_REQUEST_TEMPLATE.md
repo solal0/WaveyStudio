@@ -15,7 +15,7 @@
      Say what you actually did, not what should happen. -->
 
 - [ ] Unit tests for the change, and `./scripts/check.sh` is green
-- [ ] End to end: used the feature in `rbxstudio` on a real place (what you did)
+- [ ] End to end: used the feature in `waveystudio` on a real place (what you did)
 - [ ] Real Roblox Studio: compared side by side, or opened what we saved or
       published in Studio (what you checked)
 

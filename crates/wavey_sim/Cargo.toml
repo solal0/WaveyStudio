@@ -1,0 +1,65 @@
+[package]
+name = "wavey_sim"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Headless local Run of a place: server scripts and physics, no Roblox servers"
+
+[dependencies]
+wavey_dom = { path = "../wavey_dom" }
+wavey_binary = { path = "../wavey_binary" }
+# replay.rs: recordings are compressed as wavey_binary compresses its chunks.
+lz4_flex = { version = "0.14", default-features = false, features = ["std", "safe-decode"] }
+wavey_xml = { path = "../wavey_xml" }
+wavey_reflection = { path = "../wavey_reflection", features = ["embedded-dump"] }
+wavey_lua = { path = "../wavey_lua" }
+# integration.rs: the integration specs' `LocalRun` on the server's VM; the
+# version wavey_lua builds.
+mlua = { version = "0.12", features = ["luau"] }
+# The offline gate the asset downloads go through.
+wavey_net = { path = "../wavey_net" }
+wavey_animation = { path = "../wavey_animation" }
+wavey_assets = { path = "../wavey_assets" }
+wavey_mesh = { path = "../wavey_mesh" }
+wavey_terrain = { path = "../wavey_terrain" }
+# Rigid-body physics (Apache-2.0), the stand-in for Roblox's own solver,
+# in f64: places sit thousands of studs out and f32 loses whole substeps.
+rapier3d = { package = "rapier3d-f64", version = "0.36", features = ["parallel"] }
+wavey_materials = { path = "../wavey_materials" }
+serde_json = "1"
+# streaming.rs: the per-look class lookups over every instance in Workspace.
+rustc-hash = "2"
+# Sounds at run time (`audio`): decoding what Roblox accepts, pure Rust
+# (MPL-2.0, used unmodified as a crate). Already in the tree for Studio's
+# sound preview.
+symphonia = { version = "0.5", default-features = false, features = ["ogg", "vorbis", "mp3", "wav", "pcm", "flac", "mkv"] }
+# Video at run time (`video`): WebM demuxing (MIT/Apache-2.0/Zlib), VP8
+# (MIT/Apache-2.0, tables BSD-3-Clause from RFC 6386) and VP9 (Apache-2.0)
+# decoding and Opus audio (BSD-3-Clause), all pure Rust.
+matroska-demuxer = "0.8"
+vp8-decoder = "0.1"
+rusty_vp9 = "0.3"
+opus-pure = "0.2"
+# AudioTextToSpeech: Flite's diphone and Clustergen voices in pure Rust
+# (Apache-2.0; CMU's voice data under its permissive licence).
+flite-rs = { version = "0.3", default-features = false, features = ["clustergen"] }
+
+# session.rs: the session thread's CPU time, for a load test's server step
+# time (already in Cargo.lock through wavey_play).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+
+[dev-dependencies]
+# wavey: the M3 round-trip test (`tests/wavey_data.rs`).
+wavey_project = { path = "../wavey_project" }
+tempfile = "3"
+# wavey: examples download public assets.
+wavey_web = { path = "../wavey_web" }
+# `integration::tests`: the network presets Test › Network offers.
+wavey_play = { path = "../wavey_play" }
+# examples/bench_view.rs: renders each view.
+wavey_viewer = { path = "../wavey_viewer" }
+# examples/bench_view.rs: each view's last frame, for a pixel diff.
+png = "0.18"

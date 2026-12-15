@@ -1,6 +1,6 @@
 # Flatpak
 
-The Flatpak build of rbx-native, app id `io.github.chteau.rbx_native.Editor`.
+The Flatpak build of Wavey Studio, app id `io.github.chteau.rbx_native.Editor`.
 It's laid out the way Flathub wants it: everything builds from source,
 offline, on `org.freedesktop.Platform` 26.08.
 
@@ -13,7 +13,6 @@ what maps to `github.com/chteau/rbx-native`.
 |---|---|
 | `io.github.chteau.rbx_native.Editor.yml` | The manifest |
 | `cargo-sources.json` | Every crate in `Cargo.lock`, for the offline cargo build |
-| `cloudflared/go-sources.json`, `cloudflared/modules.txt` | cloudflared's Go modules, same idea |
 | `io.github.chteau.rbx_native.Editor.metainfo.xml` | The AppStream listing (what Flathub's page shows) |
 | `io.github.chteau.rbx_native.Editor.desktop` | The launcher entry |
 | `io.github.chteau.rbx_native.Editor.svg` | The app icon, our logo on the dock colour |
@@ -22,16 +21,13 @@ what maps to `github.com/chteau/rbx-native`.
 
 ## What's in it
 
-Three modules:
+Two modules:
 
 - `luau-lsp`, built from its tag with CMake. Script Analysis, autocomplete
   and hover run on it.
-- `cloudflared`, built from its tag with Go. Play's game server reaches the
-  editor through it.
 - `rbxnative`, the editor itself, with `RBX_BUNDLE_PROGRAMS=0` so
-  `rbx_studio`'s `build.rs` embeds none of the three programs it normally
-  downloads. The editor picks the first two up from `/app/bin` on `PATH`,
-  and slirp4netns isn't shipped at all (see below).
+  `wavey_studio`'s `build.rs` doesn't embed the luau-lsp it normally
+  downloads. The editor picks it up from `/app/bin` on `PATH`.
 
 ## Permissions
 
@@ -39,16 +35,14 @@ Kept small, each one is commented in the manifest:
 
 - `--socket=wayland`, `--socket=fallback-x11`, `--share=ipc`: the window
 - `--device=dri`: the viewport renders with wgpu
-- `--share=network`: Open Cloud, the asset CDN, Team Create, Figma, Play's
-  tunnel, and Argon / luau-lsp on localhost
+- `--share=network`: Roblox's public asset CDN, and Argon / luau-lsp on
+  localhost
 - `--filesystem=xdg-run/discord-ipc-0` and
   `--filesystem=xdg-run/app/com.discordapp.Discord:create`: Discord Rich
   Presence, for a native or a Flatpak Discord
 
 Everything else goes through portals. Places open and save through the file
-chooser, the Open Cloud key goes into the keyring the Secret portal gives the
-app (so a key saved by a non-Flatpak rbx-native isn't shared, you paste it
-once more), links and Play's `roblox://` launch go through OpenURI, and the
+chooser, links and Play's `roblox://` launch go through OpenURI, and the
 eyedropper uses the Screenshot portal. The app's own settings, plugins and
 cache live under `~/.var/app/io.github.chteau.rbx_native.Editor/`.
 
@@ -64,16 +58,10 @@ the GitHub build:
   client, and the editor can't tell when Sober closes
 - The network simulator (needs `unshare` and slirp4netns on the host)
 - The controller emulator (needs `/dev/uinput`)
-- Update planning's background timer (needs `systemctl --user`). Steps still
-  run while the editor is open
 - Argon's CLI badge and Loren's tool runs (the host's `argon` / `rojo`
   aren't visible). `argon serve` in a terminal still connects over localhost
 - Plugins and textures from a Vinegar Studio or Sober install, since those
   live in other apps' data folders
-
-Figma sign-in needs a client secret that only the release pipeline has, so
-it can't be in a public manifest. The Figma window says sign-in isn't
-available in this build.
 
 ## Building it locally
 
@@ -114,24 +102,12 @@ doesn't rot.
 
 ```sh
 # from a checkout of github.com/flatpak/flatpak-builder-tools
-python3 cargo/flatpak-cargo-generator.py /path/to/rbx-native/Cargo.lock \
-  -o /path/to/rbx-native/packaging/flatpak/cargo-sources.json
+python3 cargo/flatpak-cargo-generator.py /path/to/wavey/Cargo.lock \
+  -o /path/to/wavey/packaging/flatpak/cargo-sources.json
 ```
 
-Bumping luau-lsp or cloudflared in `rbx_studio/build.rs` means bumping the
-tag and commit here too. For cloudflared, regenerate its Go modules from a
-checkout of the new tag:
-
-```sh
-go install github.com/dennwc/flatpak-go-mod@latest
-cd packaging/flatpak/cloudflared
-flatpak-go-mod /path/to/cloudflared   # writes go.mod.yml and modules.txt
-# turn go.mod.yml into go-sources.json (it's the same list, as JSON)
-```
-
-Then fix the `modules.txt` entry's path in `go-sources.json` to
-`cloudflared/modules.txt`: flatpak-builder resolves it from the manifest's
-folder, not the JSON's.
+Bumping luau-lsp in `wavey_studio/build.rs` means bumping the tag and
+commit here too.
 
 ## Submitting to Flathub
 
@@ -139,8 +115,8 @@ Flathub wants a tagged release, so this happens after `v0.1.0` is tagged on
 `main`.
 
 1. Fork `flathub/flathub` and branch off `new-pr` (not `master`).
-2. Copy in `io.github.chteau.rbx_native.Editor.yml`, `cargo-sources.json` and
-   the `cloudflared/` folder. Leave the rest, the build takes them from the
+2. Copy in `io.github.chteau.rbx_native.Editor.yml` and `cargo-sources.json`.
+   Leave the rest, the build takes them from the
    tag.
 3. In the copied manifest, swap the `rbxnative` module's `type: dir` source
    for the release:

@@ -1,0 +1,12 @@
+[package]
+name = "wavey_materials"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+
+# Only the coverage test needs the API dump; the table itself is plain data.
+[dev-dependencies]
+wavey_reflection = { path = "../wavey_reflection", features = ["embedded-dump"] }

@@ -1,0 +1,23 @@
+# Wavey projects: files dropped on a scene that belongs to a project.
+waveyproject-importing-one = Importing { $count } file into the project…
+waveyproject-importing-other = Importing { $count } files into the project…
+waveyproject-not-open = The project this scene belongs to could not be opened. See the activity log.
+waveyproject-import-failed = Import failed: { $error }
+waveyproject-imported = { $path } → { $kind } ({ $uri })
+waveyproject-already-there = { $file } is already in the project as { $path }
+waveyproject-not-imported = { $file } was not imported: { $why }
+waveyproject-new = Wavey project
+waveyproject-new-blurb = A folder with scenes, assets and data
+waveyproject-prompt = Choose a folder for the new project
+waveyproject-create-failed = Couldn't create the project
+waveyproject-cancelled = Import cancelled. Files already copied wait in the Asset Manager: use Retry to import them.
+waveyproject-template-sandbox = Third-person sandbox
+waveyproject-template-sandbox-blurb = Ramps, crates to push, Shift to run
+waveyproject-template-obby = Obstacle course
+waveyproject-template-obby-blurb = Jump over lava, checkpoint, win counter
+waveyproject-template-ui = UI menu and HUD
+waveyproject-template-ui-blurb = Start menu, coins to collect, coin counter
+waveyproject-template-save = Save and load
+waveyproject-template-save-blurb = Keeps each player's progress in a DataStore
+waveyproject-template-data = Raw data sample
+waveyproject-template-data-blurb = Builds a level from a CSV and a binary file

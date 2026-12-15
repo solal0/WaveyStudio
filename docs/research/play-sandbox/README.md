@@ -135,7 +135,7 @@ All of these are covered by the prioritized list below. Two have no test there:
 | 7 | Same-account kick confirmation: be in a live game on account A, then launch the sandbox with A. | Expected: the live game shows 273/264. This confirms the warning dialog is needed. |
 | 8 | Alt profile: the live game runs on account A in the default Sober, and the sandbox runs on alt B in an isolated profile (bwrap or a second user). | Both sessions stay connected for 10 min, and the two profiles share no login state. |
 | 9 | Luau Execution task on the sandbox version: `pcall` HttpService and DataStore calls, `RunService:IsRunning()`. | The task completes and returns JSON. Record which services work. |
-| 10 | X11 reparent of Sober's window into an rbxstudio dock. | It renders, takes keyboard focus, and pointer lock works after reparenting. |
+| 10 | X11 reparent of Sober's window into an waveystudio dock. | It renders, takes keyboard focus, and pointer lock works after reparenting. |
 
 ## Risks
 - Roblox may silently ignore the injected flags or block tunnel domains. That would break steps 3 and 4. Mitigations: tests 1-2, the manual toggle, and the custom tunnel option.
@@ -193,7 +193,7 @@ All of these are covered by the prioritized list below. Two have no test there:
 - https://tailscale.com/kb/1223/funnel
 - https://roblox.fandom.com/wiki/Hyperion
 
-## Live results (2026-10-14, `cargo run -p rbx_play --example live_probe`)
+## Live results (2026-10-14, `cargo run -p wavey_play --example live_probe`)
 
 Sandbox: "Experimenting Place" (universe 1113565074, place 3086963177), Sober on Linux, cloudflared 2026.10.0 quick tunnel.
 

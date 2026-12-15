@@ -12,10 +12,8 @@ shots/
 /.claude/
 /CLAUDE.md
 
-# A Roblox Open Cloud API key must never be committed, see README.md for
-# where it actually belongs (an env var, or one of these files, outside the
-# repo). Ignored here only as a safety net in case one ends up in the tree
-# by habit or mistake.
+# Wavey never uses a Roblox key, but a stray secret must never be
+# committed: ignored here only as a safety net.
 api_key
 roblox.key
 *.key

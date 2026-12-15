@@ -5,7 +5,7 @@ A pass over the DevForum's **Feature Requests › Studio Features** category
 by likes, all time and the last two years, read on 2026-11-03 through the
 forum's public `top.json` listing. Like counts are the topic's own count on
 that day. The point was to find what developers have been asking Roblox
-for, check it against rbx-native, and build the ones that fit.
+for, check it against Wavey Studio, and build the ones that fit.
 
 Left out on purpose: requests about Roblox's installer, launcher, website,
 moderation, monetisation or Marketplace rules (nothing an editor can
@@ -14,12 +14,12 @@ engine-runtime classes (new `GuiObject`s, physics, audio APIs).
 
 Status, as of `dev` on 2026-11-03:
 
-- **shipped**: rbx-native already does it; where it lives in `ROADMAP.md`.
+- **shipped**: Wavey Studio already does it; where it lives in `ROADMAP.md`.
 - **tonight**: built on its own branch during this pass.
 - **planned**: feasible, added to `ROADMAP.md` › What's planned.
 - **impossible**: needs Roblox's engine, servers or client; why.
 
-| Request | Likes | Status in rbx-native |
+| Request | Likes | Status in Wavey Studio |
 | --- | ---: | --- |
 | [Integrate Rojo into Roblox Studio officially](https://devforum.roblox.com/t/integrate-rojo-into-roblox-studio-officially/657577) | 2499 | **shipped**: native Argon live sync, plus a Rojo-format `sourcemap.json` (Editor › Argon) |
 | [It should be possible to use Roblox Studio offline](https://devforum.roblox.com/t/it-should-be-possible-to-use-roblox-studio-offline/153244) | 1964 | **shipped**: local files open, edit and save with no sign-in; the `rbxasset://` fallback keeps a place readable offline (Platform) |
@@ -28,7 +28,7 @@ Status, as of `dev` on 2026-11-03:
 | [Colors in the output window](https://devforum.roblox.com/t/colors-in-the-output-window/51196) | 633 | **shipped**: Studio Settings › Explorer & Output › Rich text colours, off by default since a printed string is the game's (Output) |
 | [Expanded UI Elements for Roblox (Dropdowns, Sliders, etc)](https://devforum.roblox.com/t/expanded-ui-elements-for-roblox-dropdowns-sliders-etc/2538016) | 618 | **impossible**: new runtime `GuiObject` classes only exist if the engine has them |
 | [FBX Exporting Option](https://devforum.roblox.com/t/fbx-exporting-option/231566) | 483 | **shipped**: File > Export as FBX… beside OBJ and glTF, one binary file with the textures packed in |
-| [Allow Studio plugins to copy things to clipboard](https://devforum.roblox.com/t/allow-studio-plugins-to-copy-things-to-clipboard/638682) | 400 | **shipped**: `plugin:SetClipboard(text)`, an rbx-native addition like `PromptColor3` (Plugins) |
+| [Allow Studio plugins to copy things to clipboard](https://devforum.roblox.com/t/allow-studio-plugins-to-copy-things-to-clipboard/638682) | 400 | **shipped**: `plugin:SetClipboard(text)`, an Wavey Studio addition like `PromptColor3` (Plugins) |
 | [Allow plugins to use color picker](https://devforum.roblox.com/t/allow-plugins-to-use-color-picker/63257) | 334 | **shipped**: `plugin:PromptColor3` / `PromptBrickColor` (Plugins) |
 | [Custom Intellisense Documentation Comments](https://devforum.roblox.com/t/custom-intellisense-documentation-comments/110378) | 288 | **shipped**: luau-lsp hover reads `---` doc comments (Script Analysis) |
 | [Have parts anchored by default when inserting in Studio](https://devforum.roblox.com/t/have-parts-anchored-by-default-when-inserting-in-studio/347169) (and [another](https://devforum.roblox.com/t/can-we-make-the-default-part-anchored/85180), 126) | 265 | **shipped**: Studio Settings › Explorer › Insert parts anchored, also in the insert picker's `⋯` (Explorer) |

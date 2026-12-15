@@ -1,6 +1,6 @@
 # UX & Visual Design Guidelines
 
-Rules for anyone, human or agent, touching how `rbx_studio` looks.
+Rules for anyone, human or agent, touching how `wavey_studio` looks.
 Companion to [GUIDELINES.md](GUIDELINES.md) (Rust style) and
 [SPECS.md](SPECS.md) (architecture): this one is about what the editor
 should look and feel like. [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -9,7 +9,7 @@ real screenshot); this file is about what that screenshot should show.
 
 **The one rule everything else follows:** every colour, radius, spacing
 step, elevation, duration and text style comes from
-[`crates/rbx_studio/src/tokens.rs`](crates/rbx_studio/src/tokens.rs). A
+[`crates/wavey_studio/src/tokens.rs`](crates/wavey_studio/src/tokens.rs). A
 literal `rgb(0x…)` or `px(13.)` in chrome is a bug, it drifts the moment
 the design moves, and a literal size also escapes the UI scale, which is
 how this app meets WCAG 1.4.4. If no token fits, add one there, named for
@@ -20,7 +20,7 @@ what the design calls it.
 Two sources, and they answer different questions.
 
 **Geometry comes from the project's own Figma file**: frame
-`RbxNative - Studio App`
+`Wavey Studio - Studio App`
 ([`pezVJOZ5zSmIfZ3r0fWzOP`](https://www.figma.com/design/pezVJOZ5zSmIfZ3r0fWzOP/RBX-NATIVE),
 node `1:2`). Every number in `tokens.rs` was measured off that frame, not
 chosen here.
@@ -304,7 +304,7 @@ the one place the design is deliberately overruled: the ramp is the frame's
   registered through `AllAssets`, and it is what the design itself is drawn
   with. Use the enum, never a path string: a typo is then a compile error
   rather than an icon that silently renders as nothing.
-- **[`class_icons`](crates/rbx_studio/src/class_icons.rs)**
+- **[`class_icons`](crates/wavey_studio/src/class_icons.rs)**
   (`assets/icons/default/`), *identity*: what a `Part`, `Folder` or
   `Script` is. Flat, multi-colour, never re-tinted, because the colour *is*
   the identity. **Explorer rows only**, by explicit design decision.
@@ -364,7 +364,7 @@ Three rules worth stating outright:
 
 ## 7. The ribbon
 
-Read [`shell/ribbon.rs`](crates/rbx_studio/src/shell/ribbon.rs)'s module doc
+Read [`shell/ribbon.rs`](crates/wavey_studio/src/shell/ribbon.rs)'s module doc
 before changing a button. In short:
 
 - **Two shapes, both the frame's.** A **tile** is 42px wide, icon over
@@ -395,8 +395,8 @@ before changing a button. In short:
 
 ## 8. Keyboard
 
-Read [`shell/roving.rs`](crates/rbx_studio/src/shell/roving.rs) and
-[`shell/tree_keys.rs`](crates/rbx_studio/src/shell/tree_keys.rs) before
+Read [`shell/roving.rs`](crates/wavey_studio/src/shell/roving.rs) and
+[`shell/tree_keys.rs`](crates/wavey_studio/src/shell/tree_keys.rs) before
 touching any of this. The short version:
 
 **Tab moves between regions; arrows move within one.** A composite widget,
@@ -468,7 +468,7 @@ fraction.
 
 ## 9. Menus and popovers
 
-[`shell/menu.rs`](crates/rbx_studio/src/shell/menu.rs) owns the dropdown:
+[`shell/menu.rs`](crates/wavey_studio/src/shell/menu.rs) owns the dropdown:
 `chrome` surface, `RADIUS`, 4px padding, 24px rows, 9px labels, and
 `elevation()`: which on a UI this dark is carried by its hairline, not by
 its blur.
@@ -552,7 +552,7 @@ to lie, not a shortcut:
 
 ## 12. Verifying a visual change
 
-Same rule as everywhere: build `rbxstudio`, look at a screenshot.
+Same rule as everywhere: build `waveystudio`, look at a screenshot.
 Specifics for this kind of change:
 
 - **Screenshot every state in the matrix you touched**, not just the resting
@@ -564,7 +564,7 @@ Specifics for this kind of change:
 - **Compare against the frame, not against the last screenshot.** Pull the
   frame render (`get_screenshot` on node `1:2`) and put the two side by
   side. "Different from before" is not the bar; "the same as the frame" is.
-- **Run the token tests** (`cargo test -p rbx_studio tokens::`) after
+- **Run the token tests** (`cargo test -p wavey_studio tokens::`) after
   touching a colour: contrast, target sizes and the theme-file mirror are
   asserted, not eyeballed.
 - **Walk the keyboard, don't read it.** Tab from a cold start to the last

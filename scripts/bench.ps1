@@ -16,7 +16,7 @@ $Out = Join-Path "target" "bench"
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $Fix = if ($env:RBX_FIXTURES) { $env:RBX_FIXTURES } else { "../rbx-native-fixtures/places" }
 
-cargo build --release --example bench -p rbx_viewer 2>&1 | Select-String -Pattern '^(error|warning)'
+cargo build --release --example bench -p wavey_viewer 2>&1 | Select-String -Pattern '^(error|warning)'
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $Bench = Join-Path "target" (Join-Path "release" (Join-Path "examples" "bench.exe"))

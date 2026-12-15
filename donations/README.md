@@ -1,9 +1,9 @@
 # Robux donations
 
-RbxNative takes donations in Robux only, through a Roblox group that pays
+Wavey Studio takes donations in Robux only, through a Roblox group that pays
 its official maintainers. Nothing else, no cards, no other platforms.
 
-- The **group** owns a small place, *Support RbxNative*, with one
+- The **group** owns a small place, *Support Wavey Studio*, with one
   developer product per donation amount. Roblox keeps its usual 30%, the
   rest lands in the group's funds.
 - The group's **recurring payouts** send those funds to the maintainers by
@@ -17,7 +17,7 @@ donation that bought something would be a sale.
 ## The place
 
 [`SupportRbxNative.rbxlx`](SupportRbxNative.rbxlx) is the whole place,
-made and playtested in RbxNative. Open it there to change it.
+made and playtested in Wavey Studio. Open it there to change it.
 
 - `ReplicatedStorage.Config`: the developer product ids (quick buttons and
   custom-amount pieces), board size, the music track. Prices are set on
@@ -39,7 +39,7 @@ open soon" and the server warns that donations are off. That's expected.
 
 ## Where it lives
 
-- Experience: **Support RbxNative**, owned by the RbxNative group
+- Experience: **Support Wavey Studio**, owned by the Wavey Studio group
   (universe 10777554279, place 80837532461766),
   https://www.roblox.com/games/80837532461766
 - Developer products (all "Donation N", on sale), in `ReplicatedStorage.Config`:
@@ -53,15 +53,15 @@ Roblox only charges a product's own price, so a custom amount is split into
 those pieces, biggest first, and bought one after another (at most 8). The
 screen says how many purchases it takes before asking for any.
 
-It was published from RbxNative (File, Publish to Roblox, New experience,
+It was published from Wavey Studio (File, Publish to Roblox, New experience,
 group as the owner). The products came from Open Cloud's developer
 products endpoint with an API key that has `developer-product:write`,
-since RbxNative's Game Settings can't make them yet.
+since Wavey Studio's Game Settings can't make them yet.
 
 ## Still to do by hand
 
 1. **Maturity & Compliance Questionnaire** on the Creator Hub, then make it
-   public (RbxNative's Game Settings, Permissions, Playability, or the Hub).
+   public (Wavey Studio's Game Settings, Permissions, Playability, or the Hub).
 2. **Payouts**: group, Configure Group, Revenue, Payouts, Recurring
    Payouts. Add each maintainer with their share from `maintainers.json`.
    Roblox has its own rules here (how long someone has to be in the group
@@ -71,7 +71,7 @@ since RbxNative's Game Settings can't make them yet.
 
 ## Changing the place
 
-Open `SupportRbxNative.rbxlx` in RbxNative, link it to place
+Open `SupportRbxNative.rbxlx` in Wavey Studio, link it to place
 80837532461766 (File, Publish to Roblox, Add by link) and publish. Save it
 back here as `.rbxlx` in a PR.
 

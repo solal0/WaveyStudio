@@ -82,7 +82,7 @@ DOC and HDR are the `master` copies, not a 2.2.2 tag. [Unknown whether master di
   - Our own queue is capped at 16,384 packets. Beyond that, new packets are dropped.
   - The sender thread uses `timeBeginPeriod(1)` for 1 ms sleep granularity.
   - `WinDivertShutdown(h, RECV)` makes `Recv` fail with error 232 once the queue is empty, which stops the receive thread. [Verified: DOC]
-- **Packaging.** `WinDivert.dll` and `WinDivert64.sys` sit beside `rbxstudio.exe`, taken from https://github.com/basil00/WinDivert/releases. The DLL is loaded dynamically at runtime.
+- **Packaging.** `WinDivert.dll` and `WinDivert64.sys` sit beside `waveystudio.exe`, taken from https://github.com/basil00/WinDivert/releases. The DLL is loaded dynamically at runtime.
   - The files are **not shipped** in this repository. The licence is LGPLv3 (the other half of the dual licence is GPLv2). Dynamic loading of an unmodified DLL fits LGPL.
   - If a user installs them, ship the licence text and state where the source is.
   - Official prebuilt drivers are already signed. [Verified: DOC]
@@ -96,9 +96,9 @@ DOC and HDR are the `master` copies, not a 2.2.2 tag. [Unknown whether master di
 
 ### macOS
 
-- **Elevation.** The root helper shell script is installed once, through `osascript` with `do shell script ... with administrator privileges`, as the launchd daemon `io.github.chteau.rbx-native.netsim` (`/Library/PrivilegedHelperTools` + `/Library/LaunchDaemons`). Later Plays never prompt. Settings › Account › Play › Network helper removes it (one more prompt).
+- **Elevation.** The root helper shell script is installed once, through `osascript` with `do shell script ... with administrator privileges`, as the launchd daemon `io.github.chteau.wavey.netsim` (`/Library/PrivilegedHelperTools` + `/Library/LaunchDaemons`). Later Plays never prompt. Settings › Account › Play › Network helper removes it (one more prompt).
   - The install command copies the helper and the plist into their root-owned places, then checks both against SHA-256 hashes the editor took before the prompt, so swapping the user-writable originals in between gains nothing. A helper whose `hello VERSION` differs from the bundled one is reinstalled.
-  - The daemon is `inetdCompatibility` on a Unix socket at `/var/run/io.github.chteau.rbx-native.netsim.sock`, `SockPathOwner` = the installing user and mode 0600, so no other account can drive it. launchd runs one helper per connection with the socket as stdin/stdout.
+  - The daemon is `inetdCompatibility` on a Unix socket at `/var/run/io.github.chteau.wavey.netsim.sock`, `SockPathOwner` = the installing user and mode 0600, so no other account can drive it. launchd runs one helper per connection with the socket as stdin/stdout.
   - Each prompt was a tester complaint (2026-11-13): the first build asked on every Play.
   - `AuthorizationExecuteWithPrivileges` is deprecated and `SMJobBless` needs Developer ID signing; both were rejected. [Reported/known; unverified here]
   - Behaviour of the backgrounded helper on Sequoia is [Unknown].
@@ -166,11 +166,11 @@ Replies from the helper:
 
 ### Windows 10/11 box
 
-1. Place `WinDivert.dll` and `WinDivert64.sys` from https://github.com/basil00/WinDivert/releases beside `rbxstudio.exe`. Confirm the driver loads with Secure Boot and Memory Integrity on. Record the outcome for errors 577, 1275 and 654.
+1. Place `WinDivert.dll` and `WinDivert64.sys` from https://github.com/basil00/WinDivert/releases beside `waveystudio.exe`. Confirm the driver loads with Secure Boot and Memory Integrity on. Record the outcome for errors 577, 1275 and 654.
 2. Confirm the `.sys` is found when the DLL is loaded by absolute path.
 3. Run the UAC flow: accept it, then cancel it. Cancel should give error 1223 and a clear "shaping unavailable" message. Confirm there is one prompt per editor session, not per Play.
 4. Confirm the pipe flow: the helper replies `ready`, and `out`/`in` lines get `ok out` and `ok in`.
-5. Quit the editor normally, then kill it from Task Manager. In both cases the helper must exit and the WinDivert handle must close. Check that no stray `rbxstudio.exe` remains.
+5. Quit the editor normally, then kill it from Task Manager. In both cases the helper must exit and the WinDivert handle must close. Check that no stray `waveystudio.exe` remains.
 6. Check `size_of::<Address>() == 80`. Confirm bit 17 matches `Outbound` by logging a few packets.
 7. Launch the player and compare the `GetExtendedUdpTable` ports against a packet capture. List every UDP socket RobloxPlayerBeta opens (voice, telemetry, QUIC) and decide what the filter should cover.
 8. Measure with `ping`, or a RTT probe in a test place, under each preset:
@@ -188,7 +188,7 @@ Replies from the helper:
 
 1. Run `echo 'dummynet out quick proto udp from any to any probability 50% pipe 4211' | pfctl -n -a com.apple/rbxnative -f -`. Confirm it is accepted, and note `port {...}` and `from any port` on `in` rules too. If it is rejected, confirm the single-pipe fallback and the `nojitter` reply.
 2. Check that the rules shape traffic with only the stock `pf.conf`: `pfctl -a com.apple/rbxnative -sr`, and `dnctl pipe show` counters.
-3. Run the install prompt flow. Accept it and cancel it. Check the dialog text, that `launchctl print system/io.github.chteau.rbx-native.netsim` shows the daemon, that the socket is owned by the user with mode `srw-------`, and that a second Play doesn't prompt.
+3. Run the install prompt flow. Accept it and cancel it. Check the dialog text, that `launchctl print system/io.github.chteau.wavey.netsim` shows the daemon, that the socket is owned by the user with mode `srw-------`, and that a second Play doesn't prompt.
 4. Quit the editor normally and by SIGKILL. The helper should see EOF and clean up. Check with `pfctl -a com.apple/rbxnative -sr`, `dnctl list` and `pfctl -s References`.
 5. Start the helper twice, with a leftover from a killed run. Check that startup cleanup is idempotent.
 6. Confirm `pgrep -x RobloxPlayer` finds the client, and read the real `lsof -nP -a -p PID -iUDP -F n` output against `parse_lsof_udp`.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copies CREDITS.md and the licence texts that have to travel with the
-# fonts, icons and code built into RbxNative (the `notice` lines of
+# fonts, icons and code built into Wavey Studio (the `notice` lines of
 # assets/credits.toml) into folder $1, the texts under $1/licenses.
 # package.sh runs it for every package, macos-app.sh for the app bundle,
 # and the Flatpak manifest for its licence folder.

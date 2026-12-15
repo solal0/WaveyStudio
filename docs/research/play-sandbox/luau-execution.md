@@ -1,10 +1,10 @@
 # Headless engine alternatives: Open Cloud Luau Execution, Studio MCP, Lune / LuneTest
 
 **TL;DR**
-- Open Cloud **Luau Execution** runs your Luau on a real Roblox engine server (headless, a pinned place version). It's stable, API-key based, and `rbx_cloud` can drive it. It is a *batch job*, not a live session.
+- Open Cloud **Luau Execution** runs your Luau on a real Roblox engine server (headless, a pinned place version). It's stable, API-key based, and `wavey_cloud` can drive it. It is a *batch job*, not a live session.
 - Each task is a fresh server: no persistent state between tasks, startup latency, 5 min max, 5 creates/min documented, and a reported hidden ~30 creates/hour cap (Sept 2026). So it is **not** usable for ~200 ms probe diffs or per-keystroke hot reload.
 - It **is** a good fit for a "Run (server-only)" smoke test and for unit/Jest-style tests of a place, run in batches. No client, no player, no tunnel needed.
-- Studio's built-in MCP server (`start_stop_play`, `execute_luau`) gives a real Play session, but only inside a logged-in Roblox Studio. rbxstudio can't host it.
+- Studio's built-in MCP server (`start_stop_play`, `execute_luau`) gives a real Play session, but only inside a logged-in Roblox Studio. waveystudio can't host it.
 - Lune is a local Luau runtime with no Roblox engine; useful for pure-logic tests, not for engine behaviour.
 
 ## What Luau Execution is
@@ -41,12 +41,12 @@
 - [Reported] Plugin-level security identity: users observed engine APIs normally plugin-only are usable (the capability `PluginOrOpenCloud` exists in the engine enum [Verified]). `StepPhysics`-style calls were asked for in the same thread; no confirmed answer found.
 - [Inferred] Players: there are no players and no client. `Players`, `Player.Character`, replication and RemoteEvents have nothing to talk to; physics is not auto-stepping as in a running game (edit-mode semantics).
 
-## Verdict per feature for rbxstudio
+## Verdict per feature for waveystudio
 
 | Feature | Fit | Why |
 |---|---|---|
 | "Run" (server-only sim) | **Partial** | Fine for "load the place, run `X`, report errors/return value", e.g. a smoke test or a script that `require`s modules and runs a scenario. Not a live running game: no auto-start of Scripts, no clients, 5 min cap, startup latency of seconds ([Reported] ~2 s warm, minutes when cold). |
-| Unit tests (Jest-Lua / TestEZ) | **Good** | This is the intended use. Upload place version (`rbx_cloud::publish_place` with `Saved` mode gives a version number), create a version-pinned task that runs the test runner, return results as JSON. Real-world tool: `jest-roblox-cli` with an Open Cloud backend https://github.com/christopher-buss/jest-roblox-cli. Budget: one task per test run, ≤ ~30 runs/hour per key owner. |
+| Unit tests (Jest-Lua / TestEZ) | **Good** | This is the intended use. Upload place version (`wavey_cloud::publish_place` with `Saved` mode gives a version number), create a version-pinned task that runs the test runner, return results as JSON. Real-world tool: `jest-roblox-cli` with an Open Cloud backend https://github.com/christopher-buss/jest-roblox-cli. Budget: one task per test run, ≤ ~30 runs/hour per key owner. |
 | Hot reload | **No** | A task can't reach into an earlier task's server (sessions can't be created, only tasks; feature request open: https://devforum.roblox.com/t/4221716). Each edit would cost a publish + task, over the 5/min and hidden ~30/h caps. |
 | Probe / live state mirror | **No** | Task finishes and the server dies; nothing stays up for the probe loop. |
 | Validating the injected probe | **Good, cheap** | Before the real Play publish, run a task against the version to `loadstring`/compile-check the probe scripts and confirm the DOM injection deserializes. [Inferred] |
@@ -56,7 +56,7 @@
 - [Verified] Studio ships an MCP server (stdio) exposing `execute_luau` (datamodel_type Edit / Client / Server), `start_stop_play`, `get_studio_state`, `get_console_output`, `screen_capture`, `character_navigation`, `user_keyboard_input`, `user_mouse_input`, plus script/instance tools. https://create.roblox.com/docs/studio/mcp
 - [Verified] Announced 2026-03-05: built-in server, playtest automation with virtual input. https://devforum.roblox.com/t/assistant-updates-studio-built-in-mcp-server-and-playtest-automation/4474643 The earlier open-source server: https://github.com/Roblox/studio-rust-mcp-server
 - [Reported] Rough edges: with "Server & Client" local test the MCP only saw the Edit state and couldn't address individual windows (https://devforum.roblox.com/t/4849810).
-- **Fit for rbxstudio: none as a dependency.** It requires the user to run real Roblox Studio (on Linux, Vinegar/Wine) and log in. It is a good *comparison* for the tool surface we should expose, and the user could point an AI client at both. It competes with, rather than implements, a native Play.
+- **Fit for waveystudio: none as a dependency.** It requires the user to run real Roblox Studio (on Linux, Vinegar/Wine) and log in. It is a good *comparison* for the tool surface we should expose, and the user could point an AI client at both. It competes with, rather than implements, a native Play.
 
 ## Lune, LuneTest, run-in-roblox
 
@@ -69,10 +69,10 @@
 
 ## Possible
 
-- [Verified] Run a Luau script server-side against a specific saved place version and read return value + logs, from `rbx_cloud`, with a single scoped API key.
+- [Verified] Run a Luau script server-side against a specific saved place version and read return value + logs, from `wavey_cloud`, with a single scoped API key.
 - [Verified] Pass the edited place by publishing a version first, then pin the task to that `version_id` (isolates concurrent runs).
 - [Verified] Use it as a test runner (Jest-Lua/TestEZ) with batch results as the task's return value.
-- [Verified] Pull structured logs (`view=STRUCTURED`) to show Output-window style lines in rbxstudio after the task.
+- [Verified] Pull structured logs (`view=STRUCTURED`) to show Output-window style lines in waveystudio after the task.
 - [Reported] Combine with a pure-Lune fast path for logic tests, falling back to cloud.
 
 ## Not possible
@@ -102,7 +102,7 @@
 - **Step 6 (hot reload via `loadstring`)**: Luau Execution can't replace it (no persistent server, rate limits). Keep `loadstring` over the probe channel for Play.
 - **Tests**: offer "Run tests" using a version-pinned task with a Jest-Lua/TestEZ runner; serialize through one queue, cap at ~25 runs/hour, and surface `retry-after` on 429 instead of retrying blindly.
 - **Fast pre-check**: before the real Play publish, a task can verify the injected probe compiles; cheap and avoids a wasted Sober launch.
-- **Studio MCP**: do not depend on it; consider exposing rbxstudio's own MCP-style tool surface later.
+- **Studio MCP**: do not depend on it; consider exposing waveystudio's own MCP-style tool surface later.
 
 ## Sources
 

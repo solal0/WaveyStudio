@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Drafts a new UI language for rbx-native through a LibreTranslate server.
+"""Drafts a new UI language for Wavey Studio through a LibreTranslate server.
 
-Translates every message of crates/rbx_studio/i18n/en/*.ftl and writes the
-result to crates/rbx_studio/i18n/<code>/, file for file, in the subset of
+Translates every message of crates/wavey_studio/i18n/en/*.ftl and writes the
+result to crates/wavey_studio/i18n/<code>/, file for file, in the subset of
 Fluent the build accepts. The draft is a starting point for a human
 translator, never a finished catalog: its `language-name` ends in
 "(machine translated)", which is what the language picker shows, and every
@@ -35,7 +35,7 @@ import re
 import sys
 import urllib.request
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent / "crates" / "rbx_studio" / "i18n"
+ROOT = pathlib.Path(__file__).resolve().parent.parent / "crates" / "wavey_studio" / "i18n"
 DRAFT_NOTE = "# Draft: machine translated from English by LibreTranslate. Needs a human review."
 SUFFIX = " (machine translated)"
 BATCH = 40
@@ -44,7 +44,7 @@ BATCH = 40
 KEEP = [
     "Roblox Studio", "Team Create", "Creator Hub", "Open Cloud", "Roblox",
     "Studio", "Luau", "luau-lsp", "StyLua", "Argon", "Wally", "Rojo",
-    "Sober", "Vinegar", "Figma", "Blender", "GitHub", "MCP", "rbx-native",
+    "Sober", "Vinegar", "Figma", "Blender", "GitHub", "MCP", "wavey",
     # Roblox names that are never ordinary words; `Part` or `Model` can be.
     "Workspace", "Lighting", "Players", "Humanoid", "Attachment", "Decal",
 ]

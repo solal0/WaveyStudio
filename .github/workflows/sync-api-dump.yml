@@ -71,14 +71,14 @@ jobs:
       # every night until someone notices.
       - name: Regenerate the reference dumps
         if: steps.git_status.outputs.changed == 'true'
-        run: UPDATE_DUMPS=1 cargo test -p rbx_parser_cli --test real_files fixtures_render_as_their_reference_dumps
+        run: UPDATE_DUMPS=1 cargo test -p wavey_parser_cli --test real_files fixtures_render_as_their_reference_dumps
 
       # Anything else that disagrees with the new dump still stops the
       # commit below. Only these crates: none of them pulls in GPUI, so no
       # system packages are needed.
       - name: Test the crates that read the dump
         if: steps.git_status.outputs.changed == 'true'
-        run: cargo test -p rbx_parser_cli -p rbx_reflection -p rbx_lua
+        run: cargo test -p wavey_parser_cli -p wavey_reflection -p wavey_lua
 
       - name: Commit the update to dev
         if: steps.git_status.outputs.changed == 'true'

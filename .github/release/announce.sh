@@ -26,7 +26,7 @@ fi
 
 title=$(jq -r '.name // .tagName' "$release")
 content="<@&$ROLE>"$'\n'"## $title is out"$'\n\n'"$text"
-footer=$'\n\n'"Full release notes and downloads: $link"$'\n'"Or update from inside RbxNative."
+footer=$'\n\n'"Full release notes and downloads: $link"$'\n'"Or update from inside Wavey Studio."
 # Discord's limit is 2000 characters; cut the text, never the link.
 max=$(( 2000 - ${#footer} ))
 if (( ${#content} > max )); then content="${content:0:max-1}…"; fi
@@ -40,7 +40,7 @@ mapfile -t images < <(printf '%s\n' "${images[@]}" | sort | head -n 10)
 [[ ${#images[@]} -eq 1 && -z ${images[0]} ]] && images=()
 
 payload=$(jq -n --arg content "$content" --arg role "$ROLE" '{
-  username: "RbxNative",
+  username: "Wavey Studio",
   content: $content,
   allowed_mentions: {roles: [$role]},
   attachments: [range($ARGS.positional | length) as $i | {id: $i, filename: $ARGS.positional[$i]}]

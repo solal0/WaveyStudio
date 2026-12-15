@@ -1,0 +1,14 @@
+[package]
+name = "wavey_web"
+version = "0.1.0"
+description = "Anonymous downloads of public Roblox content: asset bytes, thumbnails, avatars, public game and user facts. No API key, no sign-in."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+ureq = { version = "3", features = ["json", "gzip"] }
+wavey_net = { path = "../wavey_net" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"

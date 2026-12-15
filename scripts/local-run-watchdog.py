@@ -69,7 +69,7 @@ def main():
         "## Luau",
         "",
         f"- Live Studio: `{studio}` (Roblox runs the Luau release of the same number)",
-        f"- `rbx_lua::LUAU_VERSION`: `{constant}`, linked `vendor/luau0-src`: `{linked}`",
+        f"- `wavey_lua::LUAU_VERSION`: `{constant}`, linked `vendor/luau0-src`: `{linked}`",
         f"- Latest upstream release: `{upstream}`",
         "",
         (

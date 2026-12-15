@@ -90,9 +90,9 @@ To maintain compilation speed and parser readability, split the codebase into a 
 ### Recommended Crate Layout
 ```text
 crates/
-├── rbx_dom/              # In-memory representation of instance trees
-├── rbx_reflection/       # API-Dump.json parser (types & signatures)
-├── rbx_binary/           # Binary deserialization logic (INST, PROP, PRNT)
+├── wavey_dom/              # In-memory representation of instance trees
+├── wavey_reflection/       # API-Dump.json parser (types & signatures)
+├── wavey_binary/           # Binary deserialization logic (INST, PROP, PRNT)
 │   ├── src/
 │   │   ├── header.rs
 │   │   ├── chunks/
@@ -101,7 +101,7 @@ crates/
 │   │   │   ├── prop.rs
 │   │   │   └── prnt.rs
 │   │   └── deserializer.rs
-└── rbx_parser_cli/       # CLI application for extraction and inspection
+└── wavey_parser_cli/       # CLI application for extraction and inspection
 ```
 
 ### Zero-Copy Parsing Strategy
@@ -172,7 +172,7 @@ Every parser modification must be validated by unit tests integrating the `API-D
 
 ```bash
 # Run unit tests using local assets
-cargo test --package rbx_binary
+cargo test --package wavey_binary
 
 # Check memory leaks or improper slice usage
 cargo clippy --workspace -- -D warnings

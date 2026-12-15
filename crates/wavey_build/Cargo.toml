@@ -1,0 +1,28 @@
+[package]
+name = "wavey_build"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Wavey Build: turns a project into a standalone Game Build, offline (spec §10)"
+
+[dependencies]
+wavey_assets = { path = "../wavey_assets" }
+# Whether a file Roblox content lacks has a Wavey stand-in.
+wavey_core_content = { path = "../wavey_core_content" }
+wavey_dom = { path = "../wavey_dom" }
+wavey_lua = { path = "../wavey_lua" }
+wavey_materials = { path = "../wavey_materials" }
+wavey_pack = { path = "../wavey_pack" }
+wavey_project = { path = "../wavey_project" }
+# `Material` enum names, for the material packs a scene draws with.
+wavey_reflection = { path = "../wavey_reflection", features = ["embedded-dump"] }
+# Scene parsing, the engine's own seeds (animations, character sounds) and
+# the R15 noob; never the Roblox-live feature.
+wavey_sim = { path = "../wavey_sim", default-features = false }
+serde_json = "1"
+# The archive form of a build (not the pack: that goes through wavey_pack).
+zip = { version = "8", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3"

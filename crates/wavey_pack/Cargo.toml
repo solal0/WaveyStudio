@@ -1,0 +1,18 @@
+[package]
+name = "wavey_pack"
+version = "0.1.0"
+description = "The .wavepack content container of a Wavey Game Build: a ZIP64 with a fixed layout, a manifest and per-payload SHA-256 (spec §8)."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+wavey_assets = { path = "../wavey_assets" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+# Already in the tree (S-02): stored and deflate entries, ZIP64.
+zip = { version = "8", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3"

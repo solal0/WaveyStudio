@@ -28,7 +28,7 @@ Sober (Linux)
 - [Verified] Sober is closed source, experimental and unsupported by Roblox. It runs a specialised runtime for Roblox's Android code, not Wine. https://sober.vinegarhq.org/
 - [Verified] On first run Sober prompts to install Roblox (automatic or manual APK). It requires Vulkan 1.1 (recommended) or GLES 3.0. https://vinegarhq.org/Sober/Installation.html
 - [Reported] Sober's site says "Open your favorite Roblox experience / Sober will prompt you for installation". This implies it registers as the `roblox:` and `roblox-player:` handler via its exported `.desktop` file, so a browser click launches it. https://sober.vinegarhq.org/
-- [Inferred] Launch from `rbxstudio` with `flatpak run org.vinegarhq.Sober "roblox://placeId=<id>"` (the URI as argv[1]). The alternative is `xdg-open roblox://…` if the handler is registered. I could not read the `.desktop` file (outside the allowed dirs), so I could not confirm its `Exec=`/`MimeType=` lines. Check `Exec=… @@u %u @@` and `MimeType=x-scheme-handler/roblox;x-scheme-handler/roblox-player;`.
+- [Inferred] Launch from `waveystudio` with `flatpak run org.vinegarhq.Sober "roblox://placeId=<id>"` (the URI as argv[1]). The alternative is `xdg-open roblox://…` if the handler is registered. I could not read the `.desktop` file (outside the allowed dirs), so I could not confirm its `Exec=`/`MimeType=` lines. Check `Exec=… @@u %u @@` and `MimeType=x-scheme-handler/roblox;x-scheme-handler/roblox-player;`.
 
 Roséline (Linux, the fallback)
 - [Verified, local 2026-11-05] `net.buwryy.Roseline` 0.1.3 runs Roblox's macOS client under Rosemary. Same sandbox shape as Sober (`shared=ipc;network;`, `sockets=fallback-x11;pulseaudio;wayland;`, `devices=dri;`), and it's the `roblox:`/`roblox-player:` handler too.

@@ -1,17 +1,23 @@
 # Credits
 
-RbxNative is built on other people's work. These are the third-party fonts, icons, 3D models, data and programs it ships or fetches, and the projects it took ideas from: who made them, under what licence, and what RbxNative uses them for. The same list is in the app under Help › About RbxNative.
+Wavey Studio is built on other people's work. These are the third-party fonts, icons, 3D models, data and programs it ships or fetches, and the projects it took ideas from: who made them, under what licence, and what Wavey Studio uses them for. The same list is in the app under Help › About Wavey Studio.
 
-This file is generated from `assets/credits.toml`. Edit that, then run `RBX_WRITE_CREDITS=1 cargo test -p rbx_studio credits`.
+This file is generated from `assets/credits.toml`. Edit that, then run `RBX_WRITE_CREDITS=1 cargo test -p wavey_studio credits`.
 
 Every package carries the licence texts that have to travel with the files in its `licenses/` folder, next to `THIRD-PARTY-LICENSES.html` (the Rust crates compiled in) and `THIRD-PARTY-EMBEDDED.txt` (the programs carried inside the editor).
+
+## Wavey
+
+| What | Owner | Licence | Credit required | Used for |
+|---|---|---|---|---|
+| [rbx-native](https://github.com/chteau/rbx-native) | chteau | MIT | yes | The editor, renderer, runtime and file formats Wavey Studio is built on. |
 
 ## Fonts
 
 | What | Owner | Licence | Credit required | Used for |
 |---|---|---|---|---|
-| [Manrope](https://github.com/googlefonts/manrope) | Mikhail Sharanda and the Manrope Project Authors | SIL Open Font License 1.1 | yes | The editor's interface typeface, built into the program. |
-| [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | JetBrains and the JetBrains Mono Project Authors | SIL Open Font License 1.1 | yes | The script editor's and every code field's monospace font, built into the program. |
+| [Manrope](https://github.com/googlefonts/manrope) | Mikhail Sharanda and the Manrope Project Authors | SIL Open Font License 1.1 | yes | The editor's interface typeface, built into the program, and the default game font of Wavey Core Content. |
+| [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | JetBrains and the JetBrains Mono Project Authors | SIL Open Font License 1.1 | yes | The script editor's and every code field's monospace font, built into the program, and the monospace game font of Wavey Core Content. |
 
 ## Icons and graphics
 
@@ -38,14 +44,12 @@ Every package carries the licence texts that have to travel with the files in it
 | [Roblox API dump](https://github.com/MaximumADHD/Roblox-Client-Tracker) | Roblox Corporation, mirrored by MaximumADHD's Roblox-Client-Tracker | No licence stated | no | Every class, property and enum the editor knows, built in (assets/API-Dump.json). |
 | [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) | JohnnyMorganz | MIT | yes | Autocomplete, hover, Go to Definition and Script Analysis. Carried inside the program; its licence and Luau's are in THIRD-PARTY-EMBEDDED.txt. |
 | [Luau](https://github.com/luau-lang/luau) | Roblox Corporation and Lua.org, PUC-Rio | MIT | yes | The scripting language: luau-lsp is built from it, and the plugin host runs it. |
-| [cloudflared](https://github.com/cloudflare/cloudflared) | Cloudflare | Apache-2.0 | yes | Play's tunnel. Carried inside the program; licence in THIRD-PARTY-EMBEDDED.txt. |
-| [slirp4netns](https://github.com/rootless-containers/slirp4netns) | The slirp4netns authors (rootless-containers) | GPL-2.0-or-later | yes | Play's network simulator on Linux. Carried inside the program, unmodified; licence and source offer in THIRD-PARTY-EMBEDDED.txt. |
 
 ## Fetched while you work
 
 | What | Owner | Licence | Credit required | Used for |
 |---|---|---|---|---|
-| [Roblox](https://www.roblox.com) | Roblox Corporation | Roblox Terms of Use | no | Studio's content packages (the default sky, material textures), the classic gear files old places name (ids observed from Roblox's public asset details), assets, thumbnails and the Creator Store, downloaded when a place needs them. The setup wizard's three Creator Dashboard screenshots show Roblox's own pages. |
+| [Roblox](https://www.roblox.com) | Roblox Corporation | Roblox Terms of Use | no | Studio's content packages (the default sky, material textures), the classic gear files old places name (ids observed from Roblox's public asset details), assets, thumbnails and the Creator Store, downloaded when a place needs them. |
 | [Roblox Creator Documentation](https://github.com/Roblox/creator-docs) | Roblox Corporation | CC BY 4.0 (code samples MIT) | yes | The documentation pages the MCP docs tool reads for an AI assistant, fetched from their source. |
 | [Roblox-Client-Tracker](https://github.com/MaximumADHD/Roblox-Client-Tracker) | MaximumADHD | No licence stated | no | Roblox's API reference text for hover docs, downloaded at run time. Its shader sources are what the renderer's lighting was studied from. |
 | [luau-lsp type definitions](https://github.com/JohnnyMorganz/luau-lsp) | JohnnyMorganz | MIT | yes | Roblox's API types for autocomplete, downloaded at run time. |

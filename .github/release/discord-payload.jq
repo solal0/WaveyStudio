@@ -54,13 +54,13 @@ def fit($text; $max; $more):
 def asset($pattern): [.assets[]? | select(.name | test($pattern))] | first;
 
 (.body // "" | gsub("\r"; "") | sub("^\\s+"; "") | sub("\\s+$"; "")) as $body
-| asset("^RbxNative-.*-windows-x64-setup\\.exe$") as $setup
-| asset("^RbxNative-.*-x86_64-pc-windows-msvc\\.zip$") as $winzip
-| (asset("^RbxNative-.*-macos-arm64\\.dmg$") // null) as $dmg
-| (if $dmg then null else asset("^RbxNative-.*-aarch64-apple-darwin\\.tar\\.gz$") end) as $mactar
-| asset("^RbxNative-.*-x86_64\\.AppImage$") as $appimage
-| (asset("^RbxNative-.*-x86_64-unknown-linux-gnu\\.tar\\.gz$")
-   // asset("^rbxstudio-.*-x86_64-unknown-linux-gnu\\.tar\\.gz$")) as $linuxtar
+| asset("^Wavey Studio-.*-windows-x64-setup\\.exe$") as $setup
+| asset("^Wavey Studio-.*-x86_64-pc-windows-msvc\\.zip$") as $winzip
+| (asset("^Wavey Studio-.*-macos-arm64\\.dmg$") // null) as $dmg
+| (if $dmg then null else asset("^Wavey Studio-.*-aarch64-apple-darwin\\.tar\\.gz$") end) as $mactar
+| asset("^Wavey Studio-.*-x86_64\\.AppImage$") as $appimage
+| (asset("^Wavey Studio-.*-x86_64-unknown-linux-gnu\\.tar\\.gz$")
+   // asset("^waveystudio-.*-x86_64-unknown-linux-gnu\\.tar\\.gz$")) as $linuxtar
 | ([
     ([link("Installer (.exe)"; $setup), link("Portable .zip"; $winzip)] | select(length > 0)
       | "**Windows** (x64): " + join(" · ")),
@@ -81,7 +81,7 @@ def asset($pattern): [.assets[]? | select(.name | test($pattern))] | first;
 | ([4096, 6000 - $rest - 40] | min) as $room
 | (if $body == "" then "New release." else fit($body; $room; "\n\n[Full changelog](\(.url))") end) as $notes
 | {
-    username: "RbxNative",
+    username: "Wavey Studio",
     allowed_mentions: {parse: []},
     embeds: [{
       color: 7110619,

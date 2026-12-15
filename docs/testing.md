@@ -1,9 +1,9 @@
 # Testing a place's Luau
 
-rbx-native runs a place's unit tests headlessly, in the same Luau sandbox
-as the Command Bar and `rbxlua`: no Studio, no Roblox client, no account.
-The runner lives in `rbx_lua::test_runner`; the editor's **Tests** dock and
-`rbxlua test` are two views of it.
+Wavey Studio runs a place's unit tests headlessly, in the same Luau sandbox
+as the Command Bar and `waveylua`: no Studio, no Roblox client, no account.
+The runner lives in `wavey_lua::test_runner`; the editor's **Tests** dock and
+`waveylua test` are two views of it.
 
 ## Writing specs
 
@@ -57,7 +57,7 @@ focused, only focused tests run, and the rest are reported skipped.
 
 **Loren specs** (`return function(t)` with `t.describe`, `t.it(name, fn,
 { skip = true })`, `t.expect`, `t.spy` and the hooks) run through Loren's
-own runner (`rbx_loren::specs`), with the stand-ins Loren's runtime needs
+own runner (`wavey_loren::specs`), with the stand-ins Loren's runtime needs
 in the sandbox, so `WaitForChild` and a running server look the way Loren's
 unit specs expect. They show up in the same tree and the same report. The
 plain runner also takes them: it hands `t` the names above.
@@ -111,11 +111,11 @@ module under test, and give it a fake in the spec.
 ## From the command line
 
 ```sh
-rbxlua test place.rbxl                         # every spec; exit 1 on a failure
-rbxlua test place.rbxl --filter "Inventory"    # names containing the text
-rbxlua test place.rbxl --root ReplicatedStorage.Tests
-rbxlua test place.rbxl --format json           # machine-readable report
-rbxlua test place.rbxl --junit results.xml     # plus JUnit XML for CI
+waveylua test place.rbxl                         # every spec; exit 1 on a failure
+waveylua test place.rbxl --filter "Inventory"    # names containing the text
+waveylua test place.rbxl --root ReplicatedStorage.Tests
+waveylua test place.rbxl --format json           # machine-readable report
+waveylua test place.rbxl --junit results.xml     # plus JUnit XML for CI
 ```
 
 `--filter` matches a test's describe names and its own, space-joined.
@@ -123,7 +123,7 @@ rbxlua test place.rbxl --junit results.xml     # plus JUnit XML for CI
 0 when nothing failed (including when there was nothing to run), 1 when a
 test failed or the place could not be read, 2 for a usage error.
 
-`rbxlua test` reads a place file (`.rbxl`, `.rbxlx`) or a Rojo/Argon
+`waveylua test` reads a place file (`.rbxl`, `.rbxlx`) or a Rojo/Argon
 project folder. A folder is read the way Rojo builds it from its
 `default.project.json`: `$path`s, `$className`s, `init.luau` folder
 modules, `.server`/`.client` scripts and nested projects. It skips
@@ -203,8 +203,8 @@ end
 coin pickup with two players, remote round trips, respawning):
 
 ```sh
-rbxlua test assets/tests/local_run_integration
-rbxlua test place.rbxl --seed 42 --network 4g   # another seed; start on a 4G link
+waveylua test assets/tests/local_run_integration
+waveylua test place.rbxl --seed 42 --network 4g   # another seed; start on a 4G link
 ```
 
 ```text
@@ -215,7 +215,7 @@ ServerStorage.Specs.Coins.integration.spec
 10 passed, 0 failed, 0 skipped (3 files)
 ```
 
-`rbxlua test` runs integration specs after the unit specs, in the same
+`waveylua test` runs integration specs after the unit specs, in the same
 report: the same text, `--format json` and `--junit` output, the same
 `--filter` and `--root`, the same exit codes. `--seed <n>` (0 by default)
 and `--network <profile>` apply to integration specs only. What a client
@@ -227,7 +227,7 @@ Local Run, next to the unit specs.
 
 ## In GitHub Actions
 
-`.github/actions/rbxlua-test` builds `rbxlua` from this repository and runs
+`.github/actions/waveylua-test` builds `waveylua` from this repository and runs
 it. In a game's own repository:
 
 ```yaml
@@ -238,7 +238,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: chteau/rbx-native/.github/actions/rbxlua-test@dev
+      - uses: chteau/rbx-native/.github/actions/waveylua-test@dev
         with:
           place: .   # the project folder, or a place you built first
           junit: results.xml
@@ -249,10 +249,10 @@ jobs:
           path: results.xml
 ```
 
-The first run builds `rbxlua` from source (a few minutes); the Rust cache
+The first run builds `waveylua` from source (a few minutes); the Rust cache
 makes later runs fast. Inputs: `place` (required), `filter`, `roots`
-(space-separated), `junit` (default `rbxlua-test.xml`, empty for none) and
-`branch` (the rbx-native branch to build, default `dev`).
+(space-separated), `junit` (default `waveylua-test.xml`, empty for none) and
+`branch` (the Wavey Studio branch to build, default `dev`).
 
 ## In the editor
 

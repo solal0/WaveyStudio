@@ -1,0 +1,107 @@
+[package]
+name = "wavey_viewer"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "waveyview"
+path = "src/main.rs"
+
+# The performance harness (see scripts/bench.sh). An example rather than a bin
+# so it never ships in a release build of the viewer, with `test = true` because
+# cargo does not run an example's own unit tests otherwise, and the statistics
+# and argument parsing behind a committed number have to be held to the same
+# gate as everything else.
+[[example]]
+name = "bench"
+path = "examples/bench/main.rs"
+test = true
+
+[dependencies]
+wavey_dom = { path = "../wavey_dom" }
+wavey_binary = { path = "../wavey_binary" }
+# Sniffed alongside wavey_binary in load::read_place: a place file may be either
+# format, and this is the one shared spot that tells them apart.
+wavey_xml = { path = "../wavey_xml" }
+wavey_reflection = { path = "../wavey_reflection", features = ["embedded-dump"] }
+wavey_assets = { path = "../wavey_assets" }
+wavey_materials = { path = "../wavey_materials" }
+wavey_mesh = { path = "../wavey_mesh" }
+wavey_csg = { path = "../wavey_csg" }
+wavey_terrain = { path = "../wavey_terrain" }
+# `noop` for a hidden host's viewer, see `Headless::load_undrawn`.
+wgpu = { version = "30.0", features = ["noop"] }
+winit = "0.30"
+glam = "0.33"
+bytemuck = { version = "1.25", features = ["derive"] }
+pollster = "1.0"
+png = "0.18"
+# FBX export's binary writer; already in the tree for the importer.
+fbxcel = { version = "0.9", features = ["tree", "writer"] }
+# Text shaping and glyph rasterisation for `TextLabel`/`TextButton`/`TextBox`
+# (see `renderer::gui::text`). Already in `Cargo.lock` through the editor's
+# GPUI, so this pins the same version rather than adding one.
+cosmic-text = "0.19"
+# cosmic-text's own rasteriser, reached directly to dilate a glyph outline for
+# a weight its family has no face at (see `renderer::gui::text::Typesetter`);
+# already in `Cargo.lock` through cosmic-text.
+swash = { version = "0.2", features = ["render"] }
+# cosmic-text's own shaper, reached directly for the kerning across a space
+# that cosmic-text never shapes (it shapes word by word) and Studio applies
+# (see `Typesetter::glyph_xs`); already in `Cargo.lock` through cosmic-text.
+harfrust = "0.5"
+# Roblox describes a font family as a small JSON file (`fonts/families/*.json`,
+# see `fonts::Family`); already in `Cargo.lock` through `wavey_web`.
+serde_json = "1"
+# A `.gltf` export carries its vertex buffer inline as a base64 data URI, so
+# one file is the whole model; already in `Cargo.lock` through `wavey_xml`.
+base64 = "0.22"
+# `std::time::Instant::now` panics on wasm; this is the same type on native
+# and `performance.now()` in a browser. Already in `Cargo.lock` through winit.
+web-time = "1.1"
+
+# The network: Roblox's public asset delivery and CDNs through a blocking
+# client, which a browser has neither of, a wasm build asks `waveyview
+# --serve` instead.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# wavey: optional, behind `roblox-content` (Wavey spec amendment A-2).
+wavey_web = { path = "../wavey_web", optional = true }
+
+# wavey: fetching `rbxassetid://` content from Roblox. On by default, as
+# upstream; the Wavey Player builds this crate without it.
+[features]
+default = ["roblox-content"]
+roblox-content = ["dep:wavey_web"]
+
+# DX12 compiles shaders with DXC linked in. Without it wgpu falls back to FXC,
+# which took the 512 MB laptop ~20 s to build every pipeline when a place
+# opened. Only pulled in on Windows MSVC (see wgpu-hal's Cargo.toml).
+[target.'cfg(windows)'.dependencies]
+wgpu = { version = "30.0", features = ["static-dxc"] }
+# Telling Windows on ARM apart, for WARP's sake (see `gpu::shader`); the same
+# version wavey_studio already uses.
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+] }
+
+# The browser build (see `web`); every one already in `Cargo.lock` through wgpu
+# and winit.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["Window", "Response", "HtmlCanvasElement", "console"] }
+console_error_panic_hook = "0.1"
+
+[dev-dependencies]
+# wavey: `scene::union::survey` (a test) downloads public assets.
+wavey_web = { path = "../wavey_web" }
+# `batch`'s own tests write throwaway place files to disk; already resolved in
+# the lockfile via `wavey_parser_cli`'s dev-dependency of the same name.
+tempfile = "3"
+# wgpu's no-op device, for building a `Headless` in tests without a GPU.
+wgpu = { version = "30.0", features = ["noop"] }

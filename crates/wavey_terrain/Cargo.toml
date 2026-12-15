@@ -1,0 +1,13 @@
+[package]
+name = "wavey_terrain"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+thiserror = "2"
+
+[dev-dependencies]
+wavey_binary = { path = "../wavey_binary" }
+wavey_dom = { path = "../wavey_dom" }

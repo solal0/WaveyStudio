@@ -1,0 +1,82 @@
+# Test › Offline
+localrun3-size-bytes = { $size } B
+localrun3-size-kilobytes = { $size } KB
+localrun3-size-megabytes = { $size } MB
+localrun3-offline-ready = Pronto
+localrun3-offline-partial = Parcial
+localrun3-offline-tile = Offline
+localrun3-offline-off = Não
+localrun3-offline-getting-avatar = Disponibilizando este lugar offline: obtendo seu avatar. Clique para cancelar.
+localrun3-offline-progress-one = Disponibilizando este lugar offline: { $done } de { $n } ativo encontrado até agora, { $size }. Modelos e pacotes revelam outros à medida que chegam. Clique para cancelar.
+localrun3-offline-progress-other = Disponibilizando este lugar offline: { $done } dos { $n } ativos encontrados até agora, { $size }. Modelos e pacotes revelam outros à medida que chegam. Clique para cancelar.
+localrun3-offline-progress-many = Disponibilizando este lugar offline: { $done } dos { $n } de ativos encontrados até agora, { $size }. Modelos e pacotes revelam outros à medida que chegam. Clique para cancelar.
+localrun3-offline-stop-first = pare a execução primeiro
+localrun3-offline-off-tooltip = Disponibilizar offline: baixar todas as malhas, texturas, sons, animações, pacotes e fontes que este lugar usa, para que o Local Run o execute sem internet.
+localrun3-offline-off-status = Ainda não disponível offline
+localrun3-offline-ready-tooltip = Disponível offline ({ $size }): o Local Run executa este lugar sem internet.
+localrun3-offline-ready-status = Disponível offline, { $size }
+localrun3-offline-partial-tooltip = Parcialmente disponível offline ({ $size } até agora): retome o pacote para concluir.
+localrun3-offline-partial-status = Parcialmente disponível offline, { $size }
+localrun3-offline-make = Disponibilizar offline
+localrun3-offline-update = Atualizar pacote offline
+localrun3-offline-resume = Retomar pacote offline
+localrun3-offline-open-folder = Abrir pasta offline
+localrun3-offline-remove = Remover dados offline ({ $size })
+localrun3-offline-needs-internet = Disponibilizar offline requer internet: não é possível acessar o Roblox
+localrun3-offline-making = Disponibilizando este lugar offline…
+localrun3-offline-failed = Falha ao disponibilizar offline: { $why }
+localrun3-offline-asset-failed = Pacote offline: não foi possível baixar { $uri } ({ $why })
+localrun3-offline-done-one = Disponível offline: { $n } ativo, { $size } ({ $note })
+localrun3-offline-done-other = Disponível offline: { $n } ativos, { $size } ({ $note })
+localrun3-offline-done-many = Disponível offline: { $n } de ativos, { $size } ({ $note })
+localrun3-offline-cancelled-one = Pacote offline cancelado, mantido até agora: { $n } ativo, { $size } ({ $note })
+localrun3-offline-cancelled-other = Pacote offline cancelado, mantidos até agora: { $n } ativos, { $size } ({ $note })
+localrun3-offline-cancelled-many = Pacote offline cancelado, mantidos até agora: { $n } de ativos, { $size } ({ $note })
+localrun3-offline-failures-one = não foi possível baixar { $n }
+localrun3-offline-failures-other = não foi possível baixar { $n }
+localrun3-offline-failures-many = não foi possível baixar { $n }
+localrun3-offline-with-failures = { $summary }; { $failures }
+localrun3-offline-removed = Dados offline removidos: { $size } liberados
+
+# Collaborators joining a Local Run
+localrun3-left-game = { $name } saiu do jogo
+
+# Test › Replay
+localrun3-recording-saved-one = Gravação salva ({ $n } quadro) em { $path }
+localrun3-recording-saved-other = Gravação salva ({ $n } quadros) em { $path }
+localrun3-recording-saved-many = Gravação salva ({ $n } de quadros) em { $path }
+localrun3-save-failed = Não foi possível salvar a gravação: { $why }
+localrun3-save-no-directory = Não foi possível salvar a gravação: sem diretório de dados
+localrun3-open-failed = Não foi possível abrir a gravação: { $why }
+localrun3-replay-start-failed = Não foi possível iniciar o replay: { $why }
+localrun3-replay-divergence = Replay { $divergence }
+localrun3-replaying-one = Reproduzindo a gravação: { $n } quadro, { $seconds } s
+localrun3-replaying-other = Reproduzindo a gravação: { $n } quadros, { $seconds } s
+localrun3-replaying-many = Reproduzindo a gravação: { $n } de quadros, { $seconds } s
+localrun3-replaying-engine-one = Reproduzindo a gravação: { $n } quadro, { $seconds } s (gravada no motor { $recorded }, este é o { $current })
+localrun3-replaying-engine-other = Reproduzindo a gravação: { $n } quadros, { $seconds } s (gravada no motor { $recorded }, este é o { $current })
+localrun3-replaying-engine-many = Reproduzindo a gravação: { $n } de quadros, { $seconds } s (gravada no motor { $recorded }, este é o { $current })
+localrun3-replay-restart-failed = Não foi possível reiniciar o replay: { $why }
+localrun3-divergence-details = { $head } (detalhes na Saída)
+localrun3-diverged-at = Divergiu no quadro { $frame }
+localrun3-matches = Igual à gravação
+localrun3-matches-tooltip = Até agora, todos os quadros geraram o mesmo hash de quando foram gravados.
+localrun3-replay = Replay
+localrun3-back-to-start = Voltar ao início
+localrun3-play-pause = Reproduzir / pausar
+localrun3-step-frame = Avançar um quadro
+localrun3-playback-speed = Velocidade de reprodução
+localrun3-save-recording = Salvar gravação
+localrun3-leave-replay = Sair do replay
+
+# Test › Server & Clients
+localrun3-server-clients = Servidor e clientes
+localrun3-server = Servidor
+localrun3-tabs-label = Servidor e jogadores
+localrun3-add-client = Adicionar um cliente à sessão atual.
+localrun3-dock-back = Reacoplar como aba
+localrun3-open-new-window = Abrir em nova janela
+localrun3-close-tab = Fechar { $name }
+localrun3-window-failed = Não foi possível abrir a janela { $name }: { $why }
+localrun3-kicked = { $name } foi expulso: { $message }
+localrun3-add-clients-failed = Falha ao adicionar clientes: { $why }

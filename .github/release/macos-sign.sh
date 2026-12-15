@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Signs a macOS binary or .app with RbxNative's own code-signing
+# Signs a macOS binary or .app with Wavey Studio's own code-signing
 # certificate (self-signed, stored as the MACOS_SIGN_P12 /
 # MACOS_SIGN_PASSWORD repo secrets). Every build carrying the same identity
 # is what lets Keychain's "Always Allow" and the Accessibility permission
@@ -12,7 +12,7 @@
 set -euo pipefail
 
 target="$1"
-identifier="io.github.chteau.rbx-native.Editor"
+identifier="io.github.chteau.wavey.Editor"
 # --deep is for what a bundle holds; a disk image is signed as one file.
 deep=(--deep)
 case "$target" in *.dmg) deep=() ;; esac
@@ -40,7 +40,7 @@ security list-keychains -d user -s "$keychain" $(security list-keychains -d user
 
 # Sign by the certificate's hash: a self-signed certificate isn't trusted,
 # so it never shows up as a "valid" identity by name.
-hash="$(security find-identity -p codesigning "$keychain" | awk '/RbxNative Code Signing/ { print $2; exit }')"
+hash="$(security find-identity -p codesigning "$keychain" | awk '/Wavey Studio Code Signing/ { print $2; exit }')"
 if [ -z "$hash" ]; then
   echo "::error::The signing certificate didn't import."
   security find-identity "$keychain"

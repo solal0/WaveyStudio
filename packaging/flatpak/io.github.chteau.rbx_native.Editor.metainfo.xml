@@ -14,14 +14,13 @@
     <p>
       rbx-native is a Roblox Studio replacement written from scratch in Rust.
       It reads and writes place and model files (binary and XML), renders them
-      on the GPU, runs Luau, talks to Open Cloud, and tries to look and feel as
+      on the GPU, runs Luau, and tries to look and feel as
       close to Studio as it can.
     </p>
     <ul>
       <li>Explorer, Properties and a 3D viewport with move, scale and rotate tools</li>
       <li>A Luau script editor with Script Analysis, autocomplete and a debugger</li>
       <li>Terrain, GUI, animation and material editing</li>
-      <li>Publishing, version history, DataStores and game settings through Open Cloud</li>
       <li>Playtesting in the Sober client, and Argon and Loren for syncing with your own tools</li>
     </ul>
     <p>

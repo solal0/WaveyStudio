@@ -38,7 +38,7 @@ body:
       label: Screenshots
       description: >-
         Strongly preferred for anything visual — ideally a real Roblox
-        Studio screenshot of the same view next to rbx-native's, the same
+        Studio screenshot of the same view next to Wavey Studio's, the same
         way this project's own `CHANGELOG.md` documents fixes.
     validations:
       required: false

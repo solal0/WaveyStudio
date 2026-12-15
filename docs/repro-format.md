@@ -3,8 +3,8 @@
 A repro is one recorded playtest packed with what it takes to replay it on
 another computer: Playtests dock › right-click a session › **Export repro…**.
 It opens with File › Open, a drop on the editor window, or
-`rbxstudio file.rbxrepro`, read-only in a window of its own. The code is
-`crates/rbx_studio/src/playtests/repro.rs`.
+`waveystudio file.rbxrepro`, read-only in a window of its own. The code is
+`crates/wavey_studio/src/playtests/repro.rs`.
 
 ## Layout (format version 1)
 
@@ -40,7 +40,7 @@ A plain zip archive (Deflate), so any unzip tool can look inside:
 
 - `format` is always `"rbxrepro"`; anything else is not a repro.
 - `version` is this layout's number. A reader refuses a higher one and says
-  which RbxNative made it. New optional fields don't bump it: readers ignore
+  which Wavey Studio made it. New optional fields don't bump it: readers ignore
   fields they don't know.
 - `kind` names the recording inside. `"rbxrec"` is the only one so far.
   Local Run's deterministic `.rbxnrec` will get its own kind; a reader that

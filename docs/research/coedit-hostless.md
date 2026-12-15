@@ -1,8 +1,8 @@
-# Co-editing without an rbx-native host
+# Co-editing without an Wavey Studio host
 
 Measured 2026-10-29 in Roblox Studio 0.745 (Vinegar, Linux) against the
-TeamPresence plugin and `rbx_presence`. Covers where the co-editing op log
-lives when nobody runs rbx-native, how a new host picks it up, and why the
+TeamPresence plugin and `wavey_presence`. Covers where the co-editing op log
+lives when nobody runs Wavey Studio, how a new host picks it up, and why the
 12,000 part initial sync took about a minute.
 
 ## Where the log lives
@@ -12,12 +12,12 @@ Three transports, three answers:
 - **ntfy.sh** carries no log. Its free limits (message size, cache time,
   per-IP rate) rule it out for an ordered, replayable log, so co-editing
   over ntfy stays off and the plugin says so.
-- **The hosted relay** (`rbx_presence::host` behind a quick tunnel) keeps
-  the log in memory. It dies with the host, and only an rbx-native user can
+- **The hosted relay** (`wavey_presence::host` behind a quick tunnel) keeps
+  the log in memory. It dies with the host, and only an Wavey Studio user can
   run one.
 - **The Worker** (`relay/`) keeps the log in its Durable Object's SQLite
   storage, as ciphertext only, so Studio users alone can co-edit with no
-  rbx-native editor anywhere. The free plan's 100,000 rows written per day
+  Wavey Studio editor anywhere. The free plan's 100,000 rows written per day
   is the only real limit: one logged chunk is one row, the 12,000 part
   place below is 632 rows, so about 150 such syncs a day per account.
 
@@ -49,7 +49,7 @@ open. Both the Rust channel (`coedit::keep`) and the plugin
 ## The 12,000 part sync
 
 The test: the command bar makes a `Folder` of 12,000 anchored Parts in
-Studio (0.26 s), the plugin syncs it, and a headless `rbx_presence` peer on
+Studio (0.26 s), the plugin syncs it, and a headless `wavey_presence` peer on
 the same machine reads and applies it. Local relay, so no network round
 trip; the machine's load average was 20 to 30 throughout.
 
@@ -80,7 +80,7 @@ requests keeps far clear of it either way.
 
 ## Not measured
 
-- The handover between two real hosted relays (two rbx-native editors
+- The handover between two real hosted relays (two Wavey Studio editors
   through cloudflared): covered by the e2e tests over real HTTP, not run
   live.
 - The 12,000 part sync through a real tunnel after the change; the round

@@ -2,7 +2,7 @@ name: Test build
 
 # Hand-dispatched alpha builds for testers on Windows, macOS and Linux. Not
 # the release pipeline: nothing is published as a GitHub Release, and only
-# macOS is packaged (the signed RbxNative.app in a disk image, as releases
+# macOS is packaged (the signed Wavey Studio.app in a disk image, as releases
 # ship it, see release/macos-app.sh); each OS gets one workflow artifact
 # zip that expires with the run.
 on:
@@ -22,24 +22,24 @@ jobs:
         include:
           - os: windows
             runner: windows-latest # x86_64-pc-windows-msvc
-            exe: rbxstudio.exe
-            name: RbxNative.exe
+            exe: waveystudio.exe
+            name: Wavey Studio.exe
           - os: macos
             runner: macos-latest # aarch64-apple-darwin
-            exe: rbxstudio
-            name: RbxNative
+            exe: waveystudio
+            name: Wavey Studio
           - os: linux
             # Oldest runner GitHub still has, same as release.yml, so testers on
             # older distros (glibc 2.35+) can run it.
             runner: ubuntu-22.04 # x86_64-unknown-linux-gnu
-            exe: rbxstudio
+            exe: waveystudio
             name: rbxnative
     steps:
       - uses: actions/checkout@v4
 
       - name: Install system dependencies
         if: matrix.os == 'linux'
-        # Same set as ci.yml: rbx_studio (GPUI Kit) needs these for
+        # Same set as ci.yml: wavey_studio (GPUI Kit) needs these for
         # window/input handling on X11.
         run: |
           sudo apt-get update
@@ -49,20 +49,20 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      # The editor is the only program a tester needs: luau-lsp, cloudflared
-      # and slirp4netns are fetched by rbx_studio's build.rs and embedded,
-      # Loren's runner and template are embedded by rbx_loren's, and the
+      # The editor is the only program a tester needs: luau-lsp is fetched
+      # by wavey_studio's build.rs and embedded,
+      # Loren's runner and template are embedded by wavey_loren's, and the
       # icons, themes, fonts and API dump are compiled in. On Windows,
       # WinDivert (Play's network simulator, LGPLv3) ships unmodified next to
       # the editor with its license, as in the release zip.
-      # rbx_bytecode's build.rs reads the graph with `cargo metadata
+      # wavey_bytecode's build.rs reads the graph with `cargo metadata
       # --offline`, which wants packages a cold runner never fetched for its
       # own target (a Linux-only crate on Windows), so fetch them all first.
       - name: cargo fetch
         run: cargo fetch --locked
 
       - name: cargo build --release
-        run: cargo build --release -p rbx_studio --bin rbxstudio
+        run: cargo build --release -p wavey_studio --bin waveystudio
 
       # The crates' licence notices the About window points at, made the way
       # release.yml makes them.
@@ -74,11 +74,11 @@ jobs:
         shell: bash
         run: |
           cargo about generate --config .github/release/about.toml \
-            --manifest-path crates/rbx_studio/Cargo.toml \
+            --manifest-path crates/wavey_studio/Cargo.toml \
             -o THIRD-PARTY-LICENSES.html .github/release/about.hbs
 
       # The release's signed app in a disk image: a bare binary copied into
-      # an installed RbxNative.app breaks the bundle's signature. Same
+      # an installed Wavey Studio.app breaks the bundle's signature. Same
       # identity every build, so Keychain and Accessibility grants survive
       # an update (see macos-sign.sh).
       - name: App and disk image (macOS)
@@ -88,10 +88,10 @@ jobs:
           MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
         run: |
           version="$(cargo metadata --no-deps --format-version 1 \
-            | jq -r '.packages[] | select(.name == "rbx_studio") | .version')"
-          app="$RUNNER_TEMP/app/RbxNative.app"
-          .github/release/macos-app.sh target/release/rbxstudio "$version" "$app"
-          .github/release/macos-dmg.sh "$app" "$RUNNER_TEMP/RbxNative.dmg"
+            | jq -r '.packages[] | select(.name == "wavey_studio") | .version')"
+          app="$RUNNER_TEMP/app/Wavey Studio.app"
+          .github/release/macos-app.sh target/release/waveystudio "$version" "$app"
+          .github/release/macos-dmg.sh "$app" "$RUNNER_TEMP/Wavey Studio.dmg"
 
       - name: Stage the artifact
         shell: bash
@@ -100,9 +100,9 @@ jobs:
           echo "SHORT_SHA=$short_sha" >> "$GITHUB_ENV"
           mkdir dist
           if [ "${{ matrix.os }}" = macos ]; then
-            cp "$RUNNER_TEMP/RbxNative.dmg" "dist/RbxNative-$short_sha.dmg"
+            cp "$RUNNER_TEMP/Wavey Studio.dmg" "dist/Wavey Studio-$short_sha.dmg"
           else
-            # Cargo's binary is rbxstudio; it ships under the release's name.
+            # Cargo's binary is waveystudio; it ships under the release's name.
             cp "target/release/${{ matrix.exe }}" "dist/${{ matrix.name }}"
           fi
           if [ "${{ matrix.os }}" = windows ]; then
@@ -126,6 +126,6 @@ jobs:
       # disk image keeps the app inside it whole.
       - uses: actions/upload-artifact@v4
         with:
-          name: RbxNative-${{ matrix.os }}-${{ env.SHORT_SHA }}
+          name: Wavey Studio-${{ matrix.os }}-${{ env.SHORT_SHA }}
           path: dist/
           if-no-files-found: error

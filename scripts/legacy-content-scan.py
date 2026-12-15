@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds crates/rbx_assets/src/legacy/content_ids.tsv from Roblox's public asset details.
+"""Builds crates/wavey_assets/src/legacy/content_ids.tsv from Roblox's public asset details.
 
 In June 2009 Roblox uploaded the files of its old built-in content folder
 (`fonts\\sword.mesh`, `textures\\SwordTexture.png`, `sounds\\swordlunge.wav`, ...)
@@ -75,7 +75,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("windows", nargs="+")
     p.add_argument("--cache", default="legacy-content-scan.jsonl")
-    p.add_argument("--out", default="crates/rbx_assets/src/legacy/content_ids.tsv")
+    p.add_argument("--out", default="crates/wavey_assets/src/legacy/content_ids.tsv")
     p.add_argument("--rate", type=float, default=4.0)
     p.add_argument("--edge", type=int, default=100)
     p.add_argument("--grow", type=int, default=200)

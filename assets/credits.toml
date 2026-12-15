@@ -9,6 +9,19 @@
 # files, notice = "<path in the repo> as <file name in licenses/>", one
 # line, which .github/release/notices.sh copies into every package.
 
+# wavey: what Wavey is built on (spec §24.2).
+[[group]]
+title = "Wavey"
+
+[[group.entry]]
+name = "rbx-native"
+owner = "chteau"
+url = "https://github.com/chteau/rbx-native"
+license = "MIT"
+use = "The editor, renderer, runtime and file formats Wavey Studio is built on."
+required = true
+notice = "LICENSE as LICENSE.txt"
+
 [[group]]
 title = "Fonts"
 
@@ -17,7 +30,7 @@ name = "Manrope"
 owner = "Mikhail Sharanda and the Manrope Project Authors"
 url = "https://github.com/googlefonts/manrope"
 license = "SIL Open Font License 1.1"
-use = "The editor's interface typeface, built into the program."
+use = "The editor's interface typeface, built into the program, and the default game font of Wavey Core Content."
 required = true
 notice = "assets/fonts/OFL-Manrope.txt as OFL-Manrope.txt"
 
@@ -26,7 +39,7 @@ name = "JetBrains Mono"
 owner = "JetBrains and the JetBrains Mono Project Authors"
 url = "https://github.com/JetBrains/JetBrainsMono"
 license = "SIL Open Font License 1.1"
-use = "The script editor's and every code field's monospace font, built into the program."
+use = "The script editor's and every code field's monospace font, built into the program, and the monospace game font of Wavey Core Content."
 required = true
 notice = "assets/fonts/OFL-JetBrainsMono.txt as OFL-JetBrainsMono.txt"
 
@@ -133,22 +146,6 @@ license = "MIT"
 use = "The scripting language: luau-lsp is built from it, and the plugin host runs it."
 required = true
 
-[[group.entry]]
-name = "cloudflared"
-owner = "Cloudflare"
-url = "https://github.com/cloudflare/cloudflared"
-license = "Apache-2.0"
-use = "Play's tunnel. Carried inside the program; licence in THIRD-PARTY-EMBEDDED.txt."
-required = true
-
-[[group.entry]]
-name = "slirp4netns"
-owner = "The slirp4netns authors (rootless-containers)"
-url = "https://github.com/rootless-containers/slirp4netns"
-license = "GPL-2.0-or-later"
-use = "Play's network simulator on Linux. Carried inside the program, unmodified; licence and source offer in THIRD-PARTY-EMBEDDED.txt."
-required = true
-
 [[group]]
 title = "Fetched while you work"
 
@@ -157,7 +154,7 @@ name = "Roblox"
 owner = "Roblox Corporation"
 url = "https://www.roblox.com"
 license = "Roblox Terms of Use"
-use = "Studio's content packages (the default sky, material textures), the classic gear files old places name (ids observed from Roblox's public asset details), assets, thumbnails and the Creator Store, downloaded when a place needs them. The setup wizard's three Creator Dashboard screenshots show Roblox's own pages."
+use = "Studio's content packages (the default sky, material textures), the classic gear files old places name (ids observed from Roblox's public asset details), assets, thumbnails and the Creator Store, downloaded when a place needs them."
 required = false
 
 [[group.entry]]

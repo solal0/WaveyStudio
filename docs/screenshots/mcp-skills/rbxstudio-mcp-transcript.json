@@ -15,10 +15,10 @@
     "tools": {}
    },
    "serverInfo": {
-    "name": "rbx-native",
+    "name": "wavey",
     "version": "0.1.0"
    },
-   "instructions": "Reads the place open in the rbx-native editor and edits its scripts: browse and inspect instances, read, search and grep scripts, and change or create them with multi_edit, each call one undo step. Instances are named by dotted paths from the DataModel, as in game.Workspace.Model.Part."
+   "instructions": "Reads the place open in the Wavey Studio editor and edits its scripts: browse and inspect instances, read, search and grep scripts, and change or create them with multi_edit, each call one undo step. Instances are named by dotted paths from the DataModel, as in game.Workspace.Model.Part."
   }
  },
  {

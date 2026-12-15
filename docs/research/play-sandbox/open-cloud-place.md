@@ -1,7 +1,7 @@
 # Open Cloud for a sandbox place (steps 1 and 5)
 
 **TL;DR**
-- Publishing a new version to an EXISTING place is a stable, API-key-only call (`universe-places:write`, `Saved` or `Published`, 150 MiB body cap). `rbx_cloud::publish_place` targets the right endpoint.
+- Publishing a new version to an EXISTING place is a stable, API-key-only call (`universe-places:write`, `Saved` or `Published`, 150 MiB body cap). `wavey_cloud::publish_place` targets the right endpoint.
 - A universe or place cannot be created through Open Cloud (confirmed by a March 2026 DevForum thread). The one-time setup must be done by hand in Studio or on the website.
 - Open Cloud v2 can PATCH universe `visibility` (and the root place's name/description) and restart servers. It cannot set the icon, and the docs do not say whether the place file's `HttpEnabled`/`LoadStringEnabled` survive an API publish. That needs a live test.
 - Joining a private experience is limited to the owner, people with Edit access, and invited early testers (max 10). The "friends" gate is a separate setting. Older servers are not killed by a publish, so session start should call `:restartServers`.
@@ -16,7 +16,7 @@
 - [Verified] Error codes: 400 invalid file, 401 key invalid for the operation, 403 publish not allowed on place, 404 place or universe missing, 409 place not in universe, 500.
 - [Verified] The API is marked BETA in the spec. HTTPS only.
 - [Verified] Limitation: the API does not update places that contain `EditableImage`, `EditableMesh`, `PartOperation`, `SurfaceAppearance` or `BaseWrap` instances. The docs say to publish those from Studio. Source: the usage guide above.
-- [Inferred] That limitation can break "Play" on a place with unions (`PartOperation`) or `SurfaceAppearance`. The sandbox would silently lack them. rbxstudio should detect those classes before publishing and warn.
+- [Inferred] That limitation can break "Play" on a place with unions (`PartOperation`) or `SurfaceAppearance`. The sandbox would silently lack them. waveystudio should detect those classes before publishing and warn.
 - [Verified] The place-publishing page in the local docs does not state a rate limit for this endpoint. See "Unknown".
 
 ### Universe and place settings via Open Cloud v2
@@ -31,9 +31,9 @@
 ### One-time manual setup
 - [Verified] The Place Publishing API only updates an existing place. The user needs the Universe ID and Place ID, taken from the Creator Dashboard ("Copy Universe ID" and the URL `…/experiences/<universe>/places/<place>/configure`). Source: the usage guide.
 - [Inferred] A first-run wizard could cover these steps:
-  1. In Studio or the website, create a new experience with a blank baseplate and publish it once (the Settings > Game Settings dialog already exists in rbxstudio).
+  1. In Studio or the website, create a new experience with a blank baseplate and publish it once (the Settings > Game Settings dialog already exists in waveystudio).
   2. Keep it Private (the default for a new experience until released).
-  3. Paste the Universe and Place IDs into rbxstudio settings.
+  3. Paste the Universe and Place IDs into waveystudio settings.
   4. Create an API key with `universe-places:write` plus, optionally, `universe:write` and `universe.place:write`, restricted to that one experience.
 - [Inferred] The key wizard shipped in the Home work already asks for three scopes. A fourth and fifth scope, or a separate sandbox key, would be needed.
 
@@ -71,7 +71,7 @@
 ## Impact on the roadmap design
 - **Step 1 (private place, publish)**: Keep `publish_place` with `Published` mode. Add (a) a pre-flight scan for `EditableImage`/`EditableMesh`/`PartOperation`/`SurfaceAppearance`/`BaseWrap` with a warning that they will not be updated; (b) a 10 MiB check on the serialized body, preferring binary `.rbxl`; (c) a post-publish `:restartServers` call (scope `universe:write`) so the launched client never lands on an old server. Say plainly in the setup wizard that creating the experience is manual, with the IDs pasted in. Do not promise auto-creation.
 - **Step 2 (launch)**: Unchanged by this note. The launch URL is the Place ID of the sandbox place. [Inferred] The user's account must be the owner, a collaborator, or an invited early tester to join.
-- **Step 3 (injection)**: The injected `HttpEnabled`/`LoadStringEnabled` values may not take effect through an API publish. Add a probe self-check: the server-side probe reports both flags on its first beat, and rbxstudio shows "Enable Allow HTTP Requests in the sandbox experience settings" if HTTP is blocked. Needs a live test before trusting the injection.
+- **Step 3 (injection)**: The injected `HttpEnabled`/`LoadStringEnabled` values may not take effect through an API publish. Add a probe self-check: the server-side probe reports both flags on its first beat, and waveystudio shows "Enable Allow HTTP Requests in the sandbox experience settings" if HTTP is blocked. Needs a live test before trusting the injection.
 - **Step 5 (anonymization)**: Feasible after the manual creation. PATCH the place (`displayName` randomized, `description` empty) with `universe.place:write`, and PATCH the universe `visibility` to `PRIVATE` with `universe:write`. The icon cannot be managed by the API; rely on the new-experience default of none. Setting `PRIVATE` kicks active players, so it should run before launch, not during.
 - **Friends**: The friend-testing story is "owner adds early testers by hand, up to 10". There is no API to automate it.
 - **Key scopes**: The sandbox key needs `universe-places:write`, `universe.place:write`, `universe:write`, all scoped to the sandbox experience only. Recommend a separate key from the user's production one.

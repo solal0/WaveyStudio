@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds RbxNative-<version>-x86_64.AppImage from a staged Linux package
+# Builds Wavey Studio-<version>-x86_64.AppImage from a staged Linux package
 # folder (package.sh's): the program, its desktop entry, icon and MIME
 # types. It links the same system libraries as the tarball and bundles
 # none. The updater replaces the AppImage file itself (`updater/install.rs`).
@@ -28,7 +28,7 @@ curl -fsSL -o "$work/runtime" \
 printf '%s  %s\n' "$tool_sha256" "$work/appimagetool" "$runtime_sha256" "$work/runtime" | sha256sum -c -
 chmod +x "$work/appimagetool"
 
-appdir="$work/RbxNative.AppDir"
+appdir="$work/Wavey Studio.AppDir"
 mkdir -p "$appdir/usr/bin"
 cp "$stage/rbxnative" "$appdir/usr/bin/rbxnative"
 cp -r "$stage/share" "$appdir/usr/share"

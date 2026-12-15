@@ -20,7 +20,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 # overwrite the other's log between Tee-Object and the final Select-String,
 # corrupting the printed total for whichever one loses the race. A per-process
 # name avoids that; the `finally` block cleans it up on any exit path.
-$logFile = Join-Path ([System.IO.Path]::GetTempPath()) "rbx-native-test.$PID.log"
+$logFile = Join-Path ([System.IO.Path]::GetTempPath()) "wavey-test.$PID.log"
 try {
     # Windows PowerShell 5.1 (the one every Windows install ships) wraps each
     # stderr line of a native command redirected with `2>&1` in an

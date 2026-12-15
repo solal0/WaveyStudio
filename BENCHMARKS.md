@@ -2,7 +2,7 @@
 
 Recorded numbers for scene reload and rendering, so a change can be shown to
 have helped instead of asserted to have. Produced by `scripts/bench.sh`
-(`bench.ps1` on Windows), which builds and runs `crates/rbx_viewer/examples/bench`
+(`bench.ps1` on Windows), which builds and runs `crates/wavey_viewer/examples/bench`
 read that example's module doc for why it is a plain harness rather than a
 criterion benchmark, and for exactly what each number covers.
 
@@ -17,12 +17,12 @@ RBX_FIXTURES=../rbx-native-fixtures/places ./scripts/bench.sh --no-textures  # w
 ```
 
 For a heavy place anyone can make, `cargo run --release --example stress_place
--p rbx_viewer -- target/stress` writes 2,000 dense `MeshPart`s on a dense
+-p wavey_viewer -- target/stress` writes 2,000 dense `MeshPart`s on a dense
 ground mesh, with the meshes in an asset cache beside it, so it opens offline:
 `XDG_CACHE_HOME=target/stress/cache ./scripts/bench.sh --fixture
 target/stress/stress.rbxl`.
 
-The Local Run view has its own: `cargo run --release -p rbx_sim --example
+The Local Run view has its own: `cargo run --release -p wavey_sim --example
 bench_view -- place.rbxl` joins one player and times the session step (median
 and worst), the view patch, the draw and the GPU wait from four sides of the
 character, with the draws, triangles, RSS and GPU memory; `--out DIR` keeps
@@ -38,7 +38,7 @@ Release is enforced: the harness refuses to run under `debug_assertions` rather
 than print a number nobody should record.
 
 How much a frame draws, rather than how long it takes, comes from `cargo
-run --release --example views -p rbx_viewer -- <place>`: draw calls and
+run --release --example views -p wavey_viewer -- <place>`: draw calls and
 triangles, colour passes per frame and shadow maps per redraw, from five views
 standing where the place opens (ahead, a quarter turn right, behind, left,
 straight down). `--out DIR` writes each view's frame, and `--compare DIR`
@@ -201,7 +201,7 @@ are already resident. Those two together are roughly 900 ms of the 1.09 s.
 `Headless::apply_changes` patches the instances a change log names in place;
 the harness times the edits the editor makes most, one part's `CFrame`
 (`patch instance`), an insert, a delete, a hundred parts moved in one batch,
-and the undo of each, handed over the way `rbxstudio`'s history hands it: the
+and the undo of each, handed over the way `waveystudio`'s history hands it: the
 mutation's own log against the restored DOM. Same machine, commit `d168421`
 plus this branch, assets on, medians of 50:
 
@@ -228,7 +228,7 @@ thing to make incremental.
 
 ### With the hand-off
 
-The table above stops at `Headless::apply_changes`. `rbxstudio` also has to
+The table above stops at `Headless::apply_changes`. `waveystudio` also has to
 get the edit *to* its render thread, and until review that was a clone of the
 whole DOM per edit, every mouse move of a drag included. The harness now
 times that hand-off as part of the call, the way the editor pays it (see
@@ -270,7 +270,7 @@ pieces) is the fixture that has them, and the harness skips the phases on a
 place that does not, a skipped row says so rather than timing something else.
 
 Same machine, assets on, 1280x720, the union's own `CFrame` and `Color3uint8`
-written and put back the way `rbxstudio`'s history hands an undo. "before" is
+written and put back the way `waveystudio`'s history hands an undo. "before" is
 the same harness against the union arm made to refuse, i.e. a full reload,
 medians of 25; "after" is
 medians of 50.
@@ -365,7 +365,7 @@ before/after comparison should be made on, and the assets-on run is what the
   like, at the same size, on the same machine.
 - **The CPU governor is `powersave`.** Left as found rather than changed for the
   benchmark, because that is how the machine renders the rest of the time.
-- **The asset cache must be warm** (`~/.cache/rbx-native/assets`, 271 MB here)
+- **The asset cache must be warm** (`~/.cache/wavey/assets`, 271 MB here)
   or an assets-on run measures the network instead. It was warm for all of the
   above; no run downloaded anything.
 - **`patch instance`'s `call` column is sub-10 µs** and is at the resolution

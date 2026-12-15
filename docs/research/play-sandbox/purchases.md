@@ -1,7 +1,7 @@
 # Test purchases in the sandbox
 
 The sandbox is a real published place. Real `MarketplaceService` prompts there
-would charge real Robux, so Play swaps in a stand-in: `rbx_play::market`
+would charge real Robux, so Play swaps in a stand-in: `wavey_play::market`
 rewrites the lookups, `probe/market.luau` is the proxy and server flow, and
 `probe/market_ui.luau` is the dialog. This note records where each number in
 the dialog comes from, so it can be re-checked when Roblox changes its prompt.
@@ -93,7 +93,7 @@ A subscription, its completed view, and the Error view:
 
 ![Subscription and error](purchases/subscription-and-error.png)
 
-In a real sandbox session, in rbxstudio with Sober embedded:
+In a real sandbox session, in waveystudio with Sober embedded:
 
 ![Play session through Sober](purchases/sober-session.png)
 
@@ -114,7 +114,7 @@ In a real sandbox session, in rbxstudio with Sober embedded:
   Every `…PurchaseFinished` signal fired with `true`, and with `false` for
   the invalid id. The BuilderIcons font and Foundation's shadow sprite load from
   `rbxasset://LuaPackages/…` in a game script.
-- **Live through Sober (2026-10-14).** rbxstudio's own Play ran the
+- **Live through Sober (2026-10-14).** waveystudio's own Play ran the
   `--demo --plain` place: publish over the sandbox (Experimenting Place),
   Sober embedded, every dialog clicked through in the real client. All 17
   game prints reached the editor's Output with their Server/Client tags:

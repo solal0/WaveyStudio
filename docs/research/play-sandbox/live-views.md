@@ -3,7 +3,7 @@
 Studio, while a test runs, shows the running game in the Explorer and
 Properties: a **Client** view (the tester's own client DataModel) and a
 **Server** view, toggled from the Test tab. Editing a property there changes
-it in the game at once. This is how rbx-native does the same without Studio,
+it in the game at once. This is how Wavey Studio does the same without Studio,
 through the probe and the tunnel (`README.md`).
 
 ## Constraints (Roblox docs, 2026-10-14)
@@ -36,7 +36,7 @@ through the probe and the tunnel (`README.md`).
 editor ⇄ (tunnel, HTTPS) ⇄ server probe ⇄ (RemoteEvent) ⇄ client mirror
 ```
 
-Messages are `rbx_play::protocol` (`Uplink::Tree/Diff/Props/Stats`,
+Messages are `wavey_play::protocol` (`Uplink::Tree/Diff/Props/Stats`,
 `CommandBody::Watch/Set/SetAttribute/SetTags/Destroy/Reparent/Create/Resync`),
 each tagged with `side`. The server probe handles `side = "server"` itself and
 relays `side = "client"` commands to the tester's client
@@ -46,11 +46,11 @@ and the server forwards them with `side = "client"`.
 
 ## The probe's Luau
 
-Four scripts, injected by `rbx_play::inject`:
+Four scripts, injected by `wavey_play::inject`:
 
 | Name | Class | Parent | Role |
 |---|---|---|---|
-| `__rbxnative_codec` | ModuleScript | ReplicatedStorage | value ⇄ JSON (`rbx_play::value`'s table) |
+| `__rbxnative_codec` | ModuleScript | ReplicatedStorage | value ⇄ JSON (`wavey_play::value`'s table) |
 | `__rbxnative_live` | ModuleScript | ReplicatedStorage | tree ids, snapshot, diffs, watch, edits, the same code on both sides |
 | `__rbxnative_probe` | Script | ServerScriptService | HTTP, logs, commands, client relay |
 | `__rbxnative_mirror` | LocalScript | StarterPlayerScripts | the client side of `live` over the remote |
@@ -139,7 +139,7 @@ line's tooltip.
 
 ## Editor side
 
-`rbx_play::live::LiveTree` per side; `shell::play::live` swaps the shown
+`wavey_play::live::LiveTree` per side; `shell::play::live` swaps the shown
 side's tree into `Shell::dom` (Explorer and Properties read it as they read
 any place), stashes the edited place's history and selection, forwards
 edits made while live as commands, and keeps a `Watch` on the selection.
@@ -196,7 +196,7 @@ dialogs show above the game.
   `Props` reported it). Renaming (F2) and deleting from the Explorer
   renamed and destroyed the instances in the game; the client's tree
   reported the rename too.
-- A 7.6 MB place (rbx_binary's `miners-haven.rbxl` benchmark) published,
+- A 7.6 MB place (wavey_binary's `miners-haven.rbxl` benchmark) published,
   ran embedded, and its live tree (Workspace with dozens of models)
   arrived within ~15 s with the editor responsive.
 - The View menu dropped over the game's left edge draws fully above it.
@@ -236,10 +236,10 @@ the nested shell never touches the real profile):
 
 ## Platforms
 
-- Linux: X11 / XWayland (`rbx_play::embed` x11 back end). Live-tested
+- Linux: X11 / XWayland (`wavey_play::embed` x11 back end). Live-tested
   under Xephyr alone and under a real compositing window manager (GNOME
   Shell 46 in X11 mode, nested in Xephyr).
-- Windows: `rbx_play::embed` win32 back end (`SetParent` + `WS_CHILD`,
+- Windows: `wavey_play::embed` win32 back end (`SetParent` + `WS_CHILD`,
   window regions for the popup holes, native focus through the joined
   input queues). Type-checked and linted for `x86_64-pc-windows-msvc`;
   not run on Windows yet. The editor itself cannot be cross-checked from

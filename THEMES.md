@@ -14,7 +14,7 @@ only has to name what it changes, the other built-in themes, **Light**,
 Themes live in the config directory, one folder each:
 
 ```text
-<config>/themes/<id>/            ~/.config/rbx-native on Linux and macOS, %APPDATA%\rbx-native on Windows
+<config>/themes/<id>/            ~/.config/rbx-native on Linux and macOS, %APPDATA%\Wavey Studio on Windows
 <config>/appearance.json         {"theme": "<id>"}
 ```
 
@@ -112,7 +112,7 @@ then delete what you don't change.
   only shows through surfaces you also gave some transparency (`black` is
   the ground behind everything, `dock` the panels). Blur is native on
   Windows, macOS, KDE (X11 and Wayland) and picom; on GNOME with X11
-  RbxNative draws it itself. Anywhere else it shows see-through.
+  Wavey Studio draws it itself. Anywhere else it shows see-through.
 - **`background`**: an image (PNG, JPEG, WebP or GIF, under 16 MiB) inside
   the theme. `opacity` 0–1, `fit` is `cover`, `contain` or `fill`, and
   `layer` is `behind` (shows through translucent surfaces) or `over` (on top
@@ -120,7 +120,7 @@ then delete what you don't change.
   image by that radius in its own pixels, for a frosted look behind
   translucent panels; a blurred GIF keeps only its first frame. The
   blurred copy is made once and kept in `<cache>/theme-backgrounds/`
-  (`~/.cache/rbx-native` on Linux and macOS, `%LOCALAPPDATA%\rbx-native` on
+  (`~/.cache/rbx-native` on Linux and macOS, `%LOCALAPPDATA%\Wavey Studio` on
   Windows), which is safe to delete. A file that isn't a readable image
   is refused like a missing one: the theme isn't applied and Output says why.
 - **`hover`**: a `glow` colour and `glow_radius` (0–64) added to every hover

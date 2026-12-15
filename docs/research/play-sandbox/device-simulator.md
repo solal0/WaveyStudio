@@ -3,7 +3,7 @@
 Labels: **Verified** (read from a primary source or measured here),
 **Reported** (second-hand), **Unknown** (not found, or untested).
 The Device Simulator itself (catalog, Edit letterbox, Play sizing, Sober
-input modes) is in `crates/rbx_studio/src/device_sim.rs`,
+input modes) is in `crates/wavey_studio/src/device_sim.rs`,
 `shell/device_sim.rs` and `workspace_view/device.rs`. This note covers what
 was left open. Each item below has a verdict and the reasons for it.
 
@@ -144,7 +144,7 @@ from outside, not of the probe.
   Roblox's own UI still picks by the real `PreferredInput`, such as the
   hotbar's desktop number labels.
 - **Game code that listens for touches never hears one.** **Built: a
-  touch stand-in for game scripts** (`rbx_play::touch`,
+  touch stand-in for game scripts** (`wavey_play::touch`,
   `probe/touch_input.luau`). Play rewrites the published copy's game
   scripts in place, never across a line, the way test purchases wrap
   `MarketplaceService`:
@@ -417,7 +417,7 @@ screen looks, so that is what was built.
   client is embedded and shown, which is Studio's rule ("Enabled while the
   client view is active").
 - When pressed, it puts the pointer over the embedded client, focuses it
-  and types Escape with XTest (`rbx_play::embed::x11`,
+  and types Escape with XTest (`wavey_play::embed::x11`,
   `Embedded::press_escape`), then puts the pointer back 150 ms later. XTest
   is used because clients drop `SendEvent` keys.
 - Measured live: Sober reads the keyboard only while the pointer is over

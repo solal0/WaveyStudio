@@ -1,0 +1,29 @@
+[package]
+name = "wavey_cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The `wavey` command line: conversion, projects, imports, builds and packs (spec §10.9)"
+
+[[bin]]
+name = "wavey"
+path = "src/main.rs"
+
+[dependencies]
+wavey_binary = { path = "../wavey_binary" }
+wavey_dom = { path = "../wavey_dom" }
+wavey_reflection = { path = "../wavey_reflection" }
+wavey_xml = { path = "../wavey_xml" }
+wavey_project = { path = "../wavey_project" }
+wavey_build = { path = "../wavey_build" }
+wavey_pack = { path = "../wavey_pack" }
+serde_json = "1"
+# `wavey build --fetch`: Roblox content downloaded once into Wavey's data
+# folder before a build carries it (decision D-24), as Studio does.
+wavey_assets = { path = "../wavey_assets" }
+wavey_sim = { path = "../wavey_sim", default-features = false }
+wavey_viewer = { path = "../wavey_viewer" }
+
+[dev-dependencies]
+tempfile = "3"

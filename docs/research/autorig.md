@@ -1,8 +1,8 @@
 # Auto-rigger spec: fitting an R15 skeleton to an unrigged humanoid mesh
 
-> **Note.** This is the research spec written *before* `crates/rbx_autorig` and the viewer's skinning were built. For what exists now, read the code and [ROADMAP.md](../../ROADMAP.md).
+> **Note.** This is the research spec written *before* `crates/wavey_autorig` and the viewer's skinning were built. For what exists now, read the code and [ROADMAP.md](../../ROADMAP.md).
 
-Researched 2026-10-11 for rbx-native. No repository files were changed.
+Researched 2026-10-11 for Wavey Studio. No repository files were changed.
 
 ## Sources and notation
 
@@ -16,7 +16,7 @@ Researched 2026-10-11 for rbx-native. No repository files were changed.
 | `RE:` | Public reverse-engineering code: |
 | | `MaximumADHD/Roblox-Utils` `Modules/RobloxMesh/init.luau` @ `5926d8b5`, the most complete public reader (v1–v7, skinning, FACS) |
 | | `AntiBoomz/BTRoblox` `js/rbx/Parser/MeshParser.js` @ `7f0cc7a7` |
-| | `krakow10/rbx_mesh` (Rust, binrw) `src/mesh/v4.rs`, `v5.rs` @ `0398e5da` |
+| | `krakow10/wavey_mesh` (Rust, binrw) `src/mesh/v4.rs`, `v5.rs` @ `0398e5da` |
 | | `MaximumADHD/Rbx2Source` `Geometry/Mesh.cs` @ `0f8fe7c4` |
 | | `steinann/RoAvatar-Renderer` @ `c11bfe0f` (three.js avatar renderer) |
 | `EMP:` | My own measurement, by parsing a real mesh file. |
@@ -62,14 +62,14 @@ Researched 2026-10-11 for rbx-native. No repository files were changed.
   | RightLeg | RightUpperLeg, RightLowerLeg, RightFoot | 1248 |
   | **Total** | | **10,742** |
 
-  A general mesh may have at most 20,000 triangles (`CD:art/modeling/specifications.md`). `REPO: rbx_import::TRIANGLE_LIMIT` uses the same number.
+  A general mesh may have at most 20,000 triangles (`CD:art/modeling/specifications.md`). `REPO: wavey_import::TRIANGLE_LIMIT` uses the same number.
 - **[DOC] Caps.** "Limbs must be capped, so that they form a full watertight mesh when separated from the body. Caps can be rounded or flat" (`CD:.../specifications.md` "Body parts"). Avatar Setup "segments and adds caps to the character's limbs, which may add to your total polycount" (`CD:avatar-setup/auto-setup-requirements.md` item 4).
 - **[DOC] Visibility and Marketplace properties** (`CD:.../specifications.md`):
   - Parts must be fully opaque and fill at least 50% of their bounding box in front, side and back views.
   - `Material = Plastic`, `Transparency = 0`, `VertexColor = 1,1,1`.
 - **HumanoidRootPart**
   - **[REPO]** The repo's rig builder makes the HumanoidRootPart:
-    - A `Part` block of `Size 2,2,1`, taken from Roblox's reference avatar models (`REPO: rbx_studio/src/shell/rig/bundle/tables.rs`, `init: [2.0, 2.0, 1.0]` for both Classic and Mannequin).
+    - A `Part` block of `Size 2,2,1`, taken from Roblox's reference avatar models (`REPO: wavey_studio/src/shell/rig/bundle/tables.rs`, `init: [2.0, 2.0, 1.0]` for both Classic and Mannequin).
     - `Transparency 1` for the root part only (`build.rs::make_part`).
     - Children: `RootRigAttachment` and `RootAttachment` at `(0,0,0)`.
     - It is set as the `Model.PrimaryPart`.
@@ -271,7 +271,7 @@ Useful ratios (Mannequin):
 
 Points that are still open:
 
-- **UNVERIFIED** The importer's unit conversion for glTF. The glTF spec uses metres. The repo's freeze code comments: "the importer may rescale (glTF is metres, Roblox studs)" and it checks proportions after upload (`REPO: rbx_studio/src/freeze/mesh.rs` header).
+- **UNVERIFIED** The importer's unit conversion for glTF. The glTF spec uses metres. The repo's freeze code comments: "the importer may rescale (glTF is metres, Roblox studs)" and it checks proportions after upload (`REPO: wavey_studio/src/freeze/mesh.rs` header).
   - **[RECOMMEND]** Read `InitialSize`/`Size` back from the uploaded model and correct it, as `freeze` already does.
 - **UNVERIFIED** Whether Open Cloud model upload, which takes `.fbx/.gltf/.glb/.rbxm/.rbxmx` and creates a `Model` of `MeshPart`s uploaded as a package (`CD:cloud/guides/usage-assets.md`), auto-detects an R15 rig the way the Studio importer does. No import settings can be passed. **This has to be tested with a real key.**
 - **[DOC]** Open Cloud `Mesh` asset upload (`model/x-file-mesh-data`) "Only content downloaded from Asset delivery API is accepted" (`CD:cloud/guides/usage-assets.md`). **We therefore cannot upload our own `.mesh` file.** Geometry and skinning must go up as FBX or glTF inside a Model.
@@ -395,7 +395,7 @@ Details for the bone records and the skin:
 
 ### 3.2 v6.00 / v7.00 chunked
 
-**[RE]** BTRoblox `MeshParser.js` l.488–570; MaximumADHD l.840–915. **[REPO]** Chunk framing is in `REPO: rbx_mesh/src/chunked.rs`.
+**[RE]** BTRoblox `MeshParser.js` l.488–570; MaximumADHD l.840–915. **[REPO]** Chunk framing is in `REPO: wavey_mesh/src/chunked.rs`.
 
 ```
 "version 6.00\n" | "version 7.00\n", then chunks to EOF:
@@ -441,9 +441,9 @@ then u16 pairs and u16 triples of corrective indices
 
 Face bones are "virtual" bones bound to `FaceControls` (`API: EditableMesh.yaml` AddBone). The auto-rigger does not need this.
 
-### 3.4 Compared with this repo's `rbx_mesh`
+### 3.4 Compared with this repo's `wavey_mesh`
 
-`REPO: crates/rbx_mesh/src/v4.rs`:
+`REPO: crates/wavey_mesh/src/v4.rs`:
 - Header field widths match 3.1 exactly (24/32-byte headers, u16 bone/subset counts).
 - `SKIN_ENVELOPE_SIZE = 8`, `BONE_SIZE = 60` and `SUBSET_SIZE = 72` all match. Its comment about the "70 bytes" misread is correct, and its TODO ("index bytes are subset-local slots … resolve through `subsets[s].bone_indices[slot]`") is confirmed.
 - What it lacks:
@@ -478,7 +478,7 @@ Assume up to 20k triangles (≈10k vertices after welding), CPU only, Rust.
 
 1. **Weld.** Merge vertices by position (ε ≈ 1e-5·diag) into a "topology mesh", keeping a map back to the render vertices. UV and normal seams otherwise split the graph.
 2. **Up axis.**
-   - glTF is always +Y up (glTF 2.0 spec). FBX declares `GlobalSettings.UpAxis/UpAxisSign`; the repo's `rbx_animation` FBX reader does not read it yet.
+   - glTF is always +Y up (glTF 2.0 spec). FBX declares `GlobalSettings.UpAxis/UpAxisSign`; the repo's `wavey_animation` FBX reader does not read it yet.
    - Verify with a heuristic: the up axis is the bbox axis along which the bottom 5% of vertices form **two** separated clusters (feet) and the top 5% form **one** (head).
    - Do not rely on the longest bbox axis or PCA: in a T-pose, arm span ≈ height.
 3. **Facing.** Roblox wants −Z front (§1.3). After the up axis is fixed, candidates are ±X and ±Z.
@@ -715,20 +715,20 @@ Parameters from Maya `geomBind` docs (`FXTD-ODYSSEY/MayaDoc` `CommandsPython/geo
 
 | Module | What it gives the auto-rigger |
 |---|---|
-| `rbx_studio/src/shell/rig/` | Builds stock R15/R6 rigs. See the four rows below. |
+| `wavey_studio/src/shell/rig/` | Builds stock R15/R6 rigs. See the four rows below. |
 | … `r15.rs` | Part list; 15 joints from `<Joint>RigAttachment` positions scaled by `Size/InitialSize`; `hip_height`. |
 | … `layout.rs` | `Layout`/`PartSpec`/`JointSpec`: a rig as plain data; `solve` places parts through joints. |
 | … `build.rs` | Instances in reference order: Motor6D (C0/C1) or AnimationConstraint + BallSocket + NoCollision; Humanoid (RigType, HipHeight, scale values, HumanoidDescription); MeshPart dressing (`MeshId`, `InitialSize`, `OriginalSize`, `AvatarPartScaleType`, `WrapTarget`, `SurfaceAppearance`, `FaceControls`). |
 | … `bundle.rs` | `Piece` = one body part's mesh + `init` size + rig attachments + extra attachments. `RigOptions.pieces` is explicitly "a player's own packages replace stock entries". **This is the integration point**: the auto-rigger can produce 15 `Piece`s and call `build_rig` unchanged. |
 | … `bones.rs` | Adds the 37 optional hidden `Bone`s (Mannequin offsets). A template for "advanced R15" bone placement in our output. |
-| `rbx_import` | Reads `.fbx` (fbxcel tree; **triangle counts only**, no geometry), `.gltf/.glb` (`gltf` crate; mesh triangle counts), `.obj` → glTF (`tobj`; positions, normals, UVs, no materials). `prepare()` returns the upload bytes. **Missing:** full geometry and skin readout from FBX. Options: extend the fbxcel walker (Vertices / PolygonVertexIndex / LayerElementUV / Deformer-Cluster) or adopt `ufbx` (C library, already evaluated in [`animation.md`](animation.md) §7c). |
-| `rbx_studio/src/shell/import3d.rs` | Open Cloud model upload (`rbx_cloud::create_model_asset`), download of the created model, and placement in Workspace. `RBX_STUDIO_IMPORT_MOCK=<rbxm>` substitutes a local model for upload and download. The auto-rigger's "Publish" step should reuse this with its own glTF. |
-| `rbx_studio/src/freeze/` | Prior art for "bake geometry → glTF → upload as Model → read back MeshId/InitialSize → verify proportions" (`mesh.rs`; `PROPORTION_TOLERANCE`; `RBX_STUDIO_FREEZE_MOCK`). It refuses skinned meshes (`has_bones`). |
-| `rbx_viewer/src/export` | glTF writer (`Export`, `ExportMesh`, `ExportNode`, `gltf_files`): positions, normals, tangents, UVs, maps. **No skin** (no `JOINTS_0`/`WEIGHTS_0`/`skins`/`inverseBindMatrices`). Option B needs these added: node per bone named `Root`, `HumanoidRootNode`, `LowerTorso`, …; meshes named `<Part>_Geo`; one skin. |
-| `rbx_animation/src/import/` | FBX and glTF **skeleton + animation** readers (`Skeleton`, `Bone`, rest pose), Horn best-fit world alignment (`skeleton::fit`), retargeting with Mixamo/Blender/Unreal **bone-name aliases** (`retarget.rs::ALIASES`). Reusable for the "input already rigged" path: map an existing armature onto R15 names and skip landmark detection. |
-| `rbx_mesh` | Parses v1–v7 geometry; skips skinning (§3.4). No writer. |
-| `rbx_assets` | `AssetRef::{Id, Native, Thumb, Empty}`; `AssetResolver` = disk cache → network for ids, cache → Studio content packages / Sober → substitutes for `rbxasset://`. `AssetCache` stores `ids/<id>` and `native/<relative path>` under `$XDG_CACHE_HOME/rbx-native/assets/`. |
-| `rbx_viewer/src/scene/filemesh*`, `assets.rs` | `MeshPart.MeshId` → `AssetRef::parse` → `assets::load_meshes` → `rbx_mesh::parse`. `Fit::Part` scales the native mesh so its extent matches `Size`, using `InitialSize` if set. **No bone skinning in the renderer.** The "Skin" enum in `renderer/filemesh/pipelines.rs` is about textures, not skeletal skinning. |
+| `wavey_import` | Reads `.fbx` (fbxcel tree; **triangle counts only**, no geometry), `.gltf/.glb` (`gltf` crate; mesh triangle counts), `.obj` → glTF (`tobj`; positions, normals, UVs, no materials). `prepare()` returns the upload bytes. **Missing:** full geometry and skin readout from FBX. Options: extend the fbxcel walker (Vertices / PolygonVertexIndex / LayerElementUV / Deformer-Cluster) or adopt `ufbx` (C library, already evaluated in [`animation.md`](animation.md) §7c). |
+| `wavey_studio/src/shell/import3d.rs` | Open Cloud model upload (`wavey_cloud::create_model_asset`), download of the created model, and placement in Workspace. `RBX_STUDIO_IMPORT_MOCK=<rbxm>` substitutes a local model for upload and download. The auto-rigger's "Publish" step should reuse this with its own glTF. |
+| `wavey_studio/src/freeze/` | Prior art for "bake geometry → glTF → upload as Model → read back MeshId/InitialSize → verify proportions" (`mesh.rs`; `PROPORTION_TOLERANCE`; `RBX_STUDIO_FREEZE_MOCK`). It refuses skinned meshes (`has_bones`). |
+| `wavey_viewer/src/export` | glTF writer (`Export`, `ExportMesh`, `ExportNode`, `gltf_files`): positions, normals, tangents, UVs, maps. **No skin** (no `JOINTS_0`/`WEIGHTS_0`/`skins`/`inverseBindMatrices`). Option B needs these added: node per bone named `Root`, `HumanoidRootNode`, `LowerTorso`, …; meshes named `<Part>_Geo`; one skin. |
+| `wavey_animation/src/import/` | FBX and glTF **skeleton + animation** readers (`Skeleton`, `Bone`, rest pose), Horn best-fit world alignment (`skeleton::fit`), retargeting with Mixamo/Blender/Unreal **bone-name aliases** (`retarget.rs::ALIASES`). Reusable for the "input already rigged" path: map an existing armature onto R15 names and skip landmark detection. |
+| `wavey_mesh` | Parses v1–v7 geometry; skips skinning (§3.4). No writer. |
+| `wavey_assets` | `AssetRef::{Id, Native, Thumb, Empty}`; `AssetResolver` = disk cache → network for ids, cache → Studio content packages / Sober → substitutes for `rbxasset://`. `AssetCache` stores `ids/<id>` and `native/<relative path>` under `$XDG_CACHE_HOME/wavey/assets/`. |
+| `wavey_viewer/src/scene/filemesh*`, `assets.rs` | `MeshPart.MeshId` → `AssetRef::parse` → `assets::load_meshes` → `wavey_mesh::parse`. `Fit::Part` scales the native mesh so its extent matches `Size`, using `InitialSize` if set. **No bone skinning in the renderer.** The "Skin" enum in `renderer/filemesh/pipelines.rs` is about textures, not skeletal skinning. |
 
 ### 6.2 Recommended end-to-end flow
 
@@ -752,9 +752,9 @@ file ─► (new) geometry reader: glTF via `gltf` (utils); FBX via ufbx or exte
 
 **Facts:**
 - The viewer only draws `MeshPart`s whose `MeshId` resolves through `AssetResolver`.
-- `AssetResolver::resolve_native(path)` **first checks `AssetCache::get_native(path)`**, before Studio content packages (`REPO: rbx_assets/src/resolver.rs`).
+- `AssetResolver::resolve_native(path)` **first checks `AssetCache::get_native(path)`**, before Studio content packages (`REPO: wavey_assets/src/resolver.rs`).
 - `AssetCache` maps `rbxasset://<p>` to `<cache>/native/<p>` (`cache.rs`).
-- `rbx_mesh` parses `version 2.00` meshes.
+- `wavey_mesh` parses `version 2.00` meshes.
 
 **[RECOMMEND] Concrete approach, needing no renderer changes:**
 
@@ -767,15 +767,15 @@ file ─► (new) geometry reader: glTF via `gltf` (utils); FBX via ufbx or exte
    u32 face[3]
    ```
 
-   This layout is per `REPO: rbx_mesh/src/v2.rs`, `records.rs`. Vertices are in part space, centred on the bbox centre. UV origin is top-left as in glTF: the repo's glTF export writes mesh UVs unflipped and only OBJ writes `1 − v` (`rbx_viewer/src/export/obj.rs`).
-2. Store it with `AssetCache::put_native("rbx-native-local/autorig/<content-hash>/<Part>.mesh", bytes)`.
-3. Set `MeshPart.MeshId = "rbxasset://rbx-native-local/autorig/<hash>/<Part>.mesh"` and `InitialSize = Size = bbox size`.
+   This layout is per `REPO: wavey_mesh/src/v2.rs`, `records.rs`. Vertices are in part space, centred on the bbox centre. UV origin is top-left as in glTF: the repo's glTF export writes mesh UVs unflipped and only OBJ writes `1 − v` (`wavey_viewer/src/export/obj.rs`).
+2. Store it with `AssetCache::put_native("wavey-local/autorig/<content-hash>/<Part>.mesh", bytes)`.
+3. Set `MeshPart.MeshId = "rbxasset://wavey-local/autorig/<hash>/<Part>.mesh"` and `InitialSize = Size = bbox size`.
 4. Feed these as custom `Piece`s into `rig::build_rig`, so the preview is a real Humanoid rig that the Animation Editor and Animator can already pose.
    - `Piece.mesh` is currently a `u64` asset id. Change it to a content string or enum so it can carry the local URI.
 5. Content-hash naming makes re-cuts on marker drag new paths. That avoids stale-cache problems, because the viewer keys meshes by `AssetRef`.
 
 **Caveats:**
-- These `rbxasset://rbx-native-local/...` ids are meaningless to real Roblox. The Publish step must replace them.
+- These `rbxasset://wavey-local/...` ids are meaningless to real Roblox. The Publish step must replace them.
 - Save and Export should warn while any remain.
 - Studio's own `rbxasset://` resolves inside its content folder, so the syntax is valid; it just won't be found there.
 

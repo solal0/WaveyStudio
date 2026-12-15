@@ -1,8 +1,8 @@
-# UGC creators: what rbx-native has, what's missing
+# UGC creators: what Wavey Studio has, what's missing
 
 Goal: someone who makes avatar items (rigid accessories, layered clothing,
 bodies, dynamic heads) can build, check, test and upload them from
-rbx-native without opening real Studio. Written 2026-10-25. Docs read are
+Wavey Studio without opening real Studio. Written 2026-10-25. Docs read are
 the `creator-docs` repo pages linked below.
 
 ## What real Studio gives a UGC creator
@@ -65,17 +65,17 @@ can do is upload the Model and hand the user to the Creator Hub for the
 last step. Nobody has checked if a Model uploaded through the API can be
 turned into an avatar item there; that needs a live try (stage 5).
 
-## What rbx-native has today
+## What Wavey Studio has today
 
 Checked against `ROADMAP.md` "What's been implemented", `CHANGELOG.md` and
 the code on `origin/dev`.
 
-- **3D import** (`crates/rbx_import`, `shell/import3d.rs`): `.fbx`, `.obj`,
+- **3D import** (`crates/wavey_import`, `shell/import3d.rs`): `.fbx`, `.obj`,
   `.gltf`, `.glb`, per-mesh triangle count against the **20k** general limit
   (`TRIANGLE_LIMIT`), uploads the self-contained file through
-  `rbx_cloud::create_asset`. There is no 4k accessory budget and no
+  `wavey_cloud::create_asset`. There is no 4k accessory budget and no
   asset-type awareness.
-- **Auto-rigger** (`crates/rbx_autorig`): humanoid mesh to the 15 R15 parts,
+- **Auto-rigger** (`crates/wavey_autorig`): humanoid mesh to the 15 R15 parts,
   joints, bone-heat skinning (4 influences, sum 255), fit panel, draggable
   joints, accessory attachments from the fit, and the Mannequin's outer
   cages bent onto the fit (`fit_cages`), uploaded as `<Part>_OuterCage`.
@@ -133,7 +133,7 @@ loading, instance editing for all the avatar classes, skinned rendering.
 
 ## Staged plan
 
-1. **Validator** (stage 1). Done: `crates/rbx_ugc` (no UI; `validate(&Item)`
+1. **Validator** (stage 1). Done: `crates/wavey_ugc` (no UI; `validate(&Item)`
    returns findings with rule, severity, measured value, limit and the part)
    and Avatar › Check Item. Import 3D can check a file as an avatar item.
    - Checked in real Studio 2026-10-28 on generated items (1k, 5k and 21k
@@ -149,7 +149,7 @@ loading, instance editing for all the avatar classes, skinned rendering.
    - Second pass, Studio 0.745 on 2026-11-02, Save to Roblox run up to its
      verdict on about 50 generated hats, shirts, eyebrows, eyelashes and
      shoe pairs (owned meshes, nothing published). All of this is now
-     mirrored, with Studio's wording, in `rbx_ugc::schema` and the item
+     mirrored, with Studio's wording, in `wavey_ugc::schema` and the item
      rules:
      - Schema. An accessory may hold one `Handle` (`MeshPart`, or a `Part`
        with a `SpecialMesh`) and a `ThumbnailConfiguration`
@@ -207,7 +207,7 @@ loading, instance editing for all the avatar classes, skinned rendering.
      refuses an open mesh is unknown (its validator does measure it, the
      file list has an asset quality "watertight" measure). Ours stays a
      warning, counted by welding positions and finding edges with one
-     face; `rbx_autorig`'s voxeliser isn't needed for that.
+     face; `wavey_autorig`'s voxeliser isn't needed for that.
    - Template cages: Studio doesn't hold cages to a vertex count. It passed
      a shirt whose inner and outer cages are 5410 and 5408 vertices, and
      checks where the cage UVs land on the body per type instead (above).
@@ -245,13 +245,13 @@ loading, instance editing for all the avatar classes, skinned rendering.
      the same; the generator's tests are built from that dump.
 3. **Fitting tool, layered items plus cage authoring** (stage 3). Done:
    Clothing makes `<item>_InnerCage` and `<item>_OuterCage` from the
-   Mannequin's body cages (`rbx_autorig::item_cages`: the template welded,
+   Mannequin's body cages (`wavey_autorig::item_cages`: the template welded,
    pushed out along its normals until it clears the item, smoothed, every
    UV kept; each bit of the item pushes only the cage vertex nearest it),
    shows them as an overlay with a nudge by region, and writes a
    `WrapLayer` the way Studio's tool does (renamed `HandleWrapLayer`,
    Order 1, Puffiness 1, ShrinkFactor 0, `AutoSkin` kept).
-   - The deformer is new (`rbx_viewer` `wrap/cage_map.rs`): body cages and
+   - The deformer is new (`wavey_viewer` `wrap/cage_map.rs`): body cages and
      every item cage share one template, and the template UV is the
      pairing key (checked: all 705 UVs of the Mannequin's UpperTorso cage
      are in the Denim Jacket's inner cage). Each garment vertex is bound to
@@ -319,11 +319,11 @@ loading, instance editing for all the avatar classes, skinned rendering.
    - Not checked: whether Roblox's own
      validator accepts cages built from the Mannequin template once
      uploaded, since that takes a paid upload.
-4. **Heads** (stage 4). Done: `rbx_ugc::head` (FaceControls, the 17
+4. **Heads** (stage 4). Done: `wavey_ugc::head` (FaceControls, the 17
    required FACS poses present and moving, the 5 facial actions moving
    their landmark, eye and mouth landmarks found on the cage and close to
    the mesh, the emote box, part settings, extra objects), FACS read from
-   the mesh (`rbx_mesh::Facs`) and posed in the viewer from `FaceControls`
+   the mesh (`wavey_mesh::Facs`) and posed in the viewer from `FaceControls`
    the way Studio does, and Avatar › Face Preview (a slider per control,
    the 5 expressions, landmarks drawn over the face).
    - Checked in real Studio 2026-10-28 on Roblox's own

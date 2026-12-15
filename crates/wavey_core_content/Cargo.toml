@@ -1,0 +1,9 @@
+[package]
+name = "wavey_core_content"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Wavey Core Content: Wavey's own replacement for the built-in rbxasset:// content (spec §7.8)"
+
+[dependencies]

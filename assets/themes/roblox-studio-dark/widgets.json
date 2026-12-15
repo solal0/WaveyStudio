@@ -1,9 +1,9 @@
 {
-  "name": "rbx-native",
-  "author": "rbx-native",
+  "name": "wavey",
+  "author": "wavey",
   "themes": [
     {
-      "name": "rbx-native Roblox Studio Dark",
+      "name": "Wavey Studio Roblox Studio Dark",
       "mode": "dark",
       "radius": 4,
       "radius.lg": 4,

@@ -2,7 +2,7 @@ name: Release
 
 # Pushing a `v<version>` tag builds Windows, macOS and Linux packages, signs
 # their checksums and publishes a GitHub Release, which is what the editor's
-# auto-updater reads (`crates/rbx_studio/src/updater`). The build setup is
+# auto-updater reads (`crates/wavey_studio/src/updater`). The build setup is
 # test-build.yml's.
 #
 # Running it by hand (`gh workflow run release.yml --ref <branch> -f
@@ -47,7 +47,7 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           cargo_version="$(cargo metadata --no-deps --format-version 1 \
-            | jq -r '.packages[] | select(.name == "rbx_studio") | .version')"
+            | jq -r '.packages[] | select(.name == "wavey_studio") | .version')"
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             # Releases only ever come from a tag.
             if [ "$DRY_RUN" != true ]; then
@@ -59,7 +59,7 @@ jobs:
           fi
           version="${GITHUB_REF_NAME#v}"
           if [ "$version" != "$cargo_version" ]; then
-            echo "::error::tag $GITHUB_REF_NAME does not match rbx_studio's version $cargo_version"
+            echo "::error::tag $GITHUB_REF_NAME does not match wavey_studio's version $cargo_version"
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -79,7 +79,7 @@ jobs:
       - name: Third-party licenses
         run: |
           cargo about generate --config .github/release/about.toml \
-            --manifest-path crates/rbx_studio/Cargo.toml \
+            --manifest-path crates/wavey_studio/Cargo.toml \
             -o THIRD-PARTY-LICENSES.html .github/release/about.hbs
 
       - uses: actions/upload-artifact@v4
@@ -123,7 +123,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      # rbx_bytecode's build.rs reads the graph with `cargo metadata
+      # wavey_bytecode's build.rs reads the graph with `cargo metadata
       # --offline`, which wants packages a cold runner never fetched for its
       # own target (a Linux-only crate on Windows), so fetch them all first.
       - name: cargo fetch
@@ -135,7 +135,7 @@ jobs:
         shell: bash
         env:
           RBX_NATIVE_RELEASE: ${{ needs.prepare.outputs.version }}
-        run: cargo build --release --locked -p rbx_studio --bin rbxstudio --target "$TARGET"
+        run: cargo build --release --locked -p wavey_studio --bin waveystudio --target "$TARGET"
 
       - uses: actions/download-artifact@v4
         with:
@@ -186,23 +186,23 @@ jobs:
           # release they were tested against.
           cp "$GITHUB_WORKSPACE"/packaging/install/install.{sh,ps1} ../release/
           cd ../release
-          sha256sum RbxNative-* rbxstudio-* install.sh install.ps1 > SHA256SUMS
+          sha256sum Wavey Studio-* waveystudio-* install.sh install.ps1 > SHA256SUMS
           cat SHA256SUMS
           umask 077
           key="$RUNNER_TEMP/minisign.key"
           trap 'rm -f "$key"' EXIT
           printf '%s\n' "$MINISIGN_SECRET_KEY" > "$key"
-          rsign sign -W -s "$key" -t "RbxNative v$VERSION" -x SHA256SUMS.minisig SHA256SUMS
+          rsign sign -W -s "$key" -t "Wavey Studio v$VERSION" -x SHA256SUMS.minisig SHA256SUMS
           rm -f "$key"
           sha256sum -c SHA256SUMS
-          rsign verify -P "$(sed -n 's/.*PUBLIC_KEY: &str = "\(.*\)";/\1/p' "$GITHUB_WORKSPACE/crates/rbx_studio/src/updater/verify.rs")" \
+          rsign verify -P "$(sed -n 's/.*PUBLIC_KEY: &str = "\(.*\)";/\1/p' "$GITHUB_WORKSPACE/crates/wavey_studio/src/updater/verify.rs")" \
             -x SHA256SUMS.minisig SHA256SUMS
 
       - name: What each package holds
         working-directory: release
         run: |
           ls -l
-          for package in RbxNative-* rbxstudio-*; do
+          for package in Wavey Studio-* waveystudio-*; do
             echo "== $package"
             case "$package" in
               *.zip) unzip -l "$package" ;;
@@ -233,7 +233,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" release/* \
             --verify-tag \
             "${prerelease[@]}" \
-            --title "RbxNative v$VERSION" \
+            --title "Wavey Studio v$VERSION" \
             --notes-file artifacts/shared/release-notes.md
 
       # A release made with GITHUB_TOKEN doesn't fire `release: published`

@@ -38,7 +38,7 @@ jobs:
           ROLE: "1569674071556366366" # Release ping
         run: |
           jq -n --arg title "$TITLE" --arg msg "$MESSAGE" --arg link "$LINK" --arg ping "$PING" --arg role "$ROLE" '{
-            username: "RbxNative",
+            username: "Wavey Studio",
             content: (if $ping == "everyone" then "@everyone" elif $ping == "Release ping" then "<@&\($role)>" else null end),
             allowed_mentions: (if $ping == "everyone" then { parse: ["everyone"] } else { roles: (if $ping == "Release ping" then [$role] else [] end) } end),
             embeds: [{ color: 7110619, title: $title, description: ($msg | gsub("\\\\n"; "\n")), timestamp: (now | todate) }],

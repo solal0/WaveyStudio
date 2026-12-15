@@ -14,7 +14,7 @@ Source: `Roblox/creator-docs` `content/en-us/reference/cloud/openapi.json`
 
 So an API key **can** set the icon: the `legacy-*` routes are the web
 endpoints re-exposed on `apis.roblox.com` behind a key scope. The editor uses
-the key route through `rbx_cloud` (`game_icon.rs`), and the key needs the
+the key route through `wavey_cloud` (`game_icon.rs`), and the key needs the
 `legacy-universe:manage` permission on top of what it already has; the setup
 wizard lists it as optional ("Update planning").
 
@@ -25,7 +25,7 @@ Open questions only a live call answers:
   whether the game icon refuses the experience's *source* language (the icon
   everyone sees) is unknown. If it does, the only other route is the
   web-signed one above (same refusal likely) or the Creator Hub's own call,
-  which is not in the spec. The code sign-in session (`rbx_play`'s Quick Log
+  which is not in the spec. The code sign-in session (`wavey_play`'s Quick Log
   In, kept by `key_store::read_session`) is there to fall back on.
 - The `{gameId}` path parameter is the universe id on every
   `game-internationalization` route we already know; assumed the same here.
@@ -49,6 +49,6 @@ the icon GET (`Approved`, `PendingReview`, `UnAvailable`, `Rejected`,
 Steps are "set the icon the plan says is due now", so a run that comes late
 (the PC was asleep) applies the latest due image and marks the earlier ones
 skipped. They fire while the editor is open, and from a helper the OS runs
-every minute: `rbxstudio --update-planning-tick`, registered as a systemd
+every minute: `waveystudio --update-planning-tick`, registered as a systemd
 user timer (Linux), a Task Scheduler task (Windows) or a launchd agent
 (macOS), and removed when no plan is left running.

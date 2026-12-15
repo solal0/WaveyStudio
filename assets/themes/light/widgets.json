@@ -1,9 +1,9 @@
 {
-  "name": "rbx-native",
-  "author": "rbx-native",
+  "name": "wavey",
+  "author": "wavey",
   "themes": [
     {
-      "name": "rbx-native Light",
+      "name": "Wavey Studio Light",
       "mode": "light",
       "radius": 5,
       "radius.lg": 5,

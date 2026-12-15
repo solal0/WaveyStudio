@@ -1,0 +1,23 @@
+[package]
+name = "wavey_audit"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+wavey_dom = { path = "../wavey_dom" }
+# Loren's client routes (`graph::remote_surface`) are remote entry points too.
+wavey_loren = { path = "../wavey_loren" }
+# The Luau parser the editor's graph mode and the play sandbox already use;
+# already in Cargo.lock.
+full_moon = { version = "3", features = ["luau"] }
+# The pre-publish check: deprecated members and content property types from
+# the API dump, asset references, and mesh triangle counts.
+wavey_reflection = { path = "../wavey_reflection", features = ["embedded-dump"] }
+wavey_assets = { path = "../wavey_assets" }
+wavey_mesh = { path = "../wavey_mesh" }
+
+[dev-dependencies]
+# The fixture place is written out as .rbxlx for the CLI and the screenshot.
+wavey_xml = { path = "../wavey_xml" }

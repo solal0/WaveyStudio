@@ -129,16 +129,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "aae1277d39aeec15cb388266ecc24b11c80469deae6067e17a1a7aa9e5c1f234"
 
 [[package]]
-name = "aead"
-version = "0.5.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d122413f284cf2d62fb1b7db97e02edb8cda96d769b16e443a4f6195e35662b0"
-dependencies = [
- "crypto-common 0.1.7",
- "generic-array",
-]
-
-[[package]]
 name = "aes"
 version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -776,15 +766,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "blake2"
-version = "0.10.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "46502ad458c9a52b69d4d4d32775c788b7a1b85e8bc9d482d92250fc0e3f8efe"
-dependencies = [
- "digest 0.10.7",
-]
-
-[[package]]
 name = "block"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1064,17 +1045,6 @@ dependencies = [
 
 [[package]]
 name = "chacha20"
-version = "0.9.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c3613f74bd2eac03dad61bd53dbe620703d4371614fe0bc3b9f04dd36fe4e818"
-dependencies = [
- "cfg-if",
- "cipher",
- "cpufeatures 0.2.17",
-]
-
-[[package]]
-name = "chacha20"
 version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65c35e4b699c7e15ccbe7ee35c005e4fc0a278d22238a2857e6ce2dadeda1b06"
@@ -1082,19 +1052,6 @@ dependencies = [
  "cfg-if",
  "cpufeatures 0.3.1",
  "rand_core 0.10.1",
-]
-
-[[package]]
-name = "chacha20poly1305"
-version = "0.10.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "10cd79432192d1c0f4e1a0fef9527696cc039165d729fb41b3f4f4f354c2dc35"
-dependencies = [
- "aead",
- "chacha20 0.9.1",
- "cipher",
- "poly1305",
- "zeroize",
 ]
 
 [[package]]
@@ -1836,7 +1793,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
 dependencies = [
  "generic-array",
- "rand_core 0.6.4",
  "typenum",
 ]
 
@@ -1931,15 +1887,6 @@ dependencies = [
  "rustc_version",
  "syn 2.0.119",
  "unicode-xid",
-]
-
-[[package]]
-name = "diffy"
-version = "0.4.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b545b8c50194bdd008283985ab0b31dba153cfd5b3066a92770634fbc0d7d291"
-dependencies = [
- "nu-ansi-term",
 ]
 
 [[package]]
@@ -4038,6 +3985,9 @@ dependencies = [
  "icu_properties",
  "icu_provider",
  "smallvec",
+ "utf16_iter",
+ "utf8_iter",
+ "write16",
  "zerovec",
 ]
 
@@ -6020,12 +5970,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "opaque-debug"
-version = "0.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
-
-[[package]]
 name = "open"
 version = "5.4.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6394,17 +6338,6 @@ name = "pollster"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bc6355899e1c9462875b6757c79f3caa011a1fdae12bbb1a2e72dd1f234f8336"
-
-[[package]]
-name = "poly1305"
-version = "0.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8159bd90725d2df49889a078b54f4f79e87f1f8a8444194cdca81d38f5393abf"
-dependencies = [
- "cpufeatures 0.2.17",
- "opaque-debug",
- "universal-hash",
-]
 
 [[package]]
 name = "polycool"
@@ -6800,7 +6733,7 @@ version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c7f5fa3a058cd35567ef9bfa5e75732bee0f9e4c55fa90477bef2dfcdbc4be80"
 dependencies = [
- "chacha20 0.10.2",
+ "chacha20",
  "getrandom 0.4.3",
  "rand_core 0.10.1",
 ]
@@ -7002,519 +6935,6 @@ checksum = "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91"
 dependencies = [
  "crossbeam-deque",
  "crossbeam-utils",
-]
-
-[[package]]
-name = "rbx_animation"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "fbxcel",
- "flate2",
- "glam 0.33.7",
- "gltf",
- "rbx_binary",
- "rbx_dom",
- "rbx_xml",
- "serde_json",
- "thiserror 2.0.20",
-]
-
-[[package]]
-name = "rbx_assets"
-version = "0.1.0"
-dependencies = [
- "image",
- "rbx_dom",
- "rbx_net",
- "serde_json",
- "thiserror 2.0.20",
- "ureq",
- "zip",
-]
-
-[[package]]
-name = "rbx_audit"
-version = "0.1.0"
-dependencies = [
- "full_moon",
- "rbx_assets",
- "rbx_dom",
- "rbx_loren",
- "rbx_mesh",
- "rbx_reflection",
- "rbx_xml",
-]
-
-[[package]]
-name = "rbx_autorig"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "fbxcel",
- "glam 0.33.7",
- "gltf",
- "rbx_mesh",
- "serde_json",
- "thiserror 2.0.20",
- "tobj",
-]
-
-[[package]]
-name = "rbx_binary"
-version = "0.1.0"
-dependencies = [
- "lz4_flex",
- "md-5",
- "rbx_dom",
- "rbx_reflection",
- "ruzstd",
- "thiserror 2.0.20",
-]
-
-[[package]]
-name = "rbx_bytecode"
-version = "0.1.0"
-dependencies = [
- "cc",
- "mlua-sys",
- "serde_json",
-]
-
-[[package]]
-name = "rbx_cloud"
-version = "0.1.0"
-dependencies = [
- "futures-lite",
- "getrandom 0.3.4",
- "oo7",
- "rbx_net",
- "serde",
- "serde_json",
- "thiserror 2.0.20",
- "ureq",
-]
-
-[[package]]
-name = "rbx_csg"
-version = "0.1.0"
-dependencies = [
- "glam 0.33.7",
- "rbx_materials",
- "rbx_mesh",
- "ruzstd",
-]
-
-[[package]]
-name = "rbx_dom"
-version = "0.1.0"
-dependencies = [
- "rbx_binary",
- "rbx_xml",
- "rustc-hash 2.1.3",
- "thiserror 2.0.20",
-]
-
-[[package]]
-name = "rbx_eyedropper"
-version = "0.1.0"
-dependencies = [
- "ashpd",
- "block2 0.6.2",
- "futures-lite",
- "objc2 0.6.4",
- "objc2-app-kit 0.3.2",
- "windows-sys 0.61.2",
- "x11rb",
-]
-
-[[package]]
-name = "rbx_figma"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "getrandom 0.3.4",
- "rbx_dom",
- "rbx_net",
- "rbx_reflection",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "ureq",
- "url",
-]
-
-[[package]]
-name = "rbx_import"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "fbxcel",
- "gltf",
- "imagesize 0.14.0",
- "meshopt",
- "serde_json",
- "tobj",
-]
-
-[[package]]
-name = "rbx_loren"
-version = "0.1.0"
-dependencies = [
- "rbx_dom",
- "rbx_lua",
- "rbx_net",
- "rbx_reflection",
- "regex",
- "tempfile",
- "ureq",
- "zip",
-]
-
-[[package]]
-name = "rbx_lua"
-version = "0.1.0"
-dependencies = [
- "glam 0.33.7",
- "libc",
- "mlua",
- "rbx_animation",
- "rbx_assets",
- "rbx_binary",
- "rbx_csg",
- "rbx_dom",
- "rbx_materials",
- "rbx_mesh",
- "rbx_net",
- "rbx_permissions",
- "rbx_reflection",
- "rbx_xml",
- "serde",
- "serde_json",
- "sysinfo",
- "toml 0.9.12+spec-1.1.0",
- "tungstenite",
- "unicode-segmentation",
- "ureq",
- "uuid",
-]
-
-[[package]]
-name = "rbx_materials"
-version = "0.1.0"
-dependencies = [
- "rbx_reflection",
-]
-
-[[package]]
-name = "rbx_mesh"
-version = "0.1.0"
-dependencies = [
- "draco-core",
- "thiserror 2.0.20",
-]
-
-[[package]]
-name = "rbx_net"
-version = "0.3.5"
-dependencies = [
- "ureq",
-]
-
-[[package]]
-name = "rbx_parser_cli"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "rbx_assets",
- "rbx_audit",
- "rbx_binary",
- "rbx_cloud",
- "rbx_dom",
- "rbx_loren",
- "rbx_lua",
- "rbx_reflection",
- "rbx_sim",
- "rbx_xml",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "rbx_permissions"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "rbx_pixels"
-version = "0.1.0"
-dependencies = [
- "image",
-]
-
-[[package]]
-name = "rbx_play"
-version = "0.1.0"
-dependencies = [
- "full_moon",
- "getrandom 0.3.4",
- "libc",
- "mlua",
- "objc2 0.6.4",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "percent-encoding",
- "rbx_binary",
- "rbx_cloud",
- "rbx_dom",
- "rbx_reflection",
- "regex",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "ureq",
- "windows-sys 0.61.2",
- "x11rb",
-]
-
-[[package]]
-name = "rbx_presence"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "chacha20poly1305",
- "diffy",
- "getrandom 0.3.4",
- "hex",
- "hkdf",
- "hmac",
- "mlua",
- "rbx_dom",
- "rbx_net",
- "rbx_reflection",
- "rbx_xml",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tungstenite",
- "ureq",
-]
-
-[[package]]
-name = "rbx_reflection"
-version = "0.1.0"
-dependencies = [
- "rbx_dom",
- "rustc-hash 2.1.3",
- "serde",
- "serde_json",
- "thiserror 2.0.20",
-]
-
-[[package]]
-name = "rbx_sim"
-version = "0.1.0"
-dependencies = [
- "flite-rs",
- "libc",
- "lz4_flex",
- "matroska-demuxer",
- "mlua",
- "opus-pure",
- "png 0.18.1",
- "rapier3d-f64",
- "rbx_animation",
- "rbx_assets",
- "rbx_binary",
- "rbx_cloud",
- "rbx_dom",
- "rbx_lua",
- "rbx_materials",
- "rbx_mesh",
- "rbx_net",
- "rbx_play",
- "rbx_presence",
- "rbx_reflection",
- "rbx_terrain",
- "rbx_viewer",
- "rbx_xml",
- "rustc-hash 2.1.3",
- "rusty_vp9",
- "serde_json",
- "symphonia",
- "ureq",
- "vp8-decoder",
- "x11rb",
-]
-
-[[package]]
-name = "rbx_studio"
-version = "0.3.5"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "chrono",
- "cpal",
- "dunce",
- "flate2",
- "full_moon",
- "futures",
- "getrandom 0.3.4",
- "glam 0.33.7",
- "gpui-base",
- "gpui-kit",
- "image",
- "libc",
- "lsp-types",
- "minisign-verify",
- "notify",
- "objc2 0.6.4",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "pulseaudio",
- "raw-window-handle",
- "rbx_animation",
- "rbx_assets",
- "rbx_audit",
- "rbx_autorig",
- "rbx_binary",
- "rbx_bytecode",
- "rbx_cloud",
- "rbx_dom",
- "rbx_eyedropper",
- "rbx_figma",
- "rbx_import",
- "rbx_loren",
- "rbx_lua",
- "rbx_materials",
- "rbx_mesh",
- "rbx_net",
- "rbx_permissions",
- "rbx_pixels",
- "rbx_play",
- "rbx_presence",
- "rbx_reflection",
- "rbx_sim",
- "rbx_tc",
- "rbx_terrain",
- "rbx_ugc",
- "rbx_viewer",
- "rbx_wasm",
- "rbx_xml",
- "regex",
- "resvg 0.46.0",
- "rmpv",
- "rust-embed",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "stylua",
- "symphonia",
- "sys-locale",
- "tar",
- "toml 0.9.12+spec-1.1.0",
- "ureq",
- "url",
- "windows-sys 0.61.2",
- "x11rb",
- "zip",
-]
-
-[[package]]
-name = "rbx_tc"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "blake2",
- "lz4_flex",
- "quinn",
- "rbx_binary",
- "rbx_cloud",
- "rbx_dom",
- "rbx_terrain",
- "ring",
- "rustls",
- "ruzstd",
- "serde_json",
- "tokio",
- "ureq",
-]
-
-[[package]]
-name = "rbx_terrain"
-version = "0.1.0"
-dependencies = [
- "rbx_binary",
- "rbx_dom",
- "thiserror 2.0.20",
-]
-
-[[package]]
-name = "rbx_ugc"
-version = "0.1.0"
-
-[[package]]
-name = "rbx_viewer"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "bytemuck",
- "console_error_panic_hook",
- "cosmic-text",
- "fbxcel",
- "glam 0.33.7",
- "harfrust",
- "js-sys",
- "png 0.18.1",
- "pollster 1.0.1",
- "rbx_assets",
- "rbx_binary",
- "rbx_cloud",
- "rbx_csg",
- "rbx_dom",
- "rbx_materials",
- "rbx_mesh",
- "rbx_reflection",
- "rbx_terrain",
- "rbx_xml",
- "serde_json",
- "swash",
- "tempfile",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "web-time",
- "wgpu 30.0.1",
- "windows-sys 0.61.2",
- "winit",
-]
-
-[[package]]
-name = "rbx_wasm"
-version = "0.1.0"
-dependencies = [
- "rbx_dom",
- "rbx_reflection",
- "serde_json",
- "wasmtime",
-]
-
-[[package]]
-name = "rbx_xml"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "md-5",
- "quick-xml",
- "rbx_binary",
- "rbx_dom",
- "rbx_reflection",
- "thiserror 2.0.20",
 ]
 
 [[package]]
@@ -7925,7 +7345,9 @@ dependencies = [
 
 [[package]]
 name = "rustls"
-version = "0.23.44"
+version = "0.23.48"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "86c8de8f13bac4bb046743409c751e2343621c0293a805c143ede57c5c95c3f8"
 dependencies = [
  "log",
  "once_cell",
@@ -9358,19 +8780,7 @@ dependencies = [
  "mio",
  "pin-project-lite",
  "socket2",
- "tokio-macros",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "tokio-macros"
-version = "2.7.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 3.0.5",
 ]
 
 [[package]]
@@ -9776,16 +9186,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ebc1c04c71510c7f702b52b7c350734c9ff1295c464a03335b00bb84fc54f853"
 
 [[package]]
-name = "universal-hash"
-version = "0.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fc1de2c688dc15305988b563c3854064043356019f97a4b46276fe734c4f07ea"
-dependencies = [
- "crypto-common 0.1.7",
- "subtle",
-]
-
-[[package]]
 name = "untrusted"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9896,6 +9296,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "09cc8ee72d2a9becf2f2febe0205bbed8fc6615b7cb429ad062dc7b7ddd036a9"
 
 [[package]]
+name = "utf16_iter"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1c7de35d9d8757dbc1f5125dc8b51438c68b4430546a735c3a9b91aaaaf9a18a"
+dependencies = [
+ "utf_types",
+]
+
+[[package]]
 name = "utf8-zero"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9906,6 +9315,12 @@ name = "utf8_iter"
 version = "1.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6c140620e7ffbb22c2dee59cafe6084a59b5ffc27a8859a5f0d494b5d52b6be"
+
+[[package]]
+name = "utf_types"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
 
 [[package]]
 name = "uuid"
@@ -10379,6 +9794,580 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e228027f2b07bbaf946980ebbe2437fca73be6f54c40c2a8d4f42f277075f8d1"
 dependencies = [
  "wast",
+]
+
+[[package]]
+name = "wavey_animation"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "fbxcel",
+ "flate2",
+ "glam 0.33.7",
+ "gltf",
+ "serde_json",
+ "thiserror 2.0.20",
+ "wavey_binary",
+ "wavey_dom",
+ "wavey_xml",
+]
+
+[[package]]
+name = "wavey_assets"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "serde_json",
+ "thiserror 2.0.20",
+ "ureq",
+ "wavey_core_content",
+ "wavey_dom",
+ "wavey_net",
+ "zip",
+]
+
+[[package]]
+name = "wavey_audio"
+version = "0.3.5"
+dependencies = [
+ "cpal",
+ "futures",
+ "pulseaudio",
+ "wavey_dom",
+ "wavey_sim",
+]
+
+[[package]]
+name = "wavey_audit"
+version = "0.1.0"
+dependencies = [
+ "full_moon",
+ "wavey_assets",
+ "wavey_dom",
+ "wavey_loren",
+ "wavey_mesh",
+ "wavey_reflection",
+ "wavey_xml",
+]
+
+[[package]]
+name = "wavey_autorig"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "fbxcel",
+ "glam 0.33.7",
+ "gltf",
+ "serde_json",
+ "thiserror 2.0.20",
+ "tobj",
+ "wavey_mesh",
+]
+
+[[package]]
+name = "wavey_binary"
+version = "0.1.0"
+dependencies = [
+ "lz4_flex",
+ "md-5",
+ "ruzstd",
+ "thiserror 2.0.20",
+ "wavey_dom",
+ "wavey_reflection",
+]
+
+[[package]]
+name = "wavey_build"
+version = "0.3.5"
+dependencies = [
+ "serde_json",
+ "tempfile",
+ "wavey_assets",
+ "wavey_core_content",
+ "wavey_dom",
+ "wavey_lua",
+ "wavey_materials",
+ "wavey_pack",
+ "wavey_project",
+ "wavey_reflection",
+ "wavey_sim",
+ "zip",
+]
+
+[[package]]
+name = "wavey_bytecode"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "mlua-sys",
+ "serde_json",
+]
+
+[[package]]
+name = "wavey_cli"
+version = "0.3.5"
+dependencies = [
+ "serde_json",
+ "tempfile",
+ "wavey_assets",
+ "wavey_binary",
+ "wavey_build",
+ "wavey_dom",
+ "wavey_pack",
+ "wavey_project",
+ "wavey_reflection",
+ "wavey_sim",
+ "wavey_viewer",
+ "wavey_xml",
+]
+
+[[package]]
+name = "wavey_core_content"
+version = "0.3.5"
+
+[[package]]
+name = "wavey_csg"
+version = "0.1.0"
+dependencies = [
+ "glam 0.33.7",
+ "ruzstd",
+ "wavey_materials",
+ "wavey_mesh",
+]
+
+[[package]]
+name = "wavey_dom"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash 2.1.3",
+ "thiserror 2.0.20",
+ "wavey_binary",
+ "wavey_xml",
+]
+
+[[package]]
+name = "wavey_eyedropper"
+version = "0.1.0"
+dependencies = [
+ "ashpd",
+ "block2 0.6.2",
+ "futures-lite",
+ "objc2 0.6.4",
+ "objc2-app-kit 0.3.2",
+ "windows-sys 0.61.2",
+ "x11rb",
+]
+
+[[package]]
+name = "wavey_import"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "fbxcel",
+ "gltf",
+ "imagesize 0.14.0",
+ "meshopt",
+ "serde_json",
+ "tobj",
+]
+
+[[package]]
+name = "wavey_loren"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "tempfile",
+ "ureq",
+ "wavey_dom",
+ "wavey_lua",
+ "wavey_net",
+ "wavey_reflection",
+ "zip",
+]
+
+[[package]]
+name = "wavey_lua"
+version = "0.1.0"
+dependencies = [
+ "glam 0.33.7",
+ "libc",
+ "mlua",
+ "serde",
+ "serde_json",
+ "sysinfo",
+ "tempfile",
+ "toml 0.9.12+spec-1.1.0",
+ "tungstenite",
+ "unicode-segmentation",
+ "ureq",
+ "uuid",
+ "wavey_animation",
+ "wavey_assets",
+ "wavey_binary",
+ "wavey_csg",
+ "wavey_dom",
+ "wavey_materials",
+ "wavey_mesh",
+ "wavey_net",
+ "wavey_permissions",
+ "wavey_reflection",
+ "wavey_save",
+ "wavey_xml",
+]
+
+[[package]]
+name = "wavey_materials"
+version = "0.1.0"
+dependencies = [
+ "wavey_reflection",
+]
+
+[[package]]
+name = "wavey_mesh"
+version = "0.1.0"
+dependencies = [
+ "draco-core",
+ "thiserror 2.0.20",
+]
+
+[[package]]
+name = "wavey_net"
+version = "0.3.5"
+dependencies = [
+ "ureq",
+]
+
+[[package]]
+name = "wavey_pack"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "wavey_assets",
+ "zip",
+]
+
+[[package]]
+name = "wavey_parser_cli"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "serde_json",
+ "tempfile",
+ "wavey_assets",
+ "wavey_audit",
+ "wavey_binary",
+ "wavey_dom",
+ "wavey_loren",
+ "wavey_lua",
+ "wavey_reflection",
+ "wavey_sim",
+ "wavey_web",
+ "wavey_xml",
+]
+
+[[package]]
+name = "wavey_permissions"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "wavey_pixels"
+version = "0.1.0"
+dependencies = [
+ "image",
+]
+
+[[package]]
+name = "wavey_play"
+version = "0.1.0"
+dependencies = [
+ "full_moon",
+ "getrandom 0.3.4",
+ "libc",
+ "mlua",
+ "objc2 0.6.4",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "percent-encoding",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "wavey_binary",
+ "wavey_dom",
+ "wavey_reflection",
+ "windows-sys 0.61.2",
+ "x11rb",
+]
+
+[[package]]
+name = "wavey_player"
+version = "0.3.5"
+dependencies = [
+ "cosmic-text",
+ "pollster 1.0.1",
+ "serde_json",
+ "wavey_assets",
+ "wavey_audio",
+ "wavey_build",
+ "wavey_core_content",
+ "wavey_dom",
+ "wavey_lua",
+ "wavey_net",
+ "wavey_pack",
+ "wavey_project",
+ "wavey_sim",
+ "wavey_viewer",
+ "wgpu 30.0.1",
+ "winit",
+]
+
+[[package]]
+name = "wavey_project"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "gltf",
+ "icu_normalizer",
+ "image",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "symphonia",
+ "tempfile",
+ "thiserror 2.0.20",
+ "tobj",
+ "ttf-parser",
+ "uuid",
+ "wavey_assets",
+ "wavey_binary",
+ "wavey_core_content",
+ "wavey_dom",
+ "wavey_import",
+ "wavey_mesh",
+ "wavey_reflection",
+ "wavey_xml",
+ "windows-sys 0.61.2",
+ "zip",
+]
+
+[[package]]
+name = "wavey_reflection"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash 2.1.3",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+ "wavey_dom",
+]
+
+[[package]]
+name = "wavey_save"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+]
+
+[[package]]
+name = "wavey_sim"
+version = "0.1.0"
+dependencies = [
+ "flite-rs",
+ "libc",
+ "lz4_flex",
+ "matroska-demuxer",
+ "mlua",
+ "opus-pure",
+ "png 0.18.1",
+ "rapier3d-f64",
+ "rustc-hash 2.1.3",
+ "rusty_vp9",
+ "serde_json",
+ "symphonia",
+ "tempfile",
+ "vp8-decoder",
+ "wavey_animation",
+ "wavey_assets",
+ "wavey_binary",
+ "wavey_dom",
+ "wavey_lua",
+ "wavey_materials",
+ "wavey_mesh",
+ "wavey_net",
+ "wavey_play",
+ "wavey_project",
+ "wavey_reflection",
+ "wavey_terrain",
+ "wavey_viewer",
+ "wavey_web",
+ "wavey_xml",
+]
+
+[[package]]
+name = "wavey_studio"
+version = "0.3.5"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "dunce",
+ "flate2",
+ "full_moon",
+ "futures",
+ "getrandom 0.3.4",
+ "glam 0.33.7",
+ "gpui-base",
+ "gpui-kit",
+ "image",
+ "libc",
+ "lsp-types",
+ "minisign-verify",
+ "notify",
+ "objc2 0.6.4",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "raw-window-handle",
+ "regex",
+ "resvg 0.46.0",
+ "rmpv",
+ "rust-embed",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "stylua",
+ "symphonia",
+ "sys-locale",
+ "tar",
+ "tempfile",
+ "toml 0.9.12+spec-1.1.0",
+ "ureq",
+ "url",
+ "wavey_animation",
+ "wavey_assets",
+ "wavey_audio",
+ "wavey_audit",
+ "wavey_autorig",
+ "wavey_binary",
+ "wavey_build",
+ "wavey_bytecode",
+ "wavey_dom",
+ "wavey_eyedropper",
+ "wavey_import",
+ "wavey_loren",
+ "wavey_lua",
+ "wavey_materials",
+ "wavey_mesh",
+ "wavey_net",
+ "wavey_pack",
+ "wavey_permissions",
+ "wavey_pixels",
+ "wavey_play",
+ "wavey_project",
+ "wavey_reflection",
+ "wavey_sim",
+ "wavey_terrain",
+ "wavey_ugc",
+ "wavey_viewer",
+ "wavey_wasm",
+ "wavey_web",
+ "wavey_xml",
+ "windows-sys 0.61.2",
+ "x11rb",
+ "zip",
+]
+
+[[package]]
+name = "wavey_terrain"
+version = "0.1.0"
+dependencies = [
+ "thiserror 2.0.20",
+ "wavey_binary",
+ "wavey_dom",
+]
+
+[[package]]
+name = "wavey_ugc"
+version = "0.1.0"
+
+[[package]]
+name = "wavey_viewer"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "bytemuck",
+ "console_error_panic_hook",
+ "cosmic-text",
+ "fbxcel",
+ "glam 0.33.7",
+ "harfrust",
+ "js-sys",
+ "png 0.18.1",
+ "pollster 1.0.1",
+ "serde_json",
+ "swash",
+ "tempfile",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wavey_assets",
+ "wavey_binary",
+ "wavey_csg",
+ "wavey_dom",
+ "wavey_materials",
+ "wavey_mesh",
+ "wavey_reflection",
+ "wavey_terrain",
+ "wavey_web",
+ "wavey_xml",
+ "web-sys",
+ "web-time",
+ "wgpu 30.0.1",
+ "windows-sys 0.61.2",
+ "winit",
+]
+
+[[package]]
+name = "wavey_wasm"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "wasmtime",
+ "wavey_dom",
+ "wavey_reflection",
+]
+
+[[package]]
+name = "wavey_web"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+ "ureq",
+ "wavey_net",
+]
+
+[[package]]
+name = "wavey_xml"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "md-5",
+ "quick-xml",
+ "thiserror 2.0.20",
+ "wavey_binary",
+ "wavey_dom",
+ "wavey_reflection",
 ]
 
 [[package]]
@@ -11708,6 +11697,12 @@ name = "wit-bindgen"
 version = "0.57.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
+
+[[package]]
+name = "write16"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d1890f4022759daae28ed4fe62859b1236caebfc61ede2f63ed4e695f3f6d936"
 
 [[package]]
 name = "writeable"

@@ -1,0 +1,82 @@
+# Test › Offline
+localrun3-size-bytes = { $size } B
+localrun3-size-kilobytes = { $size } KB
+localrun3-size-megabytes = { $size } MB
+localrun3-offline-ready = Listo
+localrun3-offline-partial = Parcial
+localrun3-offline-tile = Sin conexión
+localrun3-offline-off = No
+localrun3-offline-getting-avatar = Preparando este lugar para usarlo sin conexión: obteniendo tu avatar. Haz clic para cancelar.
+localrun3-offline-progress-one = Preparando este lugar para usarlo sin conexión: { $done } de { $n } activo encontrado hasta ahora, { $size }. Los modelos y paquetes revelan más a medida que llegan. Haz clic para cancelar.
+localrun3-offline-progress-other = Preparando este lugar para usarlo sin conexión: { $done } de los { $n } activos encontrados hasta ahora, { $size }. Los modelos y paquetes revelan más a medida que llegan. Haz clic para cancelar.
+localrun3-offline-progress-many = Preparando este lugar para usarlo sin conexión: { $done } de los { $n } de activos encontrados hasta ahora, { $size }. Los modelos y paquetes revelan más a medida que llegan. Haz clic para cancelar.
+localrun3-offline-stop-first = primero detén la ejecución
+localrun3-offline-off-tooltip = Habilitar sin conexión: descarga todas las mallas, texturas, sonidos, animaciones, paquetes y fuentes que usa este lugar, para que Local Run lo ejecute sin internet.
+localrun3-offline-off-status = Aún no disponible sin conexión
+localrun3-offline-ready-tooltip = Disponible sin conexión ({ $size }): Local Run ejecuta este lugar sin internet.
+localrun3-offline-ready-status = Disponible sin conexión, { $size }
+localrun3-offline-partial-tooltip = Parcialmente disponible sin conexión ({ $size } hasta ahora): reanuda el paquete para completarlo.
+localrun3-offline-partial-status = Parcialmente disponible sin conexión, { $size }
+localrun3-offline-make = Habilitar sin conexión
+localrun3-offline-update = Actualizar paquete sin conexión
+localrun3-offline-resume = Reanudar paquete sin conexión
+localrun3-offline-open-folder = Abrir carpeta sin conexión
+localrun3-offline-remove = Quitar datos sin conexión ({ $size })
+localrun3-offline-needs-internet = Habilitar sin conexión requiere internet: no se puede acceder a Roblox
+localrun3-offline-making = Preparando este lugar para usarlo sin conexión…
+localrun3-offline-failed = No se pudo habilitar sin conexión: { $why }
+localrun3-offline-asset-failed = Paquete sin conexión: no se pudo descargar { $uri } ({ $why })
+localrun3-offline-done-one = Disponible sin conexión: { $n } activo, { $size } ({ $note })
+localrun3-offline-done-other = Disponible sin conexión: { $n } activos, { $size } ({ $note })
+localrun3-offline-done-many = Disponible sin conexión: { $n } de activos, { $size } ({ $note })
+localrun3-offline-cancelled-one = Paquete sin conexión cancelado, conservado hasta ahora: { $n } activo, { $size } ({ $note })
+localrun3-offline-cancelled-other = Paquete sin conexión cancelado, conservado hasta ahora: { $n } activos, { $size } ({ $note })
+localrun3-offline-cancelled-many = Paquete sin conexión cancelado, conservado hasta ahora: { $n } de activos, { $size } ({ $note })
+localrun3-offline-failures-one = { $n } no se pudo descargar
+localrun3-offline-failures-other = { $n } no se pudieron descargar
+localrun3-offline-failures-many = { $n } de elementos no se pudieron descargar
+localrun3-offline-with-failures = { $summary }; { $failures }
+localrun3-offline-removed = Datos sin conexión quitados: { $size } liberados
+
+# Collaborators joining a Local Run
+localrun3-left-game = { $name } salió del juego
+
+# Test › Replay
+localrun3-recording-saved-one = Grabación guardada ({ $n } fotograma) en { $path }
+localrun3-recording-saved-other = Grabación guardada ({ $n } fotogramas) en { $path }
+localrun3-recording-saved-many = Grabación guardada ({ $n } de fotogramas) en { $path }
+localrun3-save-failed = No se pudo guardar la grabación: { $why }
+localrun3-save-no-directory = No se pudo guardar la grabación: no hay directorio de datos
+localrun3-open-failed = No se pudo abrir la grabación: { $why }
+localrun3-replay-start-failed = No se pudo iniciar la repetición: { $why }
+localrun3-replay-divergence = Repetición: { $divergence }
+localrun3-replaying-one = Repitiendo la grabación: { $n } fotograma, { $seconds } s
+localrun3-replaying-other = Repitiendo la grabación: { $n } fotogramas, { $seconds } s
+localrun3-replaying-many = Repitiendo la grabación: { $n } de fotogramas, { $seconds } s
+localrun3-replaying-engine-one = Repitiendo la grabación: { $n } fotograma, { $seconds } s (grabada con el motor { $recorded }, este es { $current })
+localrun3-replaying-engine-other = Repitiendo la grabación: { $n } fotogramas, { $seconds } s (grabada con el motor { $recorded }, este es { $current })
+localrun3-replaying-engine-many = Repitiendo la grabación: { $n } de fotogramas, { $seconds } s (grabada con el motor { $recorded }, este es { $current })
+localrun3-replay-restart-failed = No se pudo reiniciar la repetición: { $why }
+localrun3-divergence-details = { $head } (detalles en la Salida)
+localrun3-diverged-at = Divergió en el fotograma { $frame }
+localrun3-matches = Coincide con la grabación
+localrun3-matches-tooltip = Hasta ahora, cada fotograma tiene el mismo hash que al grabarse.
+localrun3-replay = Repetición
+localrun3-back-to-start = Volver al inicio
+localrun3-play-pause = Reproducir / pausar
+localrun3-step-frame = Avanzar un fotograma
+localrun3-playback-speed = Velocidad de reproducción
+localrun3-save-recording = Guardar grabación
+localrun3-leave-replay = Salir de la repetición
+
+# Test › Server & Clients
+localrun3-server-clients = Servidor y clientes
+localrun3-server = Servidor
+localrun3-tabs-label = Servidor y jugadores
+localrun3-add-client = Agregar un cliente a la sesión actual.
+localrun3-dock-back = Volver a acoplar como pestaña
+localrun3-open-new-window = Abrir en ventana nueva
+localrun3-close-tab = Cerrar { $name }
+localrun3-window-failed = No se pudo abrir la ventana de { $name }: { $why }
+localrun3-kicked = { $name } fue expulsado: { $message }
+localrun3-add-clients-failed = No se pudieron agregar clientes: { $why }

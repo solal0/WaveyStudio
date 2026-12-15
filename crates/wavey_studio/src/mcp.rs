@@ -1,0 +1,260 @@
+//! An MCP server over the live editor session, shaped after the one built
+//! into Roblox Studio (`studio/mcp.md`): an AI client reads and edits the
+//! open place through tools named as Studio names them.
+//!
+//! An MCP client speaks to a server it launches, over that process's stdin
+//! and stdout. The editor is not that process: it is already running, with
+//! the place open, and there may be several of them. So `waveystudio --mcp` is
+//! a small [`bridge`] the client launches, which hands each line to a
+//! [`broker`] that knows every running editor. Each editor's side
+//! ([`endpoint`]) listens on a port the system picks and writes it, with a
+//! random token and the editor's `studio_id`, to its own file under
+//! `<config>/mcp/`, which only its owner can read; a connection that does not
+//! open with that token is closed unread, so another user on the same machine
+//! cannot reach the session through the port alone.
+//!
+//! As in Studio, every tool call names the editor it is for by `studio_id`
+//! (`list_roblox_studios` lists them); with one editor running the id may be
+//! left out.
+//!
+//! Every message is answered on the UI thread ([`protocol::handle`]), with
+//! the DOM exactly as the Explorer shows it at that moment. An edit is only
+//! planned there ([`Session::planned`]); the shell applies it through the
+//! same DOM write and undo history a script tab's own edits take. Only a
+//! grep, whose Luau pattern has no bound on how long it takes, runs off that
+//! thread, over a copy of the scripts ([`Session::deferred`]). An
+//! `insert_asset` downloads off that thread too ([`Session::inserting`]), and
+//! the shell then writes what came back into the place like any other insert.
+
+pub(crate) mod bridge;
+pub(crate) mod broker;
+pub(crate) mod connect;
+pub(crate) mod endpoint;
+pub(crate) mod protocol;
+mod tools;
+
+use std::path::PathBuf;
+
+use wavey_dom::WeakDom;
+
+use crate::properties::Properties;
+
+pub(crate) use tools::{
+    apply_edit, image_content, inserted, read_model, text_content, toolbox_fetch, Insertion,
+    ScriptEdit,
+};
+
+/// The command-line flag that turns `waveystudio` into the [`bridge`].
+pub(crate) const BRIDGE_FLAG: &str = "--mcp";
+
+/// What a tool works on: the place as it stands, the Properties panel's own
+/// formatting (so a value reads the same to the client as in the panel),
+/// and which editor this is.
+pub(crate) struct Session<'a> {
+    pub(crate) dom: &'a WeakDom,
+    pub(crate) properties: &'a Properties,
+    pub(crate) studio: &'a Studio,
+    /// The edit a `multi_edit` call asked for, for the shell to apply once
+    /// the call has been answered. Tools never write to `dom` themselves.
+    pub(crate) planned: Option<ScriptEdit>,
+    /// The work a tool with no bound on how long it takes (`script_grep`)
+    /// left to run off the UI thread; what it returns is the tool's answer.
+    pub(crate) deferred: Option<Deferred>,
+    /// A running playtest's client tree, only while one runs.
+    pub(crate) client: Option<&'a WeakDom>,
+    /// A running playtest's server tree, only while one runs.
+    pub(crate) server: Option<&'a WeakDom>,
+    /// Work only the shell can do, asked for by the call just made.
+    pub(crate) job: Option<Job>,
+    /// The running playtest the input tools act on; `None` outside Play.
+    pub(crate) play: Option<PlayInput>,
+    /// The download an `insert_asset` call started, which the shell runs off
+    /// the UI thread and then grafts into the place as one undo step.
+    pub(crate) inserting: Option<Inserting>,
+    /// The Explorer selection in the edited place, which a tool whose
+    /// `instance_path` is left out works on, as Studio's do.
+    pub(crate) selection: Vec<wavey_dom::Ref>,
+    /// What MCP clients may do (Settings › Permissions). The shell always
+    /// sets it; `None` (a unit test of one tool) checks nothing.
+    pub(crate) permissions: Option<&'a wavey_permissions::Policy>,
+}
+
+/// A running playtest as the input tools reach it, from any thread.
+#[derive(Clone)]
+pub(crate) enum PlayInput {
+    /// The legacy Roblox client.
+    Client(ClientInput),
+    /// A Local Run in this editor.
+    LocalRun(LocalProbe),
+}
+
+/// A Local Run's player as the input tools reach it from their thread:
+/// each step goes to the editor's UI thread (`shell::local_run::mcp`),
+/// which answers it.
+#[derive(Clone)]
+pub(crate) struct LocalProbe(pub(crate) std::sync::mpsc::Sender<LocalAsk>);
+
+/// One step for a Local Run's player and where its answer goes.
+pub(crate) struct LocalAsk {
+    pub(crate) step: LocalStep,
+    pub(crate) answer: std::sync::mpsc::Sender<Result<String, String>>,
+}
+
+/// What the input tools ask of a Local Run's player: the probe's questions
+/// (run by the client's own scripts) and the player's mouse and keys, fed
+/// to the game as the 3D view feeds a person's.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum LocalStep {
+    Ask(wavey_play::protocol::CommandBody),
+    /// The game view's size in the pixels its mouse is measured in.
+    Size,
+    Move(i32, i32),
+    /// Mouse button 1 (left) or 2 (right).
+    Button(u8, bool),
+    Scroll(bool),
+    /// A key by its `Enum.KeyCode` name.
+    Key(&'static str, bool),
+    /// Typed text, for the chat bar.
+    Type(String),
+}
+
+/// The legacy client as the input tools reach it.
+#[derive(Clone)]
+pub(crate) struct ClientInput {
+    /// The client's probe: where a GuiObject is, walking the character,
+    /// typing into a TextBox.
+    pub(crate) probe: wavey_play::channel::Requester,
+    /// The embedded client's window, for real mouse and key events; `None`
+    /// while it is not embedded or another document hides the 3D view.
+    #[cfg(any(target_os = "linux", windows))]
+    pub(crate) window: Option<wavey_play::embed::WindowId>,
+}
+
+/// One of the trees a tool can reach, named as Studio's `datamodel_type`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DataModel {
+    Edit,
+    Client,
+    Server,
+}
+
+impl DataModel {
+    pub(crate) fn parse(text: &str) -> Option<DataModel> {
+        match text {
+            "Edit" => Some(DataModel::Edit),
+            "Client" => Some(DataModel::Client),
+            "Server" => Some(DataModel::Server),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            DataModel::Edit => "Edit",
+            DataModel::Client => "Client",
+            DataModel::Server => "Server",
+        }
+    }
+}
+
+/// Work only the shell can do; the call is answered once it is done.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Job {
+    /// `execute_luau`.
+    Luau { code: String, datamodel: DataModel },
+    /// `start_stop_play`.
+    Play { start: bool },
+    /// `get_console_output`.
+    Console,
+    /// `save_place`, ours: Save, or Save As to the path given.
+    Save { path: Option<PathBuf> },
+    /// `screen_capture`: an eye and the point it looks at, in studs.
+    Capture {
+        camera: Option<([f32; 3], [f32; 3])>,
+    },
+}
+
+/// MCP `content` blocks, or the error text (answered with `isError: true`).
+pub(crate) type JobOutcome = Result<Vec<serde_json::Value>, String>;
+
+/// Runs over a copy of what it reads, so the editor stays responsive however
+/// long it takes, and the place can change meanwhile.
+pub(crate) type Deferred = Box<dyn FnOnce() -> Result<serde_json::Value, String> + Send>;
+
+/// Fetches what an `insert_asset` call adds; nothing in the place changes
+/// until the shell grafts its [`Insertion`] on the UI thread.
+pub(crate) type Inserting = Box<dyn FnOnce() -> Result<Insertion, String> + Send>;
+
+impl<'a> Session<'a> {
+    pub(crate) fn new(dom: &'a WeakDom, properties: &'a Properties, studio: &'a Studio) -> Self {
+        Session {
+            dom,
+            properties,
+            studio,
+            planned: None,
+            deferred: None,
+            client: None,
+            server: None,
+            job: None,
+            play: None,
+            inserting: None,
+            selection: Vec::new(),
+            permissions: None,
+        }
+    }
+}
+
+/// One running editor, as `list_roblox_studios` and `get_studio_state`
+/// describe it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Studio {
+    pub(crate) id: String,
+    /// The place file's name, such as `Lobby.rbxl`, as the window title
+    /// shows it.
+    pub(crate) name: String,
+    /// The place file, so an import lands in its Wavey project.
+    pub(crate) path: std::path::PathBuf,
+    /// Only a place linked to Roblox has one.
+    pub(crate) place_id: Option<u64>,
+    pub(crate) play: PlayState,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PlayState {
+    Edit,
+    Starting,
+    Playing,
+    /// A running playtest's own tree is shown in the editor. Tools still read
+    /// the edited place, but nothing may write to it until the view returns.
+    ShowingLive,
+    /// Run: the server alone runs, shown in the editor, no player.
+    Run,
+}
+
+impl PlayState {
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            PlayState::Edit => "Edit",
+            PlayState::Starting => "Starting",
+            PlayState::Playing | PlayState::ShowingLive => "Play",
+            PlayState::Run => "Run",
+        }
+    }
+
+    /// The editor shows the running game's own tree, so nothing may write
+    /// to the edited place.
+    pub(crate) fn shows_live(self) -> bool {
+        matches!(self, PlayState::ShowingLive | PlayState::Run)
+    }
+}
+
+/// How many tools `tools/list` answers with.
+#[cfg(test)]
+pub(crate) fn tool_count() -> usize {
+    tools::list().as_array().map_or(0, Vec::len)
+}
+
+/// Where every running editor says how to reach it, one file each.
+pub(crate) fn endpoint_dir() -> Option<PathBuf> {
+    crate::settings::default_config_dir().map(|dir| dir.join("mcp"))
+}

@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Packs one release build. Every target gets RbxNative-<version>-<target>,
+# Packs one release build. Every target gets Wavey Studio-<version>-<target>,
 # a .zip on Windows and a .tar.gz elsewhere, with one top folder holding the
-# program (RbxNative.exe, a signed RbxNative.app, or rbxnative), the README
+# program (Wavey Studio.exe, a signed Wavey Studio.app, or rbxnative), the README
 # and the license notices: that's what the updater installs from
 # (`updater/release.rs`). On top of it:
 #
-# - Windows: RbxNative-<version>-windows-x64-setup.exe, a per-user Inno
-#   Setup installer (packaging/windows/RbxNative.iss).
-# - macOS: RbxNative-<version>-macos-arm64.dmg, the same app beside an
+# - Windows: Wavey Studio-<version>-windows-x64-setup.exe, a per-user Inno
+#   Setup installer (packaging/windows/Wavey Studio.iss).
+# - macOS: Wavey Studio-<version>-macos-arm64.dmg, the same app beside an
 #   Applications link, signed like the app.
-# - Linux: RbxNative-<version>-x86_64.AppImage (appimage.sh), and
-#   rbxstudio-<version>-<target>.tar.gz, the program under its 0.1.0 name,
+# - Linux: Wavey Studio-<version>-x86_64.AppImage (appimage.sh), and
+#   waveystudio-<version>-<target>.tar.gz, the program under its 0.1.0 name,
 #   because that's the only package 0.1.0's updater can find. The editor
 #   renames itself once it runs from it (`updater/compat.rs`).
 #
@@ -24,7 +24,7 @@ bin="$3"
 mkdir -p "$4"
 out="$(cd "$4" && pwd)"
 
-name="RbxNative-$version-$target"
+name="Wavey Studio-$version-$target"
 work="$(mktemp -d)"
 stage="$work/$name"
 mkdir -p "$stage"
@@ -37,7 +37,7 @@ docs() {
   {
     cat .github/release/README.txt
     echo
-    echo "RbxNative v$version, $target"
+    echo "Wavey Studio v$version, $target"
   } > "$1/README.txt"
 }
 docs "$stage"
@@ -46,7 +46,7 @@ flatpak_id=io.github.chteau.rbx_native.Editor
 
 case "$target" in
   *windows*)
-    cp "$bin/rbxstudio.exe" "$stage/RbxNative.exe"
+    cp "$bin/waveystudio.exe" "$stage/Wavey Studio.exe"
     # Play's network simulator loads these from beside the editor.
     .github/release/windivert.sh "$stage"
     (cd "$work" && 7z a -tzip -bso0 "$out/$name.zip" "$name")
@@ -59,33 +59,33 @@ case "$target" in
     # Git Bash would rewrite the /D switches into paths.
     MSYS_NO_PATHCONV=1 "$iscc" /Q "/DVersion=$version" \
       "/DSource=$(cygpath -w "$stage")" "/DOutput=$(cygpath -w "$out")" \
-      "/DRepo=$(cygpath -w "$PWD")" "$(cygpath -w packaging/windows/RbxNative.iss)"
+      "/DRepo=$(cygpath -w "$PWD")" "$(cygpath -w packaging/windows/Wavey Studio.iss)"
     ;;
   *apple-darwin)
-    app="$stage/RbxNative.app"
-    .github/release/macos-app.sh "$bin/rbxstudio" "$version" "$app"
+    app="$stage/Wavey Studio.app"
+    .github/release/macos-app.sh "$bin/waveystudio" "$version" "$app"
     # Without this, macOS tar adds ._* AppleDouble files that break the seal.
     COPYFILE_DISABLE=1 tar -C "$work" -czf "$out/$name.tar.gz" "$name"
-    .github/release/macos-dmg.sh "$app" "$out/RbxNative-$version-macos-arm64.dmg"
+    .github/release/macos-dmg.sh "$app" "$out/Wavey Studio-$version-macos-arm64.dmg"
     ;;
   *)
-    cp "$bin/rbxstudio" "$stage/rbxnative"
+    cp "$bin/waveystudio" "$stage/rbxnative"
     chmod 755 "$stage/rbxnative"
     # What the install script puts in the desktop's menus.
     install -Dm644 "packaging/flatpak/$flatpak_id.svg" "$stage/share/icons/hicolor/scalable/apps/$flatpak_id.svg"
     install -Dm644 "packaging/flatpak/$flatpak_id.mime.xml" "$stage/share/mime/packages/$flatpak_id.xml"
     mkdir -p "$stage/share/applications"
-    sed -e 's/^Name=.*/Name=RbxNative/' -e 's/^Exec=.*/Exec=rbxnative %f/' \
+    sed -e 's/^Name=.*/Name=Wavey Studio/' -e 's/^Exec=.*/Exec=rbxnative %f/' \
       "packaging/flatpak/$flatpak_id.desktop" > "$stage/share/applications/$flatpak_id.desktop"
     tar -C "$work" -czf "$out/$name.tar.gz" "$name"
 
-    legacy="rbxstudio-$version-$target"
+    legacy="waveystudio-$version-$target"
     mkdir "$work/$legacy"
     docs "$work/$legacy"
-    cp "$stage/rbxnative" "$work/$legacy/rbxstudio"
+    cp "$stage/rbxnative" "$work/$legacy/waveystudio"
     tar -C "$work" -czf "$out/$legacy.tar.gz" "$legacy"
 
-    .github/release/appimage.sh "$version" "$stage" "$out/RbxNative-$version-x86_64.AppImage"
+    .github/release/appimage.sh "$version" "$stage" "$out/Wavey Studio-$version-x86_64.AppImage"
     ;;
 esac
 

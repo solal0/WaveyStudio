@@ -38,10 +38,10 @@ try {
     # ASCII on purpose: Windows PowerShell 5.1 reads a BOM-less script as
     # Windows-1252, where the last byte of an em dash is a curly double quote
     # that ends the string and breaks the parse of everything after it.
-    "rbx-native PR screenshot(s), published $stamp - see the other file(s) in this gist." |
+    "Wavey Studio PR screenshot(s), published $stamp - see the other file(s) in this gist." |
         Out-File -FilePath $placeholder -Encoding utf8
 
-    $gistUrl = gh gist create --desc "rbx-native PR screenshot(s) - $stamp" $placeholder
+    $gistUrl = gh gist create --desc "Wavey Studio PR screenshot(s) - $stamp" $placeholder
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     $gistId = ($gistUrl -split "/")[-1]
 

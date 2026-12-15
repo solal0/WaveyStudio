@@ -1,4 +1,4 @@
-# Contributing to rbx-native
+# Contributing to Wavey Studio
 
 Thanks for considering it. This project is young and moves fast, so the
 short version: read [ROADMAP.md](ROADMAP.md) to see what's actually needed,
@@ -77,15 +77,16 @@ three of these are done, for everything it touches:
 
 1. **Unit tests.** Every new behaviour and every bug fix comes with tests
    that would fail without the change. `./scripts/check.sh` has to be green.
-2. **End to end.** Build `rbxstudio` (or the tool you changed) and actually
+2. **End to end.** Build `waveystudio` (or the tool you changed) and actually
    use the feature on a real place: click through it, undo it, save, reopen.
    A nested X server like Xephyr is fine for this. Screenshots or a short
    recording go in the PR.
 3. **Against real Roblox Studio.** If it copies something Studio does, open
-   the same thing in real Studio and compare them side by side. If it saves,
-   exports or publishes, open the result in real Studio and check it loads
-   and looks right. If it talks to Roblox (Open Cloud, publishing, Play),
-   run it for real at least once, not only against a mock. Put both
+   the same thing in real Studio and compare them side by side. If it saves
+   or exports, open the result in real Studio and check it loads and looks
+   right. If it downloads from Roblox's public routes, run it for real at
+   least once, not only against a mock. Wavey never signs in to Roblox, so
+   nothing may need a key or an account. Put both
    screenshots in the PR.
 
 And nothing gets left for later:

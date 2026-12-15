@@ -1,8 +1,14 @@
 # Changelog
 
+## Wavey, unreleased
+
+- **Import 3D works again, locally.** In a Wavey project, Model › Import 3D Model and Import Image, Toolbox › Free kits and the assistant's `import_model` copy the file into the project's `assets/` and place the model it makes: its meshes are `wavey://` assets the game ships with. Importing the same file twice reuses the first copy. Outside a project the import says it needs one.
+- **Build › Cancel Build.** A build under way stops before its next stage, and the last good build stays where it was.
+- **No Roblox account, API key or cloud service anymore.** Wavey never signs in and keeps no key or cookie. Public assets, avatars, Roblox's built-in content and the Creator Store search still download anonymously. What only worked signed in is gone: Open Cloud, Save and Publish to Roblox, Publish All, Version History, the Data Stores and Update Planning windows, uploads (Import 3D and Image upload, UGC Upload, animation publish, the MCP `upload_image` tool), the Inventory source, My Avatar, Team Presence and its relay, Figma import, Freeze for uploaded MeshParts and Play's tunnel. Coming back online now reloads the assets that failed and reruns a failed Toolbox search.
+
 ## v0.3.5
 
-- **Local Run has the real client's loading screen.** Starting Play showed a dark view with a lone "Joining…" in the middle. Now it's the default loading screen the Roblox client shows: the experience's icon on a frosted card with its name and creator (verified badge included), the icon blurred and drifting slowly behind, the shine sweeping over the icon, "Joining server" at the bottom, and the close button if joining drags on. I recorded Sober joining my sandbox place and took the layout, colours, text sizes and timings off the frames: the card fades in over half a second and fades out the same once you're in. The name, creator and icon come from Roblox and get cached, so an offline run still shows them. A place that isn't published shows its file name and you as the creator. A game without its own icon gets the RbxNative logo instead of Roblox's placeholder, and so does a place that isn't published or an offline run with nothing cached. I tell the placeholder apart by asking the thumbnails API which placeholder that game would get and comparing. A game with its own icon still shows it. A game calling `ReplicatedFirst:RemoveDefaultLoadingScreen()` takes it down at once, like on the client. `SetDefaultLoadingScreen` and `IsDefaultLoadingScreen` are gone: the client has neither, so calling them errors there too. (@chteau)
+- **Local Run has the real client's loading screen.** Starting Play showed a dark view with a lone "Joining…" in the middle. Now it's the default loading screen the Roblox client shows: the experience's icon on a frosted card with its name and creator (verified badge included), the icon blurred and drifting slowly behind, the shine sweeping over the icon, "Joining server" at the bottom, and the close button if joining drags on. I recorded Sober joining my sandbox place and took the layout, colours, text sizes and timings off the frames: the card fades in over half a second and fades out the same once you're in. The name, creator and icon come from Roblox and get cached, so an offline run still shows them. A place that isn't published shows its file name and you as the creator. A game without its own icon gets the Wavey Studio logo instead of Roblox's placeholder, and so does a place that isn't published or an offline run with nothing cached. I tell the placeholder apart by asking the thumbnails API which placeholder that game would get and comparing. A game with its own icon still shows it. A game calling `ReplicatedFirst:RemoveDefaultLoadingScreen()` takes it down at once, like on the client. `SetDefaultLoadingScreen` and `IsDefaultLoadingScreen` are gone: the client has neither, so calling them errors there too. (@chteau)
 
 ## 2026-12-06
 
@@ -19,7 +25,7 @@
 - **Falling into water acts like the real client.** I recorded a new conformance test, WaterEntry, on Sober: R6 and R15 dropped from 4, 12, 24 and 48 studs into a 12 deep pool and a 40 deep lake, frame by frame. Three things were off. The legs going in first slowed our character down before its middle was even in, so ours went in up to 7 stud/s slower than Roblox's (42 against 49 from 4 studs up). Now the water only takes it once it's a stud from the surface. An R15 swimmer stops a lot harder than an R6 one (from 96 to 11 stud/s in 6 frames), ours didn't. And from 24 studs up ours sank to the bottom and got up under water, where Roblox's either stops before the bottom or bounces off it and keeps swimming. Swimming out through the water's side now gets up and falls like the real one too. The character sounds' known gaps went away with it, except one landing frame after swimming out the side. (@chteau)
 - **No more 2px black strip on the left in Fullscreen.** GPUI's X11 side opens every window 2px to the right of where it's asked, a fix for something on GNOME. When nothing moves the window afterwards, a window as wide as the screen (and so Play's Fullscreen from the Escape menu) had a black strip down the left and lost 2px on the right. The editor asks 2px further left now, so it lands where it should. (@chteau)
 - **The MCP playtest tools talk about Local Run first.** `execute_luau`, `user_mouse_input` and `user_keyboard_input` still described the legacy Roblox client as the way in. They say how it works in a Local Run first now, and the legacy client second, since that one is opt-in. (@chteau)
-- **Far meshes in Play (local) don't turn into grey boxes anymore, and big maps hitch less.** On a big map of mine, meshes far away showed up as plain rectangles. It wasn't a level of detail thing. With streaming on, a part that streamed out and came back in kept its box, because its mesh was already loaded and nothing told the scene to put it back. Now it gets its mesh again, and I checked it against the real client on a test place. I also tried drawing far meshes through their coarser LODs at 250 and 500 studs like the RenderFidelity docs say, but the real client still drew them at full detail 670 studs away, so I left that out. Then the hitches. Every streaming look walked the whole Workspace, a few ms on one frame out of six, and the name labels walked it every frame looking for Humanoids. Both reuse what they already know now. On that map the worst sim step went from 5 to 9 ms down to 1.4 to 3.8 ms, with the same pixels as before. Culling was already the editor's one, so nothing to share there. And the 59 fps / 17 ms readout is just the 60 Hz cap, the view itself draws in 2 to 3 ms. `cargo run --release -p rbx_sim --example bench_view -- place.rbxl` measures the Local Run view now. (@chteau)
+- **Far meshes in Play (local) don't turn into grey boxes anymore, and big maps hitch less.** On a big map of mine, meshes far away showed up as plain rectangles. It wasn't a level of detail thing. With streaming on, a part that streamed out and came back in kept its box, because its mesh was already loaded and nothing told the scene to put it back. Now it gets its mesh again, and I checked it against the real client on a test place. I also tried drawing far meshes through their coarser LODs at 250 and 500 studs like the RenderFidelity docs say, but the real client still drew them at full detail 670 studs away, so I left that out. Then the hitches. Every streaming look walked the whole Workspace, a few ms on one frame out of six, and the name labels walked it every frame looking for Humanoids. Both reuse what they already know now. On that map the worst sim step went from 5 to 9 ms down to 1.4 to 3.8 ms, with the same pixels as before. Culling was already the editor's one, so nothing to share there. And the 59 fps / 17 ms readout is just the 60 Hz cap, the view itself draws in 2 to 3 ms. `cargo run --release -p wavey_sim --example bench_view -- place.rbxl` measures the Local Run view now. (@chteau)
 - **The Escape menu's Settings tab is the real client's now.** I went row by row against the real Roblox client and rebuilt it: Audio, Chat & Language, Display & Graphics and View & Controls, same wording, same sizes and colours, the stepper and slider controls, the device and language lists, scrolling, and it works with the keyboard and a gamepad too. And every row actually does something in Local Run. Volume and Output Device drive the run's sound, Fullscreen fills the screen with the game, Performance Stats shows the strip with real numbers, MicroProfiler opens ours, Graphics Quality picks our quality level and Maximum Frame Rate caps the view. Camera Mode, Movement Mode (Click to Move too), sensitivity, inverted camera, Shift Lock, People's Names, text size, background transparency, reduced motion, UI navigation with `\` and Game Language all go through `UserGameSettings` and `GuiService` like the real thing, so games see them. Settings stick between runs. Voice chat, translations and badge visibility need Roblox's servers, so those rows say that instead of pretending. (@chteau)
 - **Characters make their sounds in Local Run.** Footsteps, jump, landing, falling, climbing, swimming, the splash, getting up and the oof all play now, like in the real client. I measured them on Sober first: which sound plays when, how loud, and how the falling, landing and splash volumes follow your speed. Then I wrote our own script from those numbers, nothing taken from Roblox's. The files come from Roblox's content packages like the textures do, and the oof is Roblox's own "Official OOF Sound Effect", the same one the client plays. The in-game Volume turns them down with everything else. If a game ships its own RbxCharacterSounds, theirs runs instead. Offline packs keep the files too. (@chteau)
 - **Play is Local Run now.** Play, Play Here, Run and Server & Clients all start our own runtime, from the ribbon, the Test menu, the command palette and Studio's keys (F5, F8, F7, Shift+F5 to stop). Play Here is new, it drops your character where the camera is, like Studio's Test Here, I measured where Studio puts it. The MCP tools work on it too, so an agent can start a game, run Luau on the client or the server, walk the character and press keys without any Roblox client installed. The old Sober / Roséline Play is still there as "Legacy" in Settings › Files & recovery › Play client and stays until 1.0.0, outage fallbacks included. An old beta.json with local-run in it still loads fine. (@chteau)
@@ -29,10 +35,10 @@
 - **Big maps got lighter, round two.** The hit-test fix left a few things on the table and I went through all of them. Meshes are frustum culled now, see-through ones and water too, and every shadow map culls what it draws against its own light instead of the camera, so turning away from a big detailed map of mine drops it from a million triangles a frame to nothing, and standing in the middle of it draws a half to a tenth of what it did. Same pixels as before, I diffed every view. Orbiting the camera doesn't rebuild the docks and bars around the viewport every frame anymore either, only the viewport redraws, so a UI frame went from 2.9 to 2 ms on my test display. Hovering doesn't read every part from the place on each mouse move anymore (1.3 ms to 0.01 ms on that map), and the first hover after a mesh loads doesn't build hit-test trees on the spot, they grow on a background thread (7.5 ms to 4.8 ms). `cargo run --example views` counts what a frame draws from five views, and `scripts/bench.sh` reports `first hover`. (@chteau)
 - **Hovering and dragging over a big detailed map doesn't choke the editor anymore.** I profiled it on a big detailed map of mine and the renderer wasn't the problem at all, it draws that map at 200 to 350 fps headless on my 4070. The UI thread was. Every cursor move over the viewport runs a hit test for the hover outline, and that tested the ray against every single triangle of every MeshPart in the place, then ran up to 100 more raycasts over the hovered mesh to find its nearest edge. On that map it was 15 ms per mouse move, plus 4 ms or more for the edge, and drags paid it on every step too. Now a ray first checks each mesh's box, and a big mesh gets a bounding volume hierarchy the first time a ray reaches it, so only the triangles near the ray get tested. Same hits as before, the tests check it triangle for triangle. On that map the hover hit test went from 15 ms to 1.3 ms and the edge probes from up to 17 ms to under 0.1 ms. On a synthetic stress place (2,000 dense rocks on a dense ground, `cargo run --example stress_place`) the hit test went from 69 ms to 0.7 ms and hovering went from 9 fps to 20 to 35 fps, which is as fast as my test display goes. `scripts/bench.sh` reports it as `hover pick` now. (@chteau)
 - **Local has a label, and the Description box lost its gap.** The Local orientation toggle was the only icon in the tools row with no name under it, so it's a normal tile now, labelled Local. In the New experience form the Description box left room for an icon it didn't have, which looked like a big empty gap before "Optional". It has its icon now, like Name and Creator, so the three fields line up. (@chteau)
-- **RbxNative also speaks German, Spanish, Brazilian Portuguese, Breton and Pirate.** Every string got translated into Deutsch, Español, Português (Brasil) and Brezhoneg, using the words Roblox's own localized Creator Hub uses (Ort, lugar, Caixa de Ferramentas...), and there's a glossary in `i18n/README.md` so it stays consistent. Breton has no Roblox localization and nobody on our side speaks it natively, so it shows as "Brezhoneg (beta)" until a Breton speaker reads it. Pirate English is just for fun ("Stow yer booty"), you only get it by picking it, never from your OS. Plurals follow each language's real rules now, Breton's one/two/few/many too. I ran the editor in every language and shortened what clipped. For anyone who wants to start a new language, `scripts/i18n-draft.py` drafts one through a LibreTranslate server you run yourself and marks it "(machine translated)" in the picker. (@chteau)
-- **Getting kicked out of Team Create by your own account gets a real box, like Studio.** When you open the place in Studio (or another RbxNative) on the same account, Roblox closes the older session. Studio says so with a "Multiple Sessions Detected" box (RCC-276), and RbxNative only had a line in the Collaborators dock you could easily miss. Now it shows the same box, in our own dialog style, with Studio's exact text copied off real Studio, a line saying it was your account in another session, and Rejoin and Close buttons. Rejoin does what the dock's Rejoin does, and the dock keeps its status line. I checked both ways with real Studio on the test place. The box and the "your account was already in the session" note are in French too now, they slipped past the translation files. (@chteau)
-- **RbxNative speaks French now.** All of the editor's own text moved into translation files: menus, the ribbon and its tooltips, every dock, Settings, Home, the wizards, dialogs, toasts and Output messages. English and French ship first. It picks your OS language on its own, and Settings › Appearance › Language lets you pick another one, the switch happens right away without a restart. Roblox class and property names, Luau and your place stay as they are. A missing French string just shows the English one. Want your language in there? `crates/rbx_studio/i18n/README.md` walks you through it. (@chteau)
-- **Joining Team Create tells you when it just kicked your own Studio out.** I tried it with real Studio already in a Team Create place on the same account. RbxNative joined fine, and Studio got a "Multiple Sessions Detected" box (RCC-276) without a word on our side, so you could easily miss that your Studio session was gone. Now, if your account was already in the session somewhere else, RbxNative says so once it's connected and tells you what Studio shows. The other way round was already fine: Studio taking the session back gives RbxNative the "your account joined from somewhere else" message with a Rejoin button. (@chteau)
+- **Wavey Studio also speaks German, Spanish, Brazilian Portuguese, Breton and Pirate.** Every string got translated into Deutsch, Español, Português (Brasil) and Brezhoneg, using the words Roblox's own localized Creator Hub uses (Ort, lugar, Caixa de Ferramentas...), and there's a glossary in `i18n/README.md` so it stays consistent. Breton has no Roblox localization and nobody on our side speaks it natively, so it shows as "Brezhoneg (beta)" until a Breton speaker reads it. Pirate English is just for fun ("Stow yer booty"), you only get it by picking it, never from your OS. Plurals follow each language's real rules now, Breton's one/two/few/many too. I ran the editor in every language and shortened what clipped. For anyone who wants to start a new language, `scripts/i18n-draft.py` drafts one through a LibreTranslate server you run yourself and marks it "(machine translated)" in the picker. (@chteau)
+- **Getting kicked out of Team Create by your own account gets a real box, like Studio.** When you open the place in Studio (or another Wavey Studio) on the same account, Roblox closes the older session. Studio says so with a "Multiple Sessions Detected" box (RCC-276), and Wavey Studio only had a line in the Collaborators dock you could easily miss. Now it shows the same box, in our own dialog style, with Studio's exact text copied off real Studio, a line saying it was your account in another session, and Rejoin and Close buttons. Rejoin does what the dock's Rejoin does, and the dock keeps its status line. I checked both ways with real Studio on the test place. The box and the "your account was already in the session" note are in French too now, they slipped past the translation files. (@chteau)
+- **Wavey Studio speaks French now.** All of the editor's own text moved into translation files: menus, the ribbon and its tooltips, every dock, Settings, Home, the wizards, dialogs, toasts and Output messages. English and French ship first. It picks your OS language on its own, and Settings › Appearance › Language lets you pick another one, the switch happens right away without a restart. Roblox class and property names, Luau and your place stay as they are. A missing French string just shows the English one. Want your language in there? `crates/wavey_studio/i18n/README.md` walks you through it. (@chteau)
+- **Joining Team Create tells you when it just kicked your own Studio out.** I tried it with real Studio already in a Team Create place on the same account. Wavey Studio joined fine, and Studio got a "Multiple Sessions Detected" box (RCC-276) without a word on our side, so you could easily miss that your Studio session was gone. Now, if your account was already in the session somewhere else, Wavey Studio says so once it's connected and tells you what Studio shows. The other way round was already fine: Studio taking the session back gives Wavey Studio the "your account joined from somewhere else" message with a Rejoin button. (@chteau)
 - **The Studio themes' ribbon is 59px like real Studio, not 71.** The theme asked for 59 but the tiles' padding pushed it back to 71. I measured Studio's ribbon pixel by pixel: the icon starts 9px under the ribbon's top, the label line 6px under the icon, and there's 6px left under the label. The strip padding, tile padding and icon to label gap are theme sizes now (`ribbon_pad_top`, `ribbon_pad_bottom`, `ribbon_tile_pad`, `ribbon_tile_gap`), and the two Studio themes use Studio's numbers, so icons and labels land on the same rows as in Studio. Icon and label still sit together in the middle of the tile and never touch the edge, and Default didn't move a pixel. (@chteau)
 - **.rbxlx saves write every Content property, like Studio does.** I saved a place from real Studio as .rbxlx to see what it writes for an image or mesh nobody set: every Content property shows up, `null` when it's empty and the default (the sparkles texture on a ParticleEmitter) when the class has one. Our writer skipped the ones a part didn't hold, so it now writes the same thing Studio does. It leaves the Content out when the old Id property next to it (`TextureID`, `SoundId` and friends) is already there, because Studio flat out refuses to open a file where the two disagree. Reading an empty `uri` now gives no content instead of an empty link, which is how Studio reads it too. (@chteau)
 - **`tostring` on sequences prints what Studio prints.** In Local Run, `tostring(NumberSequence.new(0, 1))` gave a table address instead of `0 0 0 1 1 0 `. NumberSequence, ColorSequence and their keypoints now print their numbers like Studio does, each one followed by a space, and NumberRange got the same number style (`0.333333 2 ` and not `0.33333334 2 `). Checked every case against real Studio 0.749's Command Bar, small, huge and negative numbers too. (@chteau)
@@ -41,37 +47,37 @@
 
 - **Team Presence's loopback room doesn't randomly fail to open anymore.** The room port for an editor and Studio on the same machine sat in 40960-49151, which on Linux is right inside the range the system hands out for outgoing connections. Any local connection that had just closed could hold that port for a minute, so the room sometimes couldn't listen and fell back to the tunnel, and its test failed now and then. The room now lives in 24576-32767, under every OS's own range. The Team Presence plugin needs the same change, so Studio users need the updated plugin, an older one still works but goes through the tunnel instead. (@chteau)
 - **A fresh HumanoidDescription reads like it does in Studio.** Checked every property of `Instance.new("HumanoidDescription")` in the Command Bar against real Studio 0.749. The avatar defaults were already right (yes, the body colours really are black). What was off was the generic stuff: properties scripts can't touch at all, like `AccessoryBlob`, `IsInSandbox` and `PredictionMode`, gave back an empty value instead of Studio's "is not a valid member" error, and the old `className` spelling read empty instead of the class name. Both fixed for every class, not just this one. (@chteau)
-- **New Roblox API properties get their real defaults.** When RbxNative grabs a newer Roblox API dump in the background, it now also takes each property's default from Roblox's full dump, so a property newer than your build starts with Studio's value (`AudioRecorder.Layout` is Stereo, `TextChatCommand.MatchMode` is StartsWith) instead of a guess. That also fixes a save bug: with a new ParticleEmitter property set on one emitter and left alone on another, the binary save refused with "missing a value on some instances", and reading the untouched one gave nil. A dump cached before this keeps the old guesses until the next Studio release. Checked both ways with real Studio 0.749, in .rbxl and .rbxlx: what an older RbxNative sets on the new properties opens right in Studio, and what Studio sets opens right in RbxNative. (@chteau)
-- **Team Create tells you what happened instead of a close code.** Before joining, RbxNative asks Roblox which Studio release is live and picks that release's handshake values, or the newest it has. A newer Studio often still takes the old values, and then you just join like normal. If it doesn't, you get "Roblox updated Team Create's handshake, this RbxNative needs an update" in the Output and in the Collaborators dock, not a raw error. Getting kicked because your account joined the same place somewhere else (Studio or another RbxNative) says that plainly too, with a Rejoin button that takes the session back. The dock has a small Team Create card now: joining, in the session with a Leave button, or why it ended. On our side, the daily Local Run watchdog also opens an issue labelled `team-create-watchdog` when a new Studio release ships without handshake values in `crates/rbx_tc/src/builds`, and closes it once they land. Tested live on a real Team Create place, with a faked newer release, a refused handshake and two RbxNative windows on one account. (@chteau)
+- **New Roblox API properties get their real defaults.** When Wavey Studio grabs a newer Roblox API dump in the background, it now also takes each property's default from Roblox's full dump, so a property newer than your build starts with Studio's value (`AudioRecorder.Layout` is Stereo, `TextChatCommand.MatchMode` is StartsWith) instead of a guess. That also fixes a save bug: with a new ParticleEmitter property set on one emitter and left alone on another, the binary save refused with "missing a value on some instances", and reading the untouched one gave nil. A dump cached before this keeps the old guesses until the next Studio release. Checked both ways with real Studio 0.749, in .rbxl and .rbxlx: what an older Wavey Studio sets on the new properties opens right in Studio, and what Studio sets opens right in Wavey Studio. (@chteau)
+- **Team Create tells you what happened instead of a close code.** Before joining, Wavey Studio asks Roblox which Studio release is live and picks that release's handshake values, or the newest it has. A newer Studio often still takes the old values, and then you just join like normal. If it doesn't, you get "Roblox updated Team Create's handshake, this Wavey Studio needs an update" in the Output and in the Collaborators dock, not a raw error. Getting kicked because your account joined the same place somewhere else (Studio or another Wavey Studio) says that plainly too, with a Rejoin button that takes the session back. The dock has a small Team Create card now: joining, in the session with a Leave button, or why it ended. On our side, the daily Local Run watchdog also opens an issue labelled `team-create-watchdog` when a new Studio release ships without handshake values in `crates/wavey_tc/src/builds`, and closes it once they land. Tested live on a real Team Create place, with a faked newer release, a refused handshake and two Wavey Studio windows on one account. (@chteau)
 - **The ribbon goes where you want it, and you can make your own toolbars.** Grab the little grip at the left of the ribbon's tabs and drop it on the top, bottom, left or right of the window, or anywhere else to float it. Right-clicking the ribbon or View › Ribbon does the same. On a side it turns into a column: the tabs become a grid, each group's buttons wrap, and it scrolls with arrows when a tab doesn't fit. Right-click any ribbon button and Add to Toolbar puts it on a toolbar of your own, and View › Toolbars › Customize Toolbars lets you pick from every command the palette has, reorder them, rename and delete toolbars. Toolbars dock to any edge or float, show each command's icon (or its name when it has none), grey out when the command can't run and show the shortcut on hover. Where the ribbon sits and your toolbars are saved with the layout, so each named layout keeps its own. (@chteau)
 - **A Studio look for people coming from Roblox Studio.** There's a Roblox Studio Light theme now next to Roblox Studio Dark, with every colour read from Studio 0.749 set to Light through the public `GetColor` API, same as Dark. Both Studio themes also take Studio's sizes, which I measured off real Studio's window pixel by pixel: 24px ribbon icons in 32px buttons, the 80x24 rounded tab plates 4px apart, an 18px menu bar, 22px panel title bars, 12px Explorer indents and 4px corners. Rows and fields keep our 24px minimum so they stay easy to hit. They also switch the ribbon to a new full colour icon set I drew for it, two tone on a 24px grid, one for every ribbon tile plus Undo, Redo, Copy, Duplicate, Cut, Paste, Delete and Save. Settings › Appearance › Icon style turns those icons on or off for any theme. The sizes are theme tokens too, so other themes can use them, and themes that don't set them look exactly like before. (@chteau)
 
 ## v0.3.1
 
-- **Team Create without Studio, and without a plugin.** File › Place › Join Team Create joins the place's Roblox-hosted Team Create session straight from RbxNative, the same way Studio does. The place on screen becomes the live one: everyone else's edits (from real Studio or from other RbxNative windows) show up as they happen, as an undo step of their own, and what you change goes to the server, creates, deletes, moves, renames, property changes and script text included. The Collaborators dock lists the people the session itself lists, so it works with Studio users who run no plugin. It needs the place linked to its Roblox place and a sign-in to Roblox. Joining replaces the open copy with the server's place, so save what you want to keep first; Leave Team Create (same menu) lets go. If the server drops the session it says why in the Output (a refused edit, another Studio joining with your account, or a Roblox update that changed the handshake, which needs a new RbxNative). It talks Roblox's replicator over QUIC in a new `rbx_tc` crate; the few values that change with each Roblox client build live in one place, `crates/rbx_tc/src/builds`, and `docs/research/team-create/README.md` has how to re-capture them. Your camera and selection are shown to the others, and theirs show in the Collaborators dock along with the script each is in; typing in a script reaches everyone key by key. A place with Team Create on says so in the Output when you open it. Unions carved by other people draw. Terrain works both ways: what the place already had shows up when you join, what others sculpt shows up live, and what you sculpt or generate goes to them. Everyone in the session shows as avatars on the title bar, like the plugin does. Experience Settings > Basic Info > Team Create lists who is in the session and who the experience is shared with, and you can add people as editors or players there (Roblox only lets friends edit). (@chteau)
+- **Team Create without Studio, and without a plugin.** File › Place › Join Team Create joins the place's Roblox-hosted Team Create session straight from Wavey Studio, the same way Studio does. The place on screen becomes the live one: everyone else's edits (from real Studio or from other Wavey Studio windows) show up as they happen, as an undo step of their own, and what you change goes to the server, creates, deletes, moves, renames, property changes and script text included. The Collaborators dock lists the people the session itself lists, so it works with Studio users who run no plugin. It needs the place linked to its Roblox place and a sign-in to Roblox. Joining replaces the open copy with the server's place, so save what you want to keep first; Leave Team Create (same menu) lets go. If the server drops the session it says why in the Output (a refused edit, another Studio joining with your account, or a Roblox update that changed the handshake, which needs a new Wavey Studio). It talks Roblox's replicator over QUIC in a new `wavey_tc` crate; the few values that change with each Roblox client build live in one place, `crates/wavey_tc/src/builds`, and `docs/research/team-create/README.md` has how to re-capture them. Your camera and selection are shown to the others, and theirs show in the Collaborators dock along with the script each is in; typing in a script reaches everyone key by key. A place with Team Create on says so in the Output when you open it. Unions carved by other people draw. Terrain works both ways: what the place already had shows up when you join, what others sculpt shows up live, and what you sculpt or generate goes to them. Everyone in the session shows as avatars on the title bar, like the plugin does. Experience Settings > Basic Info > Team Create lists who is in the session and who the experience is shared with, and you can add people as editors or players there (Roblox only lets friends edit). (@chteau)
 
 ## 2026-12-02
 
-- **New Roblox API shows up without a new build.** RbxNative only knew the classes and members in the API dump it was built with, so a place or script using something Roblox shipped after that got "is not a valid member", and the new property had no row in Properties. Now it grabs the current Studio release's API dump in the background, at most once a day and never in Offline mode, caches it, and merges it over the bundled one at the next launch. It only ever adds: a member Roblox dropped stays known so older places still load and save, and a dump that's broken or way too small gets ignored. New classes show up in Insert Object, their properties in Properties with a sensible default, they save and load in both formats, and scripts can create them, set their properties, get `Changed` and connect to their events. A method Local Run doesn't do yet returns nil (or an empty table when it's meant to return one) instead of erroring, with one Output warning per member, and only names Roblox doesn't have still error. Script autocomplete also refreshes its Roblox types on a new Studio release again, it was asking a version URL Roblox stopped updating. Settings › Files & recovery › Updates has a Newer Roblox API switch that says which API you're on, turn it off to stay on the bundled one. (@chteau)
+- **New Roblox API shows up without a new build.** Wavey Studio only knew the classes and members in the API dump it was built with, so a place or script using something Roblox shipped after that got "is not a valid member", and the new property had no row in Properties. Now it grabs the current Studio release's API dump in the background, at most once a day and never in Offline mode, caches it, and merges it over the bundled one at the next launch. It only ever adds: a member Roblox dropped stays known so older places still load and save, and a dump that's broken or way too small gets ignored. New classes show up in Insert Object, their properties in Properties with a sensible default, they save and load in both formats, and scripts can create them, set their properties, get `Changed` and connect to their events. A method Local Run doesn't do yet returns nil (or an empty table when it's meant to return one) instead of erroring, with one Output warning per member, and only names Roblox doesn't have still error. Script autocomplete also refreshes its Roblox types on a new Studio release again, it was asking a version URL Roblox stopped updating. Settings › Files & recovery › Updates has a Newer Roblox API switch that says which API you're on, turn it off to stay on the bundled one. (@chteau)
 - **Local Run knows Studio 0.749's new API.** The new particle warp and detail layers, `Atmosphere.StartDistance`, `AudioRecorder.Layout` and the two new `TextChatCommand` properties read and write with Studio's defaults, `AnimationPlayer` can be made and behaves like Studio's (it takes Play but never plays yet), and everything Roblox hasn't switched on yet (AnimatedImage, QueueService, `InputBinding:Recalibrate`, the layered clothing toggle and the rest) fails with the exact error Studio gives, so a `pcall` sees the same thing in Local Run as in a real Play. Checked line by line against real Studio 0.749. (@chteau)
 
 ## 2026-11-30
 
-- **Opening a place from the command line works on Windows.** `rbxstudio.exe place.rbxl` (and a file association) crashed with "thread 'main' has overflowed its stack" right after the scene was built in a debug build, where opening the same place from Home was fine. Windows gives a program's main thread 1 MiB unless told otherwise; it gets the 8 MiB Linux and macOS give now. (@chteau)
+- **Opening a place from the command line works on Windows.** `waveystudio.exe place.rbxl` (and a file association) crashed with "thread 'main' has overflowed its stack" right after the scene was built in a debug build, where opening the same place from Home was fine. Windows gives a program's main thread 1 MiB unless told otherwise; it gets the 8 MiB Linux and macOS give now. (@chteau)
 - **Tabs have their width on Windows.** Every tab drew zero-wide, so a tab-indented script showed flush left in the Script Editor and the Command Bar, even though the column in the status bar still counted the tabs. DirectWrite moves the text after a tab over instead of giving the tab a width, and our text drawing only added up the characters' own widths. It follows DirectWrite's position now, and the caret, clicks and selection land on the tab instead of the code after it. (@chteau)
 - **Home and Model have all of Studio 0.748's buttons now (#473).** Every tile on Studio's Home and Model tabs is here as a real tile that does the real thing. Select, Move, Scale, Rotate and Transform are labelled tiles like Studio's instead of a bare icon row. Next to them there's Geometric, Studio's dragger modes menu: Geometric or Physical, Collisions, Join Surfaces, Use Bounding Boxes and Snap to Parts, all saved with your settings. Collisions stops a dragged part against other parts instead of going through them, Join Surfaces welds a part to whatever it ends up resting on when you let go (one undo step), Use Bounding Boxes lands drags on a part's box instead of its exact shape, and Physical carries everything welded to what you drag and stops against the rest. Model gets Attachment, Constraint and Weld as split tiles with Studio's menus: Attachment and Bone, all 19 constraints in Studio's order, Weld and No Collision. Click a part to drop an attachment where you clicked, facing out of the surface like Studio's, or click two spots to join them; a rope or rod comes out as long as the gap and visible, a weld goes under the first part, each one is a single undo step. Esc leaves the tool, R turns the next attachment a quarter turn, M is Multiple Constraint Mode, H hides the key help, and the place's constraints and welds show as lines while the tool is on. Weld with several parts selected welds the ones that touch, like Studio. Texture puts a texture on the selected MeshParts from an image the place already uses or an asset id you copied, or takes it off. Studio's Texture is the AI generator, which has no public API, so that row is greyed with the reason. Home's Assets opens a new Asset Manager dock: every asset the place uses with what uses it (click one to select them), and your inventory through your key with Insert, plus search and refresh. (@chteau)
 - **Make available offline keeps a script's whole asset path.** Classic gear like the Rocket Launcher writes its sounds in its scripts as `"rbxasset://sounds\\Rocket whoosh 01.wav"`, and the offline pack read script text up to the first backslash or space, so it asked for `rbxasset://sounds` or `sounds/Rocket`, said "couldn't be downloaded" and left the real file out. An asset string inside a quoted string now runs to its closing quote, with `\\` and escaped quotes read the way Luau reads them and backslashes turned into slashes, so it's the same file the place's Sounds point at and it gets packed. A path outside a string, like in a comment, still stops at the first space. (@chteau)
 - **The maximize button restores again on Windows.** Once Home or the editor was maximized, its own maximize button in the title bar couldn't bring it back to a normal size: clicking it did nothing you could see, and only double-clicking the title bar worked. That's most noticeable after Close Place, since Home comes back maximized. GPUI's Windows backend always maximized when asked to zoom, where the Mac and Linux ones toggle. It restores a maximized window now and maximizes any other, so the button works both ways like the double click. (@chteau)
 - **No more ghost tools after moving them out and deleting their model (#474).** Moving the Tools out of a Model and destroying the Model in one Command Bar run left the last Tool's mesh drawn where it was, in Edit and in Play, until you reopened the place. The 3D view keeps its own copy of the place and catches up from the run's change list, and it took the destroyed Model out before it had moved the later Tools out of it, so that Tool's children went with the Model in the copy and the view never heard they should stop drawing. It moves everything that's still there first and only then takes out what's gone. (@chteau)
 - **Debug builds open Settings on a Mac again (#475).** A debug build crashed the moment Settings opened on macOS: wgpu's shader checker, unoptimised, recursed through our shaders deep enough to run out of the small stack macOS gives background threads, in the preview renderer Settings starts. It's compiled optimised in debug builds now, like the rest of the GPU stack. Release builds never had it. (@chteau)
-- **Remove key works after an update on macOS.** Settings › Account › Remove key, and the bin on a saved account, failed with "delete password failed: -25244" once you'd updated RbxNative. Each build has its own signature, and the Keychain wouldn't let a new build delete an entry an older build wrote, even though it could still read it. When that happens it now removes the entry the older way, which the Keychain allows without asking. (@chteau)
+- **Remove key works after an update on macOS.** Settings › Account › Remove key, and the bin on a saved account, failed with "delete password failed: -25244" once you'd updated Wavey Studio. Each build has its own signature, and the Keychain wouldn't let a new build delete an entry an older build wrote, even though it could still read it. When that happens it now removes the entry the older way, which the Keychain allows without asking. (@chteau)
 - **The macOS menu bar greys out what you can't use.** In Offline mode the in-window menus greyed out Publish, Save to Roblox, Data Stores and the rest, but the same items in the macOS menu bar stayed clickable and only printed a warning, and the "coming soon" items were clickable there too. macOS asks the app whether each item can be picked and never looked at our own "disabled" flag, so those items now point at nothing and macOS greys them out like the in-window bar does. (@chteau)
 - **A refused key says why (#468).** When Roblox refused a Game Settings save, it always said "This key needs universe:write", even on a key that has it, and the key check still showed it green. A key can hold a permission and still get refused: it's limited to other experiences, or the experience belongs to a group and the key was made on your own account. Now a refused save looks at the key and the experience and says which one it is: the permission is missing, it's only on other experiences (add this one on the dashboard), the experience is a group's (make the key under the group), or the key has everything and Roblox still said no, with Roblox's own message next to it. Play's sandbox rename says the same. (@chteau)
 - **Command Bar code is highlighted in the Output.** The Command Bar colours your Luau as you type it, but once it ran, the code showed up in the Output as plain text. Now each run's row shows its code in the same monospace font and syntax colours as the Command Bar, from the theme you're on, so Studio Dark gets Studio's colours there too. A `--` comment still ends at its line even though the row squashes the lines into one. A run that errors or warns gets its code highlighted on those rows too. Plugin and app notes like "MCP server" stay plain, they're labels, not code. (@chteau)
 - **Builds ride out a bad download.** The build fetches luau-lsp, cloudflared and slirp4netns and checks each against a pinned hash. Now and then GitHub's CDN answers with the wrong bytes, and the build used to stop right there with "does not match the pinned hash". A wrong hash gets retried like a dropped connection now, so it only fails if the file really changed upstream. (@chteau)
 - **Editor warnings read right in the Output.** A warning the editor raises itself (an asset that didn't load, say) showed the word "warning" where a Command Bar run shows its code, with the message shoved to the far right, and clicking it put "warning" into the Command Bar. It's just the message now, left-aligned in the warning colour like Studio's, clicking it doesn't touch the Command Bar, and searching the Output for "warning" doesn't match every one of them anymore. (@chteau)
 - **A "Roblox Studio Dark" theme, Studio's exact colours.** There's a fourth built-in theme now, next to Default, Light and High contrast, and it's Roblox Studio in dark mode down to the byte. I set real Studio to Dark and read every colour it uses straight out of the Command Bar with the documented `Settings().Studio.Theme:GetColor` call, all 130 of Studio's style-guide colours across every state, and mapped them onto our tokens. So the panels and menu bar are Studio's #191A1F, the fields are #282931, the borders #202227, the text #BCBEC8, the accent #335FFF, and the script editor gets Studio's own syntax colours. No binary was touched, just the public API. Pick it in Studio Settings › Appearance › Theme and it switches live like the others. I checked it side by side against real Studio dark: the panel, field and menu-bar backgrounds come out pixel-for-pixel the same. (@chteau)
-- **The editor builds way faster in debug.** Editing one line in the editor used to mean waiting over two minutes for the rebuild, since `rbx_studio` was compiled optimised even in debug and optimising a crate that big means redoing most of it on every change. Now it's compiled unoptimised and a one-line edit rebuilds in about 19 seconds instead of 143. What actually needed the optimiser was the per-frame pixel work (the viewport's BGRA swap and blur, the UI canvas and plugin widget mattes, the blurred backdrop), so that moved into its own small crate, `rbx_pixels`, which stays optimised: unoptimised it's 10 to 35 times slower, around 70 to 280 ms a frame at 1080p. An edit in there rebuilds in about 13 seconds. Dependencies keep only line tables for debug info, and on Linux the debug info stays in `.dwo` files next to the objects instead of being copied into the binary, so a clean debug build is about 6 minutes instead of 9 and the debug binary is 0.8 GB instead of 2.4. Release builds use thin LTO now, which measured no slower to build than no LTO. (@chteau)
+- **The editor builds way faster in debug.** Editing one line in the editor used to mean waiting over two minutes for the rebuild, since `wavey_studio` was compiled optimised even in debug and optimising a crate that big means redoing most of it on every change. Now it's compiled unoptimised and a one-line edit rebuilds in about 19 seconds instead of 143. What actually needed the optimiser was the per-frame pixel work (the viewport's BGRA swap and blur, the UI canvas and plugin widget mattes, the blurred backdrop), so that moved into its own small crate, `wavey_pixels`, which stays optimised: unoptimised it's 10 to 35 times slower, around 70 to 280 ms a frame at 1080p. An edit in there rebuilds in about 13 seconds. Dependencies keep only line tables for debug info, and on Linux the debug info stays in `.dwo` files next to the objects instead of being copied into the binary, so a clean debug build is about 6 minutes instead of 9 and the debug binary is 0.8 GB instead of 2.4. Release builds use thin LTO now, which measured no slower to build than no LTO. (@chteau)
 - **Four tested betas graduated out of Beta Features.** Local Run, the Performance heatmap's totals and model ranking, the Module require graph and Pseudo-localization are always on now, no switch to find. Every entry point shows without a beta set: Play (local) and the test controls on the ribbon and Test menu, the Run (local) menu item, the Remote Inspector, Leak Finder, Load test and MicroProfiler docks, Window's Require Graph and Localization, and the Total and Physics rows in the Performance view. An old config that had any of these turned off doesn't hide them, since nothing reads their switch anymore. Live co-editing and Update planning stay behind Beta Features, and Studio's own mirrored betas (UI Particles, Orthographic Camera, Next-Gen Draggers and the rest) are untouched. (@chteau)
 - **The top menu dropdowns fold into submenus like Studio 0.748.** File had grown long enough to run off the bottom of a 1080p screen offline, so it groups the way Studio does: Import, Export, Place, Experience and Advanced each gather under one entry, and the open and save commands stay at the top. Window's two dozen docks sit under Studio's own category submenus (3D, Collaboration, Debug, Input, Localization, Performance, Script) with the everyday ones still on top, and Edit's inserts tuck under an Insert submenu. Every command is still one click deeper at most, keeps its shortcut, and is still a single row in the command palette. (@chteau)
 - **Script Sync, the real Studio one.** Right-click a folder (or any script container) in the Explorer and there's now a Sync with Directory item. Pick a folder on disk and it writes every script out under Studio's own naming: plain `.luau` is a ModuleScript, `.server.luau` and `.client.luau` are Scripts with that RunContext, `.local.luau` is a LocalScript, and a script that has children becomes a folder with an `init.*.luau` inside. After that it's two-way and live: type in the editor and the file changes, edit the file and the script updates in the place, add or delete a file and the tree follows. If the folder already has scripts that differ when you start, it keeps Studio by default (set `RBX_STUDIO_SYNC_RESOLVE=disk` to keep the folder instead), and if the same script changes in both spots before a sync catches up the file wins and it says so in the Output. Right-click the synced root again for Stop Sync. This is Studio's built-in sync, not Argon or Rojo, so there's no project file, just the directory. (@chteau)
@@ -79,7 +85,7 @@
 
 ## 2026-11-27
 
-- **RbxNative stays open when Home sends you to key setup.** Closing Home counted as closing the last window, so the app quit before you could use the publishing wizard. Setup counts as a main window now, and if it can't open, Home stays up. Thanks abid3 (#422, fixes #440). (@chteau)
+- **Wavey Studio stays open when Home sends you to key setup.** Closing Home counted as closing the last window, so the app quit before you could use the publishing wizard. Setup counts as a main window now, and if it can't open, Home stays up. Thanks abid3 (#422, fixes #440). (@chteau)
 - **Rendering, ribbon and asset fixes from the second 0.3.0 re-test.** At 125% the ribbon fits every tab down to 1280 pt now: once folding our extras into More isn't enough, the tiles and gaps tighten a step instead of hiding Studio's buttons behind a sideways scroll, and the overflow chevron doesn't hang around after a refit anymore. Group, Ungroup and the solid modeling buttons act on a press even if they were drawn greyed a frame before the selection caught up. The classic Move arrows and the Scale balls are Studio 0.748's size now, measured in real Studio: the arrows start a bit off the pivot and reach about 23% of the view's height whatever the part's size (they were less than half that), with a thinner shaft and a smaller cone, and the balls are 3.3% of the view's height across. Quality 1 doesn't wash a big baseplate into the sky anymore: the low levels faded every pixel past their view distance, Roblox drops whole parts instead and so do I now. The log says which level is drawing and how much Neon glow it gets (none, reduced or full) every time it changes, by hand too. The offline pack fetches what can hold more references (models, font families) before plain files, so its total gets to the real number early and the count ends right on it, and the retired Gotham and Arial font files map to the Montserrat and Arimo files of the same weight. A failed stand-in says why now. A Toolbox insert aimed at a wall lands on top of it instead of half inside. And a camera look whose button-up went to another window ends instead of turning the view with every move. (@chteau)
 - **App shell fixes from the 0.3.0 round 2 re-test.** The Windows build could crash with "panic in a function that cannot unwind" when its console pipe was gone: every print ignores a closed stdout/stderr now. Offline mode is one switch for the whole app, every window follows it live (Home, the editor, new windows), and the Toolbox reloads by itself once you're back online. Settings › Account's key card has a Remove key (asked once), which takes the key out of the keychain and the config so Home offers "Set up a key" again, and closing the wizard from Home goes back to Home instead of quitting. Home gets a Help menu on Windows and Linux, comes back maximized after Close Place with a normal smaller size to restore to, and View lists Remote Inspector, Leak Finder and MicroProfiler (still in Window too). Close Place closes the window you used it in when two editors are open, quitting no longer leaves empty recovery `.lock` files, and old ones get swept at launch. On the Mac the native menus show their shortcuts. You can rename a layout straight from the layout switcher (the pencil). Small ones: clicking anywhere on the Settings search box focuses it, Settings opens where you left it, "Play starting" is only logged once Play actually starts and the "Roblox is already running" dialog is logged, Output paths don't show doubled backslashes, the session log's size updates in Explorer while the app runs, and the Graphics quality slider reaches 21 from a click at the end and its number box takes typing. Open Game and Sync Shared stay on offline: they only work with local files. (@chteau)
 - **Shift lock turns your character, and Play (local) is lighter on slow PCs.** With shift lock on, the camera locked and offset but the character kept facing wherever it last walked. Now shift lock (and first person) ask for camera-relative rotation the way Roblox's camera does, and the humanoid turns itself to the camera's facing every frame, standing or walking. I checked it in real Studio: the character is on the camera's new facing by the end of the frame the camera swung, so it's way quicker than the walking turn, and ours does the same. A game that turns the root itself every frame keeps the facing it set. On a weaker laptop Low Effort RNG lagged from the start: its Nextbot asks PathfindingService for a path every Heartbeat, and each request walked the whole place for characters and set up a slot for every grid cell before looking at any. A character's collider volume was summed again every physics substep (a mesh one goes tetrahedron by tetrahedron), streaming piled up the same area every look, and class lookups went through a slow hasher. All cheaper now: the game's step is about half what it was (Luau about a third) and the slow frames are a lot rarer. Quality levels 1 to 4 also drop sun rays and depth of field along with bloom, like Roblox's low levels. (@chteau)
@@ -114,7 +120,7 @@
 - **The game API.** 74% of what game scripts can reach (66% of functions, 74% of events, 79% of properties), every service a game normally touches: DataStores and MemoryStore (live when you're online, local when not, read-only guard for your real games), HttpService, MessagingService, test purchases, badges, teleports, TweenService, TextChatService, pathfinding, Input Actions, drag detectors, EditableImage/Mesh, video and text-to-speech. What's in and out is in `docs/research/local-run/COVERAGE.md`. (@chteau)
 - **Looks and sounds like the real client.** Lighting, sky, materials, shadows and particles fitted to the real client scene by scene (mean ΔE 1.55 over 76 scenes), runtime GUI with our own clean-room core GUI (health, backpack, player list, chat bubbles, menu), and real 3D sound. (@chteau)
 - **Server & Clients.** Test › Server & Clients starts a server and 1 to 8 players, each in its own tab you can detach, like Studio's Clients and Servers. Collaborators can join your run as players over the co-edit room. The Network Simulator shapes Local Run too (latency, jitter, loss, Roblox's remote limits). (@chteau)
-- **Tools for debugging a run.** A Remote Inspector (every remote call per player, its size and rate, flagged over Roblox's limits), a Leak Finder (connections, nil-parented instances and tables that keep growing), the MicroProfiler and ScriptProfiler, bot players for load tests (`rbxlua loadtest` and the Load test dock), record and replay (`.rbxnrec`, divergence checked every frame) and whole-game integration specs from `rbxlua test` (see `docs/testing.md`). (@chteau)
+- **Tools for debugging a run.** A Remote Inspector (every remote call per player, its size and rate, flagged over Roblox's limits), a Leak Finder (connections, nil-parented instances and tables that keep growing), the MicroProfiler and ScriptProfiler, bot players for load tests (`waveylua loadtest` and the Load test dock), record and replay (`.rbxnrec`, divergence checked every frame) and whole-game integration specs from `waveylua test` (see `docs/testing.md`). (@chteau)
 - **Make available offline.** Test › Offline packs a place's meshes, textures, sounds, animations and packages so it plays with no network. (@chteau)
 - **Orthographic cameras in Local Run's Play.** With the Orthographic Camera beta on, a game's camera set to Orthographic draws flat over black in Local Run like it does in Studio's Play, and `WorldToViewportPoint`, `ViewportPointToRay` and friends project the way Studio's do in all four OrthographicModes. I measured it in real Studio Play: with the beta off Studio ignores the `ProjectionType` write, so we do too. `DiagonalFieldOfView` and `MaxAxisFieldOfView` read and write like Studio's (its diagonal isn't the real diagonal angle, it squares the tangent, I checked at two window sizes), and viewport rays start on the near plane like Studio's. (@chteau)
 - **Offline mode for the whole app.** With no internet (or the Offline mode switch in Settings › Account, or `RBX_NATIVE_OFFLINE=1`) every request goes through one gate that says no right away instead of hanging, and an Offline pill sits in the title bar. I ran the whole editor with no network at all: it starts in about 7 s, Home, My Games, recent places, Free kits, the Rig Builder, Play (local) with your cached avatar and the plugins you have all work. What needs Roblox says so in plain words now instead of a raw error chain: the Creator Store search in the Toolbox and in Popular plugins, a plugin install, your key's status on Home. The Free kits downloads used to go around the gate, they don't anymore. (@chteau)
@@ -130,7 +136,7 @@
 - **Check Avatar Item catches degenerate triangles and cages that don't fit.** Three of Studio's checks that only ran on Roblox's side work here now: degenerate triangles, mesh outside the outer cage, and outer cage too far from or inside the mesh. Same messages as Studio 0.748, same limits as Roblox's docs (65% outside, 0.6 studs, 30% inside), and with the Visualizing UGC Validation beta they draw where they failed like Studio does. I checked them against Studio on a real hat mesh and on Roblox's leather jacket with its cage pushed out by known amounts. The outside share and the max distance match. The inside share still comes out lower than Studio's, so that one can miss a fail Studio would give. Also fixed: Studio-saved layered items lost their cages here, and the cage UV check flagged real cages just because their vertices were in another order. (@chteau)
 - **The selection outline sits where Studio puts it among adornments again.** Since the adornment blending fix, handle adornments were drawn over the selection and hover outline. Now it's like Studio: the outline goes over depth-tested adornments, under AlwaysOnTop ones, and fades to a fifth where the part's edge is behind a part or an opaque adornment. The move/scale/rotate handles don't get covered by adornments behind them anymore either. I checked each case side by side in Studio. (@chteau)
 - **Big video uploads don't eat your RAM anymore.** Uploading a video used to load the whole file into memory, twice, so a 1 GB video took about 2 GB of RAM. Now the length and size are read straight off the file and the upload streams from disk: a 1 GB video peaks at 6 MB, same for a 3.5 GB one. Import 3D's images stream the same way. (@chteau)
-- **Credits for everyone whose stuff we ship.** There's a CREDITS.md now with every font, icon set, model source, data file and bundled program we use, who made it, the licence and what it's for, plus the people whose ideas we built on. Same list in the app under Help › About RbxNative, with links. Every package also carries a `licenses/` folder with the texts the fonts, Lucide, Twemoji and friends need to travel with, and Free kits cards show each model's actual artist instead of just Poly Haven. (@chteau)
+- **Credits for everyone whose stuff we ship.** There's a CREDITS.md now with every font, icon set, model source, data file and bundled program we use, who made it, the licence and what it's for, plus the people whose ideas we built on. Same list in the app under Help › About Wavey Studio, with links. Every package also carries a `licenses/` folder with the texts the fonts, Lucide, Twemoji and friends need to travel with, and Free kits cards show each model's actual artist instead of just Poly Haven. (@chteau)
 - **Orthographic cameras in ViewportFrames, checked.** With the Orthographic Camera beta on in Studio I put an orthographic Camera in a bunch of ViewportFrames, every mode and size, camera under the frame and in Workspace. Studio still draws them in perspective at the camera's FieldOfView, so ours already matched and now there's a test pinning it. Play's camera is the real client's, so the only Play camera left to do is Local Run's. (@chteau)
 - **Seeing where an avatar item check failed.** Turn on the Visualizing UGC Validation beta and clicking a finding in Check Avatar Item draws it on the item in the 3D view, same colours as Studio: the open edges of a mesh that isn't watertight, and the cage vertices whose UVs moved off the template. Checks Studio doesn't draw don't draw here either. (@chteau)
 - **MaterialVariant alpha modes (beta).** Turn on "MaterialVariant Alpha Mode" in Beta Features and a variant's `AlphaMode` works like Studio's beta of the same name. Overlay shows the part colour where the colour map is see-through, TintMask only tints where it's solid, and Transparency cuts the surface out below half alpha. Opaque looks like it always did. I measured each one in Studio side by side. The AlphaMode row shows in Properties with the beta on, and the value saves either way. (@chteau)
@@ -145,14 +151,14 @@
 
 ## 2026-11-23
 
-- **Connecting Claude or another AI to RbxNative is a couple of clicks now.** Settings has an AI assistants page (also File › Connect an AI Assistant): the MCP server's status and switch, which clients are attached and their last call, Test connection, and copy-paste setup for Claude Code, Claude Desktop, Cursor, VS Code and any other stdio client, plus Add to Claude Desktop that merges the config for you. The MCP server isn't a beta anymore, it's a normal setting and on by default. (@chteau)
+- **Connecting Claude or another AI to Wavey Studio is a couple of clicks now.** Settings has an AI assistants page (also File › Connect an AI Assistant): the MCP server's status and switch, which clients are attached and their last call, Test connection, and copy-paste setup for Claude Code, Claude Desktop, Cursor, VS Code and any other stdio client, plus Add to Claude Desktop that merges the config for you. The MCP server isn't a beta anymore, it's a normal setting and on by default. (@chteau)
 - **Building skills for AI assistants.** Six guides the MCP server hands out (modeling, modular kits, colour, lighting, level design, importing), using Kenney's CC0 kits as the style reference, so an AI builds stuff that actually looks good. Every Luau snippet in them is run by a test so they work as written. (@chteau)
 - **Way lighter when you're not doing anything.** With the pointer resting on something at launch, hover fades kept restarting every frame and the whole window redrew nonstop (78% CPU on a big place in our test setup, 2.3% now). Undo steps, autosaves and the renderer hand-off also stopped copying the whole place every time: a copy went from 152 ms and +133 MB to 1.1 ms and +1.6 MB, so a long undo history on a big place doesn't eat GBs of RAM anymore. Selecting lots of stuff is faster too. (@chteau)
 - **Collaborators on other computers can reach your room again.** The quick tunnel for Team Presence died a few seconds after it opened, so only Studio on the same computer ever saw you. It stays up now. (@chteau)
 - **Asset cache doesn't hand out half-written files.** Two loads of the same asset at once could read each other's half-written cache entry, which showed up as a broken animation once in a while. (@chteau)
 - **An idle editor stays idle after a text field is cleared.** A search or filter field emptied by the app while you weren't typing in it (the Toolbox does it on every switch between Creator Store and Free kits) kept an invisible caret blinking, redrawing the whole window twice a second: about 14% CPU instead of 4% with nothing happening, until the Toolbox was closed. Fields only blink while they have focus now. (@chteau)
-- **Shareable bug repros from recorded playtests.** Right-click a session in the Playtests dock (or its "…") for Export repro…, which writes one `.rbxrepro` file with the recording, the place as it is now, the editor version and an optional note, and shows the file's size before you save. It says plainly that including the place shares all of it; a published place can be left out, and then only its id and a hash go in. File › Open, dropping the file on the editor or `rbxstudio file.rbxrepro` opens it read-only in a window of its own: the session is already shown on the timeline with its markers, its recorded errors, warnings, chat and marks are in Output with their times, and the sender's note is on top of the dock. A repro from another version, one without its place, or one whose place differs from your copy says so instead of failing, and one from a newer RbxNative tells you to update. Copy bug report (same menu, and on the repro's card) puts a short Markdown summary on the clipboard for Discord or GitHub: when, how long, players, deaths, errors and warnings with timestamps, and markers. The format is a plain zip with a versioned `repro.json`, see `docs/repro-format.md`. (@chteau)
-- **Pre-publish check.** View › Pre-publish Check lists what would go wrong once players join, grouped by rule: broken asset ids (malformed, empty where needed, or that Roblox says don't exist, checked with read-only requests and kept for the session, "not checked" when offline), deprecated API (`wait`/`spawn`/`delay`, `Instance.new(class, parent)`, `:connect`, `game.Workspace`, methods the API dump marks deprecated), unanchored parts that fall at start (counted per model), DataStore and MemoryStore calls outside `pcall`, MeshParts over Roblox's 20,000-triangle limit, unions over 10,000 triangles, more than 30,000 parts or 250,000 instances, streamed parts indexed without `WaitForChild`, plus everything the Security Audit finds. Click a row to open the script at the line or select the instance; Rules explains each one. Save/Publish to Roblox runs it first (Skip check, Review, Continue, and "Don't ask again for this place"). `rbxaudit --prepublish [--offline] [--json] place.rbxl` does the same for CI and exits 1 on errors. Rules and thresholds are in `docs/prepublish-check.md`. (@chteau)
+- **Shareable bug repros from recorded playtests.** Right-click a session in the Playtests dock (or its "…") for Export repro…, which writes one `.rbxrepro` file with the recording, the place as it is now, the editor version and an optional note, and shows the file's size before you save. It says plainly that including the place shares all of it; a published place can be left out, and then only its id and a hash go in. File › Open, dropping the file on the editor or `waveystudio file.rbxrepro` opens it read-only in a window of its own: the session is already shown on the timeline with its markers, its recorded errors, warnings, chat and marks are in Output with their times, and the sender's note is on top of the dock. A repro from another version, one without its place, or one whose place differs from your copy says so instead of failing, and one from a newer Wavey Studio tells you to update. Copy bug report (same menu, and on the repro's card) puts a short Markdown summary on the clipboard for Discord or GitHub: when, how long, players, deaths, errors and warnings with timestamps, and markers. The format is a plain zip with a versioned `repro.json`, see `docs/repro-format.md`. (@chteau)
+- **Pre-publish check.** View › Pre-publish Check lists what would go wrong once players join, grouped by rule: broken asset ids (malformed, empty where needed, or that Roblox says don't exist, checked with read-only requests and kept for the session, "not checked" when offline), deprecated API (`wait`/`spawn`/`delay`, `Instance.new(class, parent)`, `:connect`, `game.Workspace`, methods the API dump marks deprecated), unanchored parts that fall at start (counted per model), DataStore and MemoryStore calls outside `pcall`, MeshParts over Roblox's 20,000-triangle limit, unions over 10,000 triangles, more than 30,000 parts or 250,000 instances, streamed parts indexed without `WaitForChild`, plus everything the Security Audit finds. Click a row to open the script at the line or select the instance; Rules explains each one. Save/Publish to Roblox runs it first (Skip check, Review, Continue, and "Don't ask again for this place"). `waveyaudit --prepublish [--offline] [--json] place.rbxl` does the same for CI and exits 1 on errors. Rules and thresholds are in `docs/prepublish-check.md`. (@chteau)
 - **Free kits in the Toolbox.** The Toolbox has a Free kits tab next to Creator Store: CC0 model packs from Poly Haven with previews, open one, click a model to import it or tick up to 12 and import them in one go. Each one comes in as a Model named after it, scaled to studs, anchored, pivot on its base centre, with `Source`, `License` and `Author` attributes for the credit. Downloads are cached so a pack is only fetched once. Kenney packs work too but you download the zip yourself and hit Add pack (their site doesn't allow automated downloads), and a zip without a CC0 licence file is refused. Quaternius moved to its own non-CC0 licence and Poly Pizza needs an API key, so neither is listed. The MCP server gets `import_model` for the same thing (a local .glb/.gltf/.obj/.fbx or a kit model by id, at a position), and Edit-mode Luau has `Model:ScaleTo` and `Model:GetScale`. Kenney GLBs with their colormap next to them carry it on upload now, and meshes and SurfaceAppearance maps that Roblox's importer puts only in `MeshContent`/`ColorMapContent` show up in the viewport instead of grey boxes. (@chteau)
 
 ## 2026-11-21
@@ -166,18 +172,18 @@
 
 ## 2026-11-20
 
-- **Discord and bug reports one click away.** Home has a "Join the Discord" card above the account card, and the "RbxNative crashed last time" notice now has Report on GitHub (opens a new issue, attach the log from Open log) and Discord next to Open log and Copy. (@chteau)
+- **Discord and bug reports one click away.** Home has a "Join the Discord" card above the account card, and the "Wavey Studio crashed last time" notice now has Report on GitHub (opens a new issue, attach the log from Open log) and Discord next to Open log and Copy. (@chteau)
 
 ## 2026-11-19
 
-- **Opening a place on Windows on ARM without a GPU driver doesn't crash anymore.** In a Windows 11 VM on an Apple Silicon Mac (VMware Fusion) every place, templates too, killed RbxNative the moment the 3D view drew its first part, with nothing written anywhere. There's no DirectX 12 driver in that VM, so the 3D view runs on WARP (Microsoft's software renderer), and on ARM WARP's shader compiler blows its own stack on our surface shader. On WARP on ARM the local lights' shadows are now left out, which is what tips it over, so the place opens and draws (slowly, it's a CPU renderer). Lights still shine, they just don't cast shadows there. (@chteau)
+- **Opening a place on Windows on ARM without a GPU driver doesn't crash anymore.** In a Windows 11 VM on an Apple Silicon Mac (VMware Fusion) every place, templates too, killed Wavey Studio the moment the 3D view drew its first part, with nothing written anywhere. There's no DirectX 12 driver in that VM, so the 3D view runs on WARP (Microsoft's software renderer), and on ARM WARP's shader compiler blows its own stack on our surface shader. On WARP on ARM the local lights' shadows are now left out, which is what tips it over, so the place opens and draws (slowly, it's a CPU renderer). Lights still shine, they just don't cast shadows there. (@chteau)
 - **No GPU that can draw doesn't stop a place from opening.** When no adapter can build the 3D view (no driver at all, a GL-only driver, the renderer panicking while it builds), the place opens anyway: Explorer, Properties, scripts and saving all work, and the viewport says what it found and why it can't draw, with a hint about `WGPU_BACKEND`. Before, the place just failed to open, or the editor went down with it. (@chteau)
-- **Crash logs.** A crash now writes `crash-<time>.log` in the config folder's `logs` (panic message, where, backtrace, version, OS and architecture, the GPU in use and the last output), and on Windows a native crash leaves a note there too. The next launch shows "RbxNative crashed last time" with Open log, Copy and dismiss. On Windows, where there's no console, everything RbxNative prints also goes to a `session-<time>.log` beside them. The last 10 of each are kept, and anything that looks like a key, cookie or token is masked. `rbxview --gpu-probe <place>` lists every adapter and opens a place the way the editor does, for checking a machine. (@chteau)
+- **Crash logs.** A crash now writes `crash-<time>.log` in the config folder's `logs` (panic message, where, backtrace, version, OS and architecture, the GPU in use and the last output), and on Windows a native crash leaves a note there too. The next launch shows "Wavey Studio crashed last time" with Open log, Copy and dismiss. On Windows, where there's no console, everything Wavey Studio prints also goes to a `session-<time>.log` beside them. The last 10 of each are kept, and anything that looks like a key, cookie or token is masked. `waveyview --gpu-probe <place>` lists every adapter and opens a place the way the editor does, for checking a machine. (@chteau)
 
 ## 2026-11-18
 
 - **Cloudflare rate limits and a dead ntfy.sh don't wreck Team Presence, Play or quitting anymore.** After a lot of relaunches trycloudflare started answering "quick tunnel provisioning failed with status 429" and every launch asked again, so it kept refusing for over an hour, and Play just failed with the raw cloudflared output. Now a 429 turns quick tunnels off for 5 min (doubling up to an hour if it keeps happening), remembered across launches and shared by Team Presence and Play, so nothing asks Cloudflare again before then. While the tunnel is off you keep hosting on 127.0.0.1, so Studio on the same computer still sees you, and the Collaborators panel says "Remote collaborators paused: Cloudflare is rate limiting this network, retrying in N min". Any other tunnel failure retries after 15 s, doubling up to 10 min, instead of tearing the room down every few seconds. Play says Cloudflare is rate limiting this network and when to try again. Quitting with ntfy.sh unreachable took over 3 s because it waited on the goodbye post, now it waits 300 ms at most and skips an extra lookup on the way out. (@chteau)
-- **Studio on the same computer stays on 127.0.0.1, even after RbxNative crashes, and goes easy on ntfy.sh.** Kill RbxNative (no goodbye) and relaunch it, and Studio went for the dead host's trycloudflare.com address, so a store install asked for permission to reach it and sat on "Can't reach the rbx-native host yet" while the new RbxNative was already up on 127.0.0.1. The loopback port now answers with an id of the RbxNative install and its announcements carry the same id, so Studio knows a leftover address from its own computer and keeps waiting on 127.0.0.1. A request still queued for a host Studio already left is dropped and asked again, which was the one 26 s rejoin in six. Studio also drained ntfy.sh's per-address budget (429s right after a few relaunches), and once that happened RbxNative couldn't even start hosting. Now the plugin doesn't touch ntfy at all while 127.0.0.1 answers, reads it every 5 to 30 s while it waits (was every 3 s), and holds off for the Retry-After or 30 s doubling to 5 min after a 429. RbxNative hosts on the loopback port even when ntfy refuses, and keeps retrying its announcement with backoff instead of tearing the tunnel down after three tries. The Team Presence plugin needs a new store release for this. (@chteau)
+- **Studio on the same computer stays on 127.0.0.1, even after Wavey Studio crashes, and goes easy on ntfy.sh.** Kill Wavey Studio (no goodbye) and relaunch it, and Studio went for the dead host's trycloudflare.com address, so a store install asked for permission to reach it and sat on "Can't reach the Wavey Studio host yet" while the new Wavey Studio was already up on 127.0.0.1. The loopback port now answers with an id of the Wavey Studio install and its announcements carry the same id, so Studio knows a leftover address from its own computer and keeps waiting on 127.0.0.1. A request still queued for a host Studio already left is dropped and asked again, which was the one 26 s rejoin in six. Studio also drained ntfy.sh's per-address budget (429s right after a few relaunches), and once that happened Wavey Studio couldn't even start hosting. Now the plugin doesn't touch ntfy at all while 127.0.0.1 answers, reads it every 5 to 30 s while it waits (was every 3 s), and holds off for the Retry-After or 30 s doubling to 5 min after a 429. Wavey Studio hosts on the loopback port even when ntfy refuses, and keeps retrying its announcement with backoff instead of tearing the tunnel down after three tries. The Team Presence plugin needs a new store release for this. (@chteau)
 - **A viewer on a GPU it was handed skips the out-of-memory walk.** The
   hidden editor behind Settings from Home builds on wgpu's no-op device,
   which never runs out of memory, so it now builds once at the starting
@@ -190,9 +196,9 @@
 
 ## 2026-11-17
 
-- **Studio sees you right away when you open the place in RbxNative.** On the same computer Studio said "Connected · 0 rbx-native" about 4 s after RbxNative opened, but you only showed up 10 to 30 s in. RbxNative joined its own room only after its tunnel was up and announced, and Studio doesn't need either of those. Now it joins on the loopback port as soon as the room is up, and the tunnel comes up in the background for collaborators on other computers. (@chteau)
+- **Studio sees you right away when you open the place in Wavey Studio.** On the same computer Studio said "Connected · 0 Wavey Studio" about 4 s after Wavey Studio opened, but you only showed up 10 to 30 s in. Wavey Studio joined its own room only after its tunnel was up and announced, and Studio doesn't need either of those. Now it joins on the loopback port as soon as the room is up, and the tunnel comes up in the background for collaborators on other computers. (@chteau)
 - **Team Presence starts when the key shows up late.** If the Keychain answered after launch, or you saved a key from Home with a place already open, Home got the key but Team Presence stayed on "sign in" until you restarted. Open editors now retry presence as soon as the key is there. (@chteau)
-- **Studio gets back to RbxNative in seconds, and stops asking.** Quit and reopen RbxNative and Studio's Team Presence plugin used to sit on "Waiting..." for up to a minute, then ask again whether it could reach a brand new trycloudflare.com address, so nobody at Studio meant no rejoin at all. RbxNative's own check that the new address existed made Cloudflare's DNS remember it as missing for a minute; it now asks Cloudflare's name servers directly, so the address goes out about 8 s after the tunnel starts. And with Studio on the same computer, the plugin now talks to RbxNative on 127.0.0.1, which Studio asks about once, so it reconnects by itself about 5 s after RbxNative opens, before the tunnel is even up. Someone in RbxNative on another computer is still reached through the tunnel, so Studio asks about that address each time they open RbxNative. Needs the updated plugin. (@chteau)
+- **Studio gets back to Wavey Studio in seconds, and stops asking.** Quit and reopen Wavey Studio and Studio's Team Presence plugin used to sit on "Waiting..." for up to a minute, then ask again whether it could reach a brand new trycloudflare.com address, so nobody at Studio meant no rejoin at all. Wavey Studio's own check that the new address existed made Cloudflare's DNS remember it as missing for a minute; it now asks Cloudflare's name servers directly, so the address goes out about 8 s after the tunnel starts. And with Studio on the same computer, the plugin now talks to Wavey Studio on 127.0.0.1, which Studio asks about once, so it reconnects by itself about 5 s after Wavey Studio opens, before the tunnel is even up. Someone in Wavey Studio on another computer is still reached through the tunnel, so Studio asks about that address each time they open Wavey Studio. Needs the updated plugin. (@chteau)
 
 ## 2026-11-16
 
@@ -289,7 +295,7 @@
   the pointer where there's room, and a window that was snapped or
   maximized no longer hands that size to the next tear-out. (@chteau)
 - **Plugin windows close with the editor.** Closing the editor used to
-  leave a floating plugin window on screen, and RbxNative plus the presence
+  leave a floating plugin window on screen, and Wavey Studio plus the presence
   tunnel kept running until you closed that too. Now the editor's plugin
   windows go with it (once its save prompt is answered, Cancel keeps
   everything), the app quits, and each widget comes back open next launch
@@ -317,28 +323,28 @@
   Linux, `irm https://rbxnative.chteau.bzh/install.ps1 | iex` on Windows.
   Both check the signed checksums and can `--uninstall`. Every kind of
   install keeps updating itself, the AppImage included. (@chteau)
-- **The program is called RbxNative.** `RbxNative.exe` on Windows,
-  `RbxNative` in the Mac app, `rbxnative` on Linux (`rbxnative --mcp`
+- **The program is called Wavey Studio.** `Wavey Studio.exe` on Windows,
+  `Wavey Studio` in the Mac app, `rbxnative` on Linux (`rbxnative --mcp`
   works everywhere). A Linux 0.1.0 install that updates renames itself
-  and leaves `rbxstudio` as a link, so old shortcuts keep working. (@chteau)
+  and leaves `waveystudio` as a link, so old shortcuts keep working. (@chteau)
 - **Release posts on Discord** carry the changelog, download links for
   each OS and the install commands. (@chteau)
 - **Every plugin widget is its own dock.** The "Plugin Widgets" dock with its sub-tabs is gone. Each plugin's dock widget now gets its own tab, titled after the widget, that you can drag to any edge, tab with Explorer or Output, stack above or below another dock, or float. It opens where its `InitialDockState` says the first time, then remembers where you put it (per plugin and widget) across restarts. Closing it with its × just turns the widget off, so the plugin's toolbar button (or the command palette) brings it back in the same spot. Old saved layouts with the Plugin Widgets dock open fine, that dock is simply dropped.
-- **Team Create never just sits there.** If you turned presence on in Studio and RbxNative on a place that had no presence key saved yet, each side made its own key and they waited in two different rooms without a word. Now each editor posts a short fingerprint of its key next to the place, and both the plugin and the Collaborators panel say when the other side has a different one, plus what to do (Save to Roblox from Studio, reopen in RbxNative from My Games). With only Studio open the plugin now says it's waiting for someone in RbxNative because Studio can't host on its own, it tells you when it just made the place's key and you need to save it to Roblox, real errors show in red instead of grey, and the plugin opens its panel the first time so the switch isn't hidden behind a toolbar button.
+- **Team Create never just sits there.** If you turned presence on in Studio and Wavey Studio on a place that had no presence key saved yet, each side made its own key and they waited in two different rooms without a word. Now each editor posts a short fingerprint of its key next to the place, and both the plugin and the Collaborators panel say when the other side has a different one, plus what to do (Save to Roblox from Studio, reopen in Wavey Studio from My Games). With only Studio open the plugin now says it's waiting for someone in Wavey Studio because Studio can't host on its own, it tells you when it just made the place's key and you need to save it to Roblox, real errors show in red instead of grey, and the plugin opens its panel the first time so the switch isn't hidden behind a toolbar button.
 
 ## 2026-11-13
 
 - **Late Keychain answers count.** If macOS asks for your Keychain password at launch and you answer after a few seconds, the saved key now loads right then and Home refreshes. Before, you had to restart.
-- **The in-game panel misses nothing.** The RbxNative panel now gets everything printed before it opened (a game's very first prints too), the latest stats and a breakpoint already paused, so the first pause shows its Continue / Step bar.
+- **The in-game panel misses nothing.** The Wavey Studio panel now gets everything printed before it opened (a game's very first prints too), the latest stats and a breakpoint already paused, so the first pause shows its Continue / Step bar.
 - **F8 always opens the panel**, unless you're typing in a text box. Roblox's own menus used to swallow it.
 - **Network helper connection ends with the test** on Mac, so nothing stays connected between Plays.
-- **Play makes its own sandbox.** With no sandbox set, Play now finds or creates a private experience called "RbxNative Sandbox" on your account and carries on, with a one-time note. Settings › Account › Play has a "Create one for me" button, shows the sandbox's name, and links to it on the Creator Dashboard. It needs your Roblox sign-in; if you already have one, it's reused, never doubled.
+- **Play makes its own sandbox.** With no sandbox set, Play now finds or creates a private experience called "Wavey Studio Sandbox" on your account and carries on, with a one-time note. Settings › Account › Play has a "Create one for me" button, shows the sandbox's name, and links to it on the Creator Dashboard. It needs your Roblox sign-in; if you already have one, it's reused, never doubled.
 - **See-through themes are see-through.** A theme that gives Background or Panels some transparency used to come out solid anyway, because a layer of Default's colour sat under everything. Now the whole window follows the theme's own colours, and the top bars and panels show through the way the website's theme builder shows them.
 - **Blur for theme backgrounds.** A theme's background image can be blurred with `"blur"` (0 to 64) so text on see-through panels stays readable. The editor blurs it once when the theme loads and keeps the result, so it costs nothing after that.
-- **Blurred themes blur on Linux.** On GNOME with X11 RbxNative now draws the frosted blur behind the window itself, from the windows under it and your wallpaper. KDE and picom are asked to blur it for us. Where the desktop can't blur at all (like GNOME on Wayland), Settings › Appearance says so and the theme shows see-through.
+- **Blurred themes blur on Linux.** On GNOME with X11 Wavey Studio now draws the frosted blur behind the window itself, from the windows under it and your wallpaper. KDE and picom are asked to blur it for us. Where the desktop can't blur at all (like GNOME on Wayland), Settings › Appearance says so and the theme shows see-through.
 - **Play on macOS runs the game in the Roblox app.** macOS can't put another app's window inside the editor, so instead of a half-working overlay, Play opens Roblox full screen and blurs the 3D view with a note and a Show Roblox button. Stop quits the player too. Full screen needs Accessibility access; without it Roblox stays windowed and Output says what to allow.
-- **RbxNative panel in the game (macOS).** Press F8 or click the RbxNative chip in the corner: Output from the client and the server with the same filters as the editor's, client and server stats, and Continue / Step buttons when the debugger pauses, so you don't have to leave full screen. It uses your editor theme's colours.
-- **Fewer Mac password prompts.** The Mac build is now signed with RbxNative's own certificate, the same one every build, so "Always Allow" on the Keychain prompt and the Accessibility permission stay after an update instead of asking again. macOS still asks the first time you open it (we're not an Apple-paid developer).
+- **Wavey Studio panel in the game (macOS).** Press F8 or click the Wavey Studio chip in the corner: Output from the client and the server with the same filters as the editor's, client and server stats, and Continue / Step buttons when the debugger pauses, so you don't have to leave full screen. It uses your editor theme's colours.
+- **Fewer Mac password prompts.** The Mac build is now signed with Wavey Studio's own certificate, the same one every build, so "Always Allow" on the Keychain prompt and the Accessibility permission stay after an update instead of asking again. macOS still asks the first time you open it (we're not an Apple-paid developer).
 - **Network simulator asks once on Mac.** The first shaped Play installs a small helper and asks for your password, then never again. Settings › Account › Play › Network helper removes it.
 
 ## 2026-11-09
@@ -460,7 +466,7 @@
   from Popular plugins also show who made them now. Studio's own Plugin
   Management window still has no search. (@chteau)
 - **Plugins can copy to the clipboard.** `plugin:SetClipboard(text)` is a
-  new rbx-native addition, like `PromptColor3`. It takes its argument the
+  new Wavey Studio addition, like `PromptColor3`. It takes its argument the
   way Roblox's own string parameters do, so nil errors and a table warns
   then goes in through `tostring`. Studio doesn't have it, so a plugin made
   for both should check for it first (see `docs/plugins.md`). (@chteau)
@@ -564,13 +570,13 @@
   that's gone for good gets struck from its family so the text moves on to
   the nearest face that does exist instead of the plain fallback. (@chteau)
 - **Keyring stays out of tests.** `RBX_NATIVE_KEYRING` picks where
-  rbxstudio and rbxcloud keep credentials: `none` reads and writes nothing,
+  waveystudio and waveycloud keep credentials: `none` reads and writes nothing,
   `file:<path>` keeps them in a scratch JSON file (0600) so a test can save
   and read a key without going near the real keyring. Anything else also
   means `none`, so a typo never lands on the real one, and test builds of
-  rbxstudio never use the OS keyring at all. The rbxstudio integration
+  waveystudio never use the OS keyring at all. The waveystudio integration
   tests set it, `RBX_NO_KEYRING=1` still works as the old spelling, and
-  rbxcloud plus the live probe share one lookup now, so the file store
+  waveycloud plus the live probe share one lookup now, so the file store
   works for them on every OS. (@chteau)
 - **UGC + import fixes from a review pass.** Check Item on an eyebrow or
   eyelash FBX/glTF stopped claiming RBX_Leader and RBX_Follower were
@@ -590,7 +596,7 @@
   updater's key). Fixed what it turned up: the first release's notes were
   the whole changelog, way past GitHub's 125k limit, so they're cut to the
   newest sections that fit with a link to the rest. The macOS `.app` has
-  an icon now (`RbxNative.icns`, made from the app SVG with resvg by
+  an icon now (`Wavey Studio.icns`, made from the app SVG with resvg by
   `.github/release/make-icns.sh`), a `-beta` version no longer becomes the
   Latest release the updater reads, Linux builds on Ubuntu 22.04 so the
   binary runs on glibc 2.35, the signing key file is removed even when
@@ -611,7 +617,7 @@
 
 ## 2026-11-02
 
-- **Auto-updates and a release workflow.** rbx-native updates itself now.
+- **Auto-updates and a release workflow.** Wavey Studio updates itself now.
   On launch it checks the latest GitHub release in the background, and if
   there's a newer one it downloads it, checks the minisign signature on
   SHA256SUMS and the package's hash, and swaps it in so the next launch
@@ -627,10 +633,10 @@
   releases server, a tampered package gets refused. The Windows and Mac
   swaps are only tested as file logic so far. (@chteau)
 
-- **Flatpak.** `packaging/flatpak/` builds rbx-native as
+- **Flatpak.** `packaging/flatpak/` builds Wavey Studio as
   `io.github.chteau.rbx_native.Editor`, offline and from source like Flathub
   wants: luau-lsp and cloudflared get built from their tags into
-  `/app/bin`, and `RBX_BUNDLE_PROGRAMS=0` tells `rbx_studio`'s `build.rs` to
+  `/app/bin`, and `RBX_BUNDLE_PROGRAMS=0` tells `wavey_studio`'s `build.rs` to
   embed none of the programs it normally downloads. AppStream metainfo,
   desktop file, icon, `.rbxl`/`.rbxlx` file types and screenshots are in
   there, all three Flathub linters pass, and a `flatpak` CI job builds it on
@@ -664,8 +670,8 @@
 
 - **Popular plugins.** Manage Plugins has a Popular plugins tab now (also
   Plugins › Popular on the ribbon). It lists 43 free Creator Store plugins
-  I checked run in rbx-native, with their store icon, creator, live votes
-  and a "Runs in rbx-native" badge. One click installs: the plugin
+  I checked run in Wavey Studio, with their store icon, creator, live votes
+  and a "Runs in Wavey Studio" badge. One click installs: the plugin
   downloads from Roblox with your Open Cloud key and starts right away,
   the others keep running. Uninstall stops it and deletes the file, and
   Update shows up when the store copy changed. The search field finds any
@@ -693,7 +699,7 @@
   `Vector3.new(1, 2, 3)` folds into a constant and typed `Vector3` params
   show up as vectors, instead of the plain library calls the online
   playground gives you. Click a source line in the listing to jump to it.
-  It's Luau's own compiler and dumper (`crates/rbx_bytecode`) with the same
+  It's Luau's own compiler and dumper (`crates/wavey_bytecode`) with the same
   dump flags `luau-compile` uses. Open it from Script › Bytecode.
   Idea from a [DevForum feature request](https://devforum.roblox.com/t/bytecodenative-code-viewer/4964517).
   (@chteau)
@@ -987,10 +993,10 @@
   Scheduler task), removed when nothing is left. None of it has been sent
   to Roblox yet; the findings are in
   `docs/research/update-planning-icon-api.md`. (@chteau)
-- **Co-editing with no rbx-native host, and a faster first sync**: the
+- **Co-editing with no Wavey Studio host, and a faster first sync**: the
   Worker relay now keeps the co-editing op log in its Durable Object
   storage, ciphertext only, so a team of Studio users can co-edit with
-  nobody running rbx-native. A new host no longer starts from an empty log:
+  nobody running Wavey Studio. A new host no longer starts from an empty log:
   every peer keeps the entries it read, and hands them to a relay that lost
   them (the hosted relay waits 30 s for that before taking new edits). The
   plugin now seals a big change first and posts it in 512 KiB groups
@@ -1009,7 +1015,7 @@
   (@chteau)
 
 - **Alpha test builds**: a hand-dispatched `Test build` workflow builds
-  `rbxstudio` in release for Windows, macOS (Apple Silicon) and Linux and
+  `waveystudio` in release for Windows, macOS (Apple Silicon) and Linux and
   uploads one zip per OS, with a `README-ALPHA.txt` on opening an unsigned
   build, the API key wizard and where to send feedback. No signing,
   installer or Release, that's still the release pipeline's job. A copied
@@ -1088,7 +1094,7 @@
   Avatar › Upload Item uploads the item as a Model through Open Cloud for
   free, spells out the Creator Hub fees first and opens the item there,
   since Roblox has no API for the paid avatar item step. The checks live in
-  a new `rbx_ugc` crate the fitting tool can reuse. (@chteau)
+  a new `wavey_ugc` crate the fitting tool can reuse. (@chteau)
 - **Accessory Fitting Tool**: Avatar › Accessory fits a mesh as a rigid
   accessory or layered clothing, tries it on preset bodies, your own
   avatar, animations, body scales and other items, then writes the
@@ -1137,11 +1143,11 @@
 - **CLI and file-format hardening**: a hostile binary file can't make us
   allocate gigabytes anymore, since chunk decompression stops at what the
   header declares (and a 1 GiB ceiling), and a cut-off file now says which
-  chunk is short and how much is actually left. `rbxview --size` past what
+  chunk is short and how much is actually left. `waveyview --size` past what
   the GPU can render is an error instead of a wgpu panic. `--help` / `-h`
-  prints usage and exits 0 in rbxdump, rbxlua, rbxcloud, rbxaudit and
-  rbxmerge. `rbxdump --roundtrip` fills gaps like the editor's save does, so
-  editor-saved files stop failing it, and `rbxlua --print-changes` only
+  prints usage and exits 0 in waveydump, waveylua, waveycloud, waveyaudit and
+  waveymerge. `waveydump --roundtrip` fills gaps like the editor's save does, so
+  editor-saved files stop failing it, and `waveylua --print-changes` only
   lists what the script did, in the order it did it. (@chteau)
 
 ## 2026-10-26
@@ -1189,7 +1195,7 @@
   tag it doesn't know: Studio refuses the whole file when that name is a
   real property, and drops the tag itself when it loads the XML. FACS face
   curves in a saved CurveAnimation play in Studio on a dynamic head, same
-  values as ours. The rbx_xml serializer is split into modules. (@chteau)
+  values as ours. The wavey_xml serializer is split into modules. (@chteau)
 
 - **The Command Bar keeps your command after it runs**, like Studio's does,
   so you can run it again or tweak it. Checked in real Studio: the text
@@ -1211,8 +1217,8 @@
   rebinds (key-up was hard-coded), and Tab can be recorded back for Summon
   Handles. Editing a field to the value it already had doesn't eat your redo
   anymore. Failed settings, theme, accent and beta.json writes show up in
-  Output instead of vanishing. `RBX_NO_KEYRING=1` keeps rbxstudio and
-  rbxcloud away from the OS keyring (for test runs), and rbxcloud checks its
+  Output instead of vanishing. `RBX_NO_KEYRING=1` keeps waveystudio and
+  waveycloud away from the OS keyring (for test runs), and waveycloud checks its
   arguments before touching the keyring. (@chteau)
 - **Studio-saved files read and save right.** A CurveAnimation with a
   quaternion `RotationCurve` opened as an error; now it reads as Euler
@@ -1272,9 +1278,9 @@
   showed no tags. (@chteau)
 - **UGC creator roadmap entry and research.** New `ROADMAP.md` item and
   `docs/research/ugc-creators/README.md` covering what Studio gives people
-  who make avatar items, what rbx-native already has, what's missing and
+  who make avatar items, what Wavey Studio already has, what's missing and
   what Roblox doesn't expose. Docs only. (@chteau)
-- **A splash screen at start-up.** A bare `rbxstudio` now opens a small
+- **A splash screen at start-up.** A bare `waveystudio` now opens a small
   window where the two halves of the logo spin in from far away and land
   on the README logo, in under a second, while the stored key loads.
   Home or the setup wizard opens as soon as both are done. Reduce Motion
@@ -1343,7 +1349,7 @@
 ## 2026-10-20
 
 - **An MCP server for the open place (beta).** With Settings › Beta
-  features › MCP server on, an AI client pointed at `rbxstudio --mcp` can
+  features › MCP server on, an AI client pointed at `waveystudio --mcp` can
   read and edit the place the editor has open, through the tools Roblox's
   own Studio MCP server names: `search_game_tree`, `inspect_instance`,
   `script_read`, `script_search`, `script_grep` and `multi_edit`. Every tool
@@ -1353,7 +1359,7 @@
   several exact-text replacements to one script all or none, as a single
   undo step through the same write a script tab makes, and creates the
   script when nothing is at the path yet. Each editor session has its own
-  id, so `rbxstudio --mcp` serves all of them at once: `list_roblox_studios`
+  id, so `waveystudio --mcp` serves all of them at once: `list_roblox_studios`
   lists them, `get_studio_state` reports the play state, and every other
   tool takes a `studio_id`, which can be left out with only one editor
   open. The bridge reaches each editor over a loopback port guarded by a
@@ -1363,7 +1369,7 @@
   runs on a copy of the scripts so a slow pattern cannot freeze the editor.
   (@Vikmanou)
 
-- **A Security Audit dock, and `rbxaudit` for CI.** View › Security Audit
+- **A Security Audit dock, and `waveyaudit` for CI.** View › Security Audit
   (also a ribbon toggle) audits every script in the place, something
   Studio has no equivalent for: remote handlers that let a client's
   arguments reach currency, `Health`, `CFrame`, `Parent`, `:Destroy()`,
@@ -1380,7 +1386,7 @@
   upper bound, and client data is followed into the script's own
   functions. Each finding has a severity and opens its script scrolled to
   the line. The audit runs in the background, so a big place doesn't stall
-  the editor. `rbxaudit place.rbxl` prints the same findings and exits 1 on
+  the editor. `waveyaudit place.rbxl` prints the same findings and exits 1 on
   any high one. (@chteau)
 
 - **Recorded playtests, replayed in Edit mode.** Play now records each
@@ -1428,11 +1434,11 @@
   matchers, hooks, `SKIP`/`FOCUS`, and Jest-Lua's `toBe`-style names
   beside them. A failure names the script and line it was raised on.
   Loren's `return function(t)` specs run through Loren's own runner in the
-  same tree. `rbxlua test <place or project folder> [--filter] [--root]
+  same tree. `waveylua test <place or project folder> [--filter] [--root]
   [--format json] [--junit]` exits 1 on a failure; the Script Editor's new
   **Tests** dock shows the specs as a tree, runs all or one, shows what each
   test printed and how it failed, opens a failure at its line and can rerun
-  after each save; `.github/actions/rbxlua-test` runs it in CI. Script
+  after each save; `.github/actions/waveylua-test` runs it in CI. Script
   Analysis knows `describe`/`it`/`expect` now. `docs/testing.md` lists what
   the sandbox lacks (HTTP, data stores, RunService frames, physics) and how
   each behaves. (@chteau)
@@ -1495,14 +1501,14 @@
   toggle, on by default), and File › Export Clean Copy… writes one to
   disk. (@chteau)
 
-- **Loren, by fabi, as the optional built-in framework.** rbx-native now
+- **Loren, by fabi, as the optional built-in framework.** Wavey Studio now
   ships [Loren](https://github.com/fabideveloper/Loren-Framework), fabi's
   Roblox framework (Services and Controllers booted in dependency order,
   packed networking with typed specs and middleware, `Loren.Testing`), for
   anyone who wants one; a place that ignores it changes in nothing. Its
   runtime, template and unit specs are vendored from 2.0.0-beta.2 with his
   MIT licence (`vendor/loren`), and its `loren` CLI is ported to Rust as
-  `rbxstudio loren` (init, make, inject, add, refresh, serve, migrate,
+  `waveystudio loren` (init, make, inject, add, refresh, serve, migrate,
   update, types, doctor): the same files and messages as the Node CLI,
   checked side by side, with its test suite ported too. `serve` runs Argon,
   the protocol the editor's live sync speaks. Home › New gains a Loren
@@ -1530,7 +1536,7 @@
   file in the system temp directory, so two concurrent runs could delete
   each other's file mid-test; the names are now per process. (@chteau)
 
-- **rbxmerge no longer pairs unrelated new instances.** Two parts added
+- **waveymerge no longer pairs unrelated new instances.** Two parts added
   independently on each side of a merge both carried the all-zero
   `UniqueId` our binary writer gives script- and editor-created instances,
   so the merge treated them as one and reported a spurious conflict. An
@@ -1595,15 +1601,15 @@
   Luau cipher matches the Rust one on shared test vectors, checked inside
   Studio itself. On top of that, Beta Features › Live co-editing shares
   edits through the hosted relay: property changes, inserts, deletes,
-  reparenting, renames and script text, between rbx-native editors and
+  reparenting, renames and script text, between Wavey Studio editors and
   with Studio through the plugin's Co-edit toggle. Remote edits are undo
   steps of their own, concurrent script edits merge (conflicts kept side
   by side), and a late joiner catches up from the relay's log. (@chteau)
 
 - **Branch and merge place files.** A three-way merge of place DOMs
-  (`rbx_dom::merge`), matching instances by `UniqueId` and merging every
+  (`wavey_dom::merge`), matching instances by `UniqueId` and merging every
   property, attribute, tag and script line on its own, with structured
-  conflicts instead of conflict markers. `rbxmerge` plugs it into git as a
+  conflicts instead of conflict markers. `waveymerge` plugs it into git as a
   merge driver, and File › Merge Place… plus a resolver window in the
   editor settle what it could not, because a place here is a local file
   that people branch like any other. (@chteau)
@@ -1746,11 +1752,11 @@
   a binding error reaches `pcall` as its message, `Text = 5` writes "5",
   `AutomaticSize` grows to fit scale-sized children's content (measured
   in Studio), and `typeof` names signals `RBXScriptSignal`. A Luau
-  rbx-native plugin without `dom.write` can no longer edit the place.
+  Wavey Studio plugin without `dom.write` can no longer edit the place.
   The colour pickers no longer trip a debug-build panic on duplicate
   swatches. (@chteau)
 - **Plugins.** Real Roblox Studio plugins now run inside the editor: the
-  `.lua`/`.rbxm`/`.rbxmx` files in rbx-native's plugins folder and in
+  `.lua`/`.rbxm`/`.rbxmx` files in Wavey Studio's plugins folder and in
   Studio's own Plugins folder (the Vinegar prefix on Linux) each get a
   sandboxed Luau VM with an allow-listed slice of the plugin API,
   toolbars and buttons on the Plugins tab, `DockWidgetPluginGui`s drawn by
@@ -1758,7 +1764,7 @@
   input reach the plugin), `Selection`, `ChangeHistoryService`,
   `HttpService` (each new host asks first), `RunService`, signals and
   `task`. A plugin's `Handles`/`ArcHandles` show in the 3D view and can be
-  dragged, firing `MouseDrag`. rbx-native's own plugins describe
+  dragged, firing `MouseDrag`. Wavey Studio's own plugins describe
   themselves in a `plugin.toml` and are either Luau (with an `rbxnative`
   global) or WebAssembly run under `wasmtime` with a fuel budget and
   per-permission access to the place. Every plugin also gets
@@ -1920,7 +1926,7 @@
   `ServerStorage.RBX_ANIMSAVES`, as Roblox's editor does. Playback poses
   the rig without touching the undo history, and the rig is saved at
   rest. `Motor6D` rigs and Avatar Joint Upgrade `AnimationConstraint`
-  rigs are edited alike, through the new `rbx_animation` crate (pose
+  rigs are edited alike, through the new `wavey_animation` crate (pose
   easing, per-joint sampling, and an `Animator` blending tracks by
   priority and weight as Roblox documents it). Animations come in from
   Blender as FBX, glTF or the Rbx Animations addon's export text (also
@@ -2489,7 +2495,7 @@
   responsive while a script is paused. (@chteau)
 - **The script editor now uses `luau-lsp` for autocomplete, hover and
   error squiggles, and a new Script Analysis dock lists every problem in
-  the place.** `luau-lsp` is built into `rbxstudio`, so there is nothing
+  the place.** `luau-lsp` is built into `waveystudio`, so there is nothing
   to install; the editor starts it the first time a script opens. It
   sees the whole place through a Rojo-format sourcemap, so
   `require(script.Parent.Module)` and `workspace.Baseplate` both resolve,
@@ -2528,7 +2534,7 @@
 
 ## 2026-09-25
 
-- **A bare `rbxstudio` opens a launcher instead of refusing to start.**
+- **A bare `waveystudio` opens a launcher instead of refusing to start.**
   The first launch walks through creating an Open Cloud API key on the
   Creator Dashboard (with a deep link to its API Keys tab), then checks
   the pasted key against Roblox and lists every permission it holds or
@@ -2541,13 +2547,13 @@
   one by its place ID or link), where picking a game downloads it and
   opens it in the editor without overwriting a local copy unasked. The
   sidebar's key card opens Roblox publishing, to check, replace or remove
-  the key. `rbxstudio <file>` still opens the editor directly. (@chteau)
+  the key. `waveystudio <file>` still opens the editor directly. (@chteau)
 - **Inventory → Read is a required API key permission.** The Inventory
   API's list of created places is the only way an unrestricted key can
   reach its owner's private experiences, so without it My Games would
-  miss them silently. `rbxcloud check` prints the same pass/fail list the
+  miss them silently. `waveycloud check` prints the same pass/fail list the
   launcher shows. (@chteau)
-- **`rbxstudio --setup` opens the API key wizard even with a key
+- **`waveystudio --setup` opens the API key wizard even with a key
   stored**; a key saved there replaces the stored one. When the system
   keychain can't be reached, the wizard still finishes: the key works
   until the app closes and Done says it wasn't stored. Home's Open file
@@ -2734,7 +2740,7 @@
   updates and removals, with a review prompt ("N additions, N updates, N
   removals") before a large batch lands, the same threshold Argon's own
   plugin uses. Local edits sync back out too: an instance added, changed or
-  removed in `rbxstudio` while connected is pushed to the server on a short
+  removed in `waveystudio` while connected is pushed to the server on a short
   debounce. Verified end to end against a real `argon serve` session.
   `ExecuteCode` messages (server-sent Luau) are decoded and always
   discarded, running code a network message asked for is a boundary this
@@ -2876,7 +2882,7 @@ its resolver is its own effort). (@chteau)
 - **`BrickColor`, and the numbers Studio computes, in Properties.** The
   full 208-colour table from Roblox's docs backs a `BrickColor` row that
   reads the nearest palette colour off `Color` and writes a pick back to
-  it, and `rbx_lua`'s `BrickColor` uses the same table now, so the two
+  it, and `wavey_lua`'s `BrickColor` uses the same table now, so the two
   cannot disagree. `Mass`, `CenterOfMass`, `CurrentPhysicalProperties` and
   the assembly's mass and centre show read-only, computed only where
   Roblox documents exactly how. A file that stores `Color` or `Size` under
@@ -3029,7 +3035,7 @@ its resolver is its own effort). (@chteau)
 
 - **The rest of the renderer's API-dump gaps.** A sweep of
   `assets/API-Dump.json`'s renderer-relevant classes against what
-  `rbx_viewer` actually draws turned up four that drew nothing at all, and
+  `wavey_viewer` actually draws turned up four that drew nothing at all, and
   they draw now. `Fire`, `Smoke` and `Sparkles`: documented as
   preconfigured particle emitters, are read into the same emitter
   definition a `ParticleEmitter` produces, a `Fire` as the two emitters its
@@ -3197,8 +3203,8 @@ its resolver is its own effort). (@chteau)
   `rojo-rbx/rbx-dom`'s attribute format prints, and `CFrame` is a type the
   Attributes section can create and edit through the same twelve-number
   field a property gets. The axis-aligned rotation table it needed already
-  existed twice in `rbx_binary`, once per direction with a comment saying
-  they had to agree; it lives once in `rbx_dom::rotation` now and both use
+  existed twice in `wavey_binary`, once per direction with a comment saying
+  they had to agree; it lives once in `wavey_dom::rotation` now and both use
   it. (@jleeclient)
 
 - **Paste Into, and live Copy/Paste/Duplicate on the ribbon.** `Ctrl+Shift+V`
@@ -3328,7 +3334,7 @@ its resolver is its own effort). (@chteau)
   `CON`) is refused rather than read. (@jleeclient)
 
 - **`cargo clippy` is clean on Windows again.** Three pieces of X11-only
-  code in `rbx_studio` were being compiled on every target: the RandR
+  code in `wavey_studio` were being compiled on every target: the RandR
   refresh-rate arithmetic and the check that decides whether the pointer
   lock may talk to X, both used only by code that exists on Linux, and the
   `u32::try_from` on an Xlib window id. The first two now carry the same
@@ -3590,10 +3596,10 @@ its resolver is its own effort). (@chteau)
   the class for the three that share it, and the defaults gate widened to
   any `BasePart` subclass. One test per menu item asserts both the
   inserted instance's class and its resolved `ShapeKind`. (@chteau)
-- **`rbxview`'s title bar now shows fps/frame time**, alongside the flight
+- **`waveyview`'s title bar now shows fps/frame time**, alongside the flight
   speed it already showed, closing the one leftover on the FPS/frame-time
-  readout item. Shares the same one-line format `rbxstudio`'s corner label
-  uses (`rbx_viewer::fps_readout`) rather than a second copy of it.
+  readout item. Shares the same one-line format `waveystudio`'s corner label
+  uses (`wavey_viewer::fps_readout`) rather than a second copy of it.
   @chteau
 - **Copy, Paste and Duplicate work now** (`Ctrl+C`/`V`/`D`, and the Edit
   menu's items, Cut stays a placeholder). The clipboard is this window's
@@ -3616,7 +3622,7 @@ its resolver is its own effort). (@chteau)
   behaviour instead, and the choice survives a relaunch. Two pipelines that
   differ in one depth-compare, picked between at draw time, rather than one
   rebuilt whenever the menu item is clicked, there is no device in hand at
-  that point. The choice rides in `rbx_viewer`'s `View` alongside the
+  that point. The choice rides in `wavey_viewer`'s `View` alongside the
   projection mode and the selection itself, so a scene rebuild cannot
   quietly drop it.
   The `Model` aggregate bounding box this branch set out to add turned out
@@ -3640,7 +3646,7 @@ its resolver is its own effort). (@chteau)
   follows `Instance:SetAttribute`'s documented rules. Both sections search
   through the panel's own filter box, the same way an ordinary property
   row does. `CFrame` is not offered as a creatable attribute type (no
-  verified wire format for it in `rbx_dom::attributes`), and
+  verified wire format for it in `wavey_dom::attributes`), and
   `NumberSequence`/`ColorSequence` aren't either, matching this project's
   separate policy of giving each of those eight `Variant` types its own
   PR. (@chteau)
@@ -3668,13 +3674,13 @@ its resolver is its own effort). (@chteau)
   forming its round end and both grow together; grab its length axis
   instead and nothing extra happens, since nothing else is meant to grow
   alongside a cylinder's length. Which axis is which wasn't guessed at,
-  `rbx_viewer::scene::shape::part_type` already fixes `Enum.PartType.
+  `wavey_viewer::scene::shape::part_type` already fixes `Enum.PartType.
   Cylinder` to draw with its length on local X, round in Y/Z, matching
   Roblox's real engine geometry, and the lock reuses that existing fact
   rather than determining it a second time. Wedge/CornerWedge's own case
   is still open. (@chteau)
 
-- **`rbxstudio` has a real command line.** Driving the editor from a script
+- **`waveystudio` has a real command line.** Driving the editor from a script
   or a CI job used to mean exporting `RBX_STUDIO_SELECT`/`RBX_STUDIO_RUN`
   and hoping: variables no `--help` mentions, that a wrapper has to set on
   a child process, and that say nothing back when a name in them matches
@@ -3698,7 +3704,7 @@ its resolver is its own effort). (@chteau)
 
 - **Rebuilt the editor's chrome against the project's own Figma design.**
   Every surface, radius, dimension and type size in `tokens.rs` is now
-  measured off the `RbxNative - Studio App` frame rather than interpreted
+  measured off the `Wavey Studio - Studio App` frame rather than interpreted
   from a reference screenshot: a near-black palette with soft white-alpha
   state washes instead of borders, one 3px radius, and exactly one
   saturated colour in the whole UI, the checkbox blue, which keyboard
@@ -3766,7 +3772,7 @@ its resolver is its own effort). (@chteau)
   recovery directly. (@chteau)
 - **A frame rate readout in the viewport corner label.** Real Studio's own
   performance surface is a toggle (`Window > Performance > Stats`), not an
-  always-on display, so `rbxstudio`'s Viewport panel overflow menu gets a
+  always-on display, so `waveystudio`'s Viewport panel overflow menu gets a
   "Stats" checkbox next to the existing Orthographic one; switching it on
   adds the render thread's last-measured fps and frame time to the corner
   label already showing quality level and flight speed. No new timing
@@ -3836,13 +3842,13 @@ its resolver is its own effort). (@chteau)
   a literal 3D render, so it tracks the free camera's current orientation
   live with no extra render pass. Toggleable from the Viewport panel's
   overflow menu, on by default and persisted like `Orthographic`. An
-  original rbx-native addition (Blender/SketchUp/3ds Max convention), not a
+  original Wavey Studio addition (Blender/SketchUp/3ds Max convention), not a
   Studio-parity claim, nothing in Roblox's own viewport documentation
   describes Studio having one. (@chteau)
 - **A live stud-count readout during a Move or Scale drag.** A small label
   now follows the cursor while a transform-gizmo drag is held, reading the
   straight-line distance moved so far for a Move, or the dragged axis's
-  growth (or shrink) in studs for a Scale, an rbx-native addition, not a
+  growth (or shrink) in studs for a Scale, an Wavey Studio addition, not a
   Studio-parity claim. Reuses `gizmo.rs`'s own already-known drag delta
   rather than recomputing it. (@chteau)
 - **Align tool.** Studio's real Model-tab Align tool (checked against
@@ -3858,7 +3864,7 @@ its resolver is its own effort). (@chteau)
   alignment before confirming", this Align commits immediately, with no
   live preview. (@chteau)
 - **Properties panel hides properties Studio itself never shows.**
-  `rbx_reflection`'s `PropertyDescriptor` now carries the API dump's
+  `wavey_reflection`'s `PropertyDescriptor` now carries the API dump's
   per-property `Tags` and `Serialization` (`CanLoad`/`CanSave`); the
   Properties panel filters out anything tagged `Hidden` entirely (e.g.
   `BasePart.Position`/`Orientation`, exposed only through the not-yet-built
@@ -3928,7 +3934,7 @@ its resolver is its own effort). (@chteau)
   `UITableLayout`. A `StyleSheet`/`StyleRule`/`StyleLink` engine, a real
   selector parser and cascade, derives and tokens, the rule properties
   decoded from the `PropertiesSerialize` attribute blob, and a Style
-  Editor panel in `rbxstudio` that edits sheets, rules and their properties
+  Editor panel in `waveystudio` that edits sheets, rules and their properties
   with the viewport following live. Every behaviour was checked against
   `Roblox/creator-docs`; where a page is silent the code says so. (@chteau)
 - **GUI parity fixes on the same branch.** Text now measures like Studio's:
@@ -3947,7 +3953,7 @@ its resolver is its own effort). (@chteau)
   automatic canvas no longer collapse), a wrapping list's gap between lines is
   `Padding`'s share of the cross axis, and every enabled `UIStroke` on an
   object draws, lowest `ZIndex` first. `StarterGui.ShowDevelopmentGui` is
-  honoured (with a `rbxview --show-development-gui` override), text weights
+  honoured (with a `waveyview --show-development-gui` override), text weights
   and styles a family lacks are synthesised (a fake-bold dilation and a
   slant) rather than silently drawn Regular, editing `Font` writes the
   matching `FontFace` and back, `FontFace` is editable in the Properties
@@ -4057,7 +4063,7 @@ its resolver is its own effort). (@chteau)
   the slots an edit touched and uploads the span once before the next
   frame (`renderer::slots::Slots::flush`), where each patched instance used
   to cost its own staging buffer. What still rebuilds the whole scene is
-  the closed list in `rbx_viewer::Rebuild`, one variant per reason: a `Sky`
+  the closed list in `wavey_viewer::Rebuild`, one variant per reason: a `Sky`
   edit (its six panels prefilter the environment probe, a few
   milliseconds, kept on purpose), a `MaterialVariant`/`MaterialService`
   edit (the material catalog is defined from the service), an asset this
@@ -4077,7 +4083,7 @@ its resolver is its own effort). (@chteau)
   touching several instances, and the undo and redo of each, the patched
   frame is pixel-identical (AE 0, uploads drained) to a cold rebuild of the
   same DOM, on both `TestPlace.rbxl` and `marked.rbxl`
-  (`crates/rbx_viewer/tests/patch_parity.rs`, `--ignored`, needs a GPU).
+  (`crates/wavey_viewer/tests/patch_parity.rs`, `--ignored`, needs a GPU).
   `read_place` now hands back a DOM with an empty change log: a parser
   builds the tree through the same calls an edit uses, and the log of its
   own construction is not an edit. (@chteau)
@@ -4206,7 +4212,7 @@ its resolver is its own effort). (@chteau)
   pixel-for-pixel: the frame after a landed mesh is byte-identical to the
   frame the place draws with that mesh resident from the start, and the
   fallback drawn before it is byte-identical to a place built with the asset
-  withheld (`crates/rbx_viewer/tests/streamed_pixels.rs`, `#[ignore]`d,
+  withheld (`crates/wavey_viewer/tests/streamed_pixels.rs`, `#[ignore]`d,
   needs a GPU and `RBX_STREAMING_FIXTURE`); all seven `scripts/shots.sh`
   reference captures are unchanged. (@chteau)
 
@@ -4305,7 +4311,7 @@ its resolver is its own effort). (@chteau)
   `Model`, a `Folder`, a `Tool` or any other container drew nothing at all and
   showed no Move/Scale/Rotate handles, and since a viewport click selects the
   outermost `Model` around whatever it hit, that was most selections a user
-  makes by clicking. `rbx_viewer::pick::parts_of` now resolves a selected
+  makes by clicking. `wavey_viewer::pick::parts_of` now resolves a selected
   instance to the drawable parts beneath it, and both sides go through it: the
   renderer outlines a container with one world-axis-aligned box around
   everything under it, and `transform::Targets::read` gives the editor's own
@@ -4367,7 +4373,7 @@ its resolver is its own effort). (@chteau)
 - **Dock layout persistence.** Dock panel position, size, and docking state
   (floating vs. docked) now persist across restarts. Uses `DockAreaState`
   from `gpui_component::dock` to capture the full layout on
-  `DockEvent::LayoutChanged`, persisting to `~/.config/rbx-native/dock_layout.json`.
+  `DockEvent::LayoutChanged`, persisting to `~/.config/wavey/dock_layout.json`.
   Verified: rearrange panels, restart, layout is restored. Panels cannot
   currently be closed (they're marked non-closable), so panel visibility
   persistence is a follow-up feature blocked by making panels closable first. (@chteau)
@@ -4423,14 +4429,14 @@ its resolver is its own effort). (@chteau)
   (`texture::PER_FRAME`), each slot starting from a cheap placeholder until
   its turn comes up. Measured directly on a real GPU: uploading 60 synthetic
   1024x1024 images in one burst took ~245-295ms, versus every single frame
-  staying under ~33ms once spread across 8 of them. The one-shot `rbxview
+  staying under ~33ms once spread across 8 of them. The one-shot `waveyview
   --screenshot` path drains any remaining upload immediately instead, since
   it has no next frame to spread the rest across. (@chteau)
 
 - **Performance is a measured quantity now: `scripts/bench.sh` and
   `BENCHMARKS.md`.** Until today the only reload timing that existed anywhere
   was the hand profile written into this file, a number nobody could re-run,
-  so nobody could tell whether a change had helped. `crates/rbx_viewer/examples/bench`
+  so nobody could tell whether a change had helped. `crates/wavey_viewer/examples/bench`
   times cold load, full reload, single-instance patch and steady-state frame
   cost at each quality level, through `Headless`'s public API only, and prints a
   table plus a JSON file carrying every sample, the adapter, the commit and the
@@ -4484,7 +4490,7 @@ its resolver is its own effort). (@chteau)
   whole gesture is one undo step: a history snapshot clones the entire DOM,
   so pushing one per mouse move would empty a fifty-deep stack in under a
   second.
-  The geometry behind it lives in `rbx_viewer` (`pick`, `gizmo`) so both
+  The geometry behind it lives in `wavey_viewer` (`pick`, `gizmo`) so both
   halves read the same definition, the renderer builds the arrows the user
   sees from exactly the functions the editor hit-tests the cursor against,
   which is what stops "what you can grab" and "what you can see" from
@@ -4539,7 +4545,7 @@ its resolver is its own effort). (@chteau)
 
 - **Orthographic camera mode.** The viewport's free-flight camera can now
   switch between perspective and parallel projection, toggled from the
-  Viewport panel's overflow menu in `rbxstudio`, or `rbxview --orthographic`
+  Viewport panel's overflow menu in `waveystudio`, or `waveyview --orthographic`
   on the standalone viewer. Two real bugs surfaced testing this against an
   actual place file before it shipped, both fixed along the way rather than
   left for later:
@@ -4597,7 +4603,7 @@ its resolver is its own effort). (@chteau)
   and every answer is a function of the cursor alone, with the part's last
   position never fed back in, so a cursor held still on the edge between
   two surfaces gives one answer rather than flickering between two. The
-  geometry lives in a new `settle` module in `rbx_studio`, tested without a
+  geometry lives in a new `settle` module in `wavey_studio`, tested without a
   window: settling onto a raised part, falling back over open space, the
   self-exclusion, and a crossing between surfaces jumping by exactly the
   height difference. (@chteau)
@@ -4638,7 +4644,7 @@ its resolver is its own effort). (@chteau)
   obey `Ctrl`/`Cmd`+`L` the way Move already did, and both measure against the
   frame the gesture *started* in, in local orientation the handles turn with
   the part as it goes, and measuring against those live would cancel out the
-  very rotation being applied. `rbx_viewer`'s `Handles` gained the ring
+  very rotation being applied. `wavey_viewer`'s `Handles` gained the ring
   geometry beside the arm geometry it already had, so all three tools are hit
   tested and drawn from one definition, and `Gizmo` now carries which tool it
   is rather than implying Move. Writing a rotation needed a `CFrame` the
@@ -4654,7 +4660,7 @@ its resolver is its own effort). (@chteau)
   from at most one instance to an ordered set: the Explorer highlights
   every selected row, the outline draws around all of them, and the Move
   gizmo still appears exactly once, on the first ("anchor") selected part,
-  the same part `rbx_viewer::renderer::selection::Selection::anchor`
+  the same part `wavey_viewer::renderer::selection::Selection::anchor`
   already picked for a lone selection, now just reused rather than
   reinvented for a group. Dragging any handle, or any selected part's own
   body, moves every selected part together by the gizmo's own measured
@@ -4688,7 +4694,7 @@ its resolver is its own effort). (@chteau)
   (dithering-level) before/after, no regression on ordinary parts.
 - **Windows fallback for the Open Cloud API key.** Same gap as the cache
   and settings paths fixed earlier, found while writing the
-  README's API-key documentation: `rbx_cloud::ApiKey::from_env_or_config`
+  README's API-key documentation: `wavey_cloud::ApiKey::from_env_or_config`
   only checked `XDG_CONFIG_HOME`/`HOME`, no `%APPDATA%`. Added, same
   priority order as the other two (explicit override, then the OS
   convention, then `HOME` as a last resort).
@@ -4725,7 +4731,7 @@ Each change verified (gate + capture).
   particles, textures, lights, local `Terrain`); global service lookup
   (`Lighting`, `MaterialService`, `Sky`) deliberately remains
   on entire DOM. Proof by positive control: a magenta Part injected
-  into `ReplicatedStorage` via `rbxlua` correctly disappears from rendering after the fix.
+  into `ReplicatedStorage` via `waveylua` correctly disappears from rendering after the fix.
 - **Lighting too flat on materials, genuine constant drift bug.** `PLASTIC_SPEC_STRENGTH` (0.033) and `MATERIAL_SPEC_STRENGTH`
   (0.08) had diverged even though a comment claimed they were
   supposed to be equal. Since ~95% of parts in `marked.rbxl` (fountain,
@@ -4798,7 +4804,7 @@ being marked done.
   to contrast with dock interior. Confirmed: this version of
   `gpui-component` exposes no mechanism to detach a dock to
   separate window, nothing to fix, already enforced by design.
-- **Properties: widgets by type + categories**: `rbx_reflection` now
+- **Properties: widgets by type + categories**: `wavey_reflection` now
   exposes `Category` for each property (missing until now, present
   in raw dump). Panel groups properties into collapsible sections
   (Appearance, Transform, etc.), with one widget per real type:
@@ -4810,7 +4816,7 @@ being marked done.
   colors exists in the repo, risky to fabricate one was not worth it.
 - **"Output" dock**: new tab stacked with Properties: history of
   Luau executions from the Command Bar (max 200 entries), Clear button, All/Output/Errors filter (two honest levels,
-  `rbx_lua::Runtime::run` only distinguishes success/error, no false "warnings" category),
+  `wavey_lua::Runtime::run` only distinguishes success/error, no false "warnings" category),
   recall a past command by clicking its entry (up/down arrows in the Luau field are
   already taken by component text editing, so no concurrent keyboard shortcut).
 - **Portability bug found and fixed along the way** (dock Output):
@@ -4870,7 +4876,7 @@ only red and green fall short.
   two different target ratios at once).
 - Ruled out by real bisection: `Terrain` (never drawn, not voxel here),
   missing asset (`29242300`, unrelated sign decal),
-  vertex color of mesh (real bug found in passing, `rbx_mesh` parses it but `filemesh/vertex.rs` never uploads it to GPU, but the wall in
+  vertex color of mesh (real bug found in passing, `wavey_mesh` parses it but `filemesh/vertex.rs` never uploads it to GPU, but the wall in
   question has white vertices, so not the cause here),
   `ColorCorrectionEffect.TintColor` (neutral).
 
@@ -4916,7 +4922,7 @@ atmosphere, not handled here.
 
 - **Fix**: rendering of `marked.rbxl` (a real rich place, not a
   test fixture) was noticeably more blurry/washed-out than real Roblox Studio.
-  Diagnosed by bisection (scripted copies via `rbxlua`, property by
+  Diagnosed by bisection (scripted copies via `waveylua`, property by
   property) rather than by eye: dominant cause was neither `Haze` nor
   `DepthOfFieldEffect` (both initial suspects, which proved to have almost no
   measurable effect here), but `Atmosphere.Offset = 0`
@@ -4939,7 +4945,7 @@ atmosphere, not handled here.
   files. A whole module bore their name (`textures/sky/seams/marked.rs`)
   → renamed `real_capture.rs`.
 - **Portability bug found during this pass** (not just cosmetic):
-  `crates/rbx_binary/tests/shared_string_round_trip.rs` embedded
+  `crates/wavey_binary/tests/shared_string_round_trip.rs` embedded
   `marked.rbxl` via `include_bytes!` on an absolute path specific to this
   machine, the crate could not compile its tests anywhere else, including CI. Replaced with runtime read behind
   `#[ignore]` + environment variable `RBX_ROUND_TRIP_FIXTURE`, on the
@@ -4952,7 +4958,7 @@ atmosphere, not handled here.
 
 ## 2026-09-14 (day): the viewport no longer freezes at rest
 
-- **Fix**: the 3D view in `rbxstudio` only redrew on camera
+- **Fix**: the 3D view in `waveystudio` only redrew on camera
   movement (« camera at rest = no render »), which also froze all animated content unrelated to camera, particles,
   `Trail`, `Clouds`: as soon as the user stopped interacting.
 - The render thread (`workspace_view/pump.rs`) now draws continuously,
@@ -4980,22 +4986,22 @@ Thirty changes, each checked (clean gate plus captures and tests) before it was 
 clean gate** (`fmt` / `clippy -D warnings` / tests).
 
 ### Format foundation
-- **Binary write round-trip** (`rbx_binary::serialize`), symmetric to
+- **Binary write round-trip** (`wavey_binary::serialize`), symmetric to
   existing reader, with `SSTR` table of shared strings (MD5 deduplication). Exact round-trip verified on 4 real fixtures, including
   `marked.rbxl` (16k+ instances).
-- **XML `.rbxlx`/`.rbxmx` format** (`rbx_xml`), read AND write,
+- **XML `.rbxlx`/`.rbxmx` format** (`wavey_xml`), read AND write,
   exact round-trip.
-- **`rbxdump --roundtrip`**: new continuous verification tool that
+- **`waveydump --roundtrip`**: new continuous verification tool that
   found and got two real regressions fixed tonight (see
   « Fixes » below).
 
 ### Scripting
-- **`rbx_lua`** (new crate): Luau VM sandboxed (`mlua`), in-house
+- **`wavey_lua`** (new crate): Luau VM sandboxed (`mlua`), in-house
   DataModel (`Instance`/`game`/`workspace`), datatypes Vector3/CFrame/Color3/
   UDim2/NumberSequence/ColorSequence/Rect/PhysicalProperties/Font/Content,
-  runnable in CLI (`rbxlua`) and from the editor (**Command Bar**).
+  runnable in CLI (`waveylua`) and from the editor (**Command Bar**).
 
-### Rendering (`rbx_viewer`)
+### Rendering (`wavey_viewer`)
 - DDS decoder (BC1/2/3) + default Roblox sky.
 - `TrussPart` rendered as truss (rails + braces per `Style`).
 - `UnionOperation`/`NegateOperation` legacy rendered with their **real
@@ -5012,7 +5018,7 @@ clean gate** (`fmt` / `clippy -D warnings` / tests).
   deliberately left out).
 - Procedural `Clouds` on skybox.
 
-### Editor (`rbx_studio`)
+### Editor (`wavey_studio`)
 - Explorer with **real Roblox icons** (downloaded at runtime,
   never committed) and filter of non-« browsable » services by default.
 - **Selection** with highlight box in viewport.
@@ -5026,7 +5032,7 @@ clean gate** (`fmt` / `clippy -D warnings` / tests).
   verified bit-for-bit).
 
 ### Texture fallback
-- `rbx_assets` can fall back to Android Sober APK (if installed)
+- `wavey_assets` can fall back to Android Sober APK (if installed)
   when `content-textures2/3.zip` lacks a requested file,
   never default source, never auto-install without
   explicit caller request.
@@ -5042,7 +5048,7 @@ clean gate** (`fmt` / `clippy -D warnings` / tests).
 - **Bloom**: `Size = 0` did not fully disable blur (1px residue); fixed to return null intensity.
 - **XML `Unknown`-type**: an unknown-type blob was silently corrupted on re-read (hardcoded type_id). Replaced with honest rejection (`XmlError::Unsupported`) for any unproven case with loss,
   verified against `xml.md` spec from `rojo-rbx/rbx-dom`.
-- **Missing binary `SSTR`**: `rbx_binary::serialize` wrote no
+- **Missing binary `SSTR`**: `wavey_binary::serialize` wrote no
   shared string table, breaking round-trip on real files
   mixing `SharedString` and regular strings on same property.
 

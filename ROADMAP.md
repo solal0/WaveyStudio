@@ -1,6 +1,6 @@
-# rbx-native: Roadmap
+# Wavey Studio: Roadmap
 
-rbx-native is a from-scratch, native Linux, Windows and macOS replacement
+Wavey Studio is a from-scratch, native Linux, Windows and macOS replacement
 for Roblox Studio. This document tracks what's implemented, what's planned,
 and, since Roblox's actual game engine is closed-source, what's outright
 impossible to match versus what can be approximated with a deliberate
@@ -8,13 +8,18 @@ workaround. It's the single source of truth for project direction; if
 something here looks stale, [CHANGELOG.md](CHANGELOG.md) has the
 day-by-day record of what actually landed and why.
 
+> **Wavey note (D-25).** Wavey has no Roblox account, API key or cloud
+> service. Items below that need one (Open Cloud, publishing, Data Stores,
+> Update Planning, uploads, Inventory, Team Presence, Figma, Play's tunnel)
+> are upstream history, not Wavey plans. See `docs/wavey/DECISIONS.md`.
+
 Feasibility legend: ✅ done · 📋 planned, not
 started · ⚠️ possible only via a workaround · ❌ not possible without
 Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
 
 ## What's been implemented
 
-### Format & parsing (`rbx_dom`, `rbx_binary`, `rbx_xml`, `rbx_reflection`, `rbx_mesh`)
+### Format & parsing (`wavey_dom`, `wavey_binary`, `wavey_xml`, `wavey_reflection`, `wavey_mesh`)
 - [x] Binary `.rbxm`/`.rbxl`: read **and** write, exact round-trip verified
   against real files (16k+ instance places), including the shared-string
   (`SSTR`) table.
@@ -29,7 +34,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
 - [x] Mesh format `.mesh` v1.00–v7.00 (v6 and v7 are the chunked layout).
 - [x] Mutable in-memory DOM (`set_property`/`remove`/`new_instance`/
   `take_changes`), what live editing is built on.
-- [x] `rbxdump --roundtrip`: a continuous-verification tool that found and
+- [x] `waveydump --roundtrip`: a continuous-verification tool that found and
   got two real serialization bugs fixed.
 - [x] Per-class property defaults (`assets/reflection-defaults.json`, taken
   from rbx-dom's MIT-licensed database, since Roblox's own dump carries
@@ -40,7 +45,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   size. A load normalises the several names a property can be saved
   under to one, never to a spelling Studio cannot read back (a package
   link keeps `PackageIdSerialize`).
-- [x] **Voxel terrain storage** (`rbx_terrain`): `Terrain.SmoothGrid`
+- [x] **Voxel terrain storage** (`wavey_terrain`): `Terrain.SmoothGrid`
   read and written, version 1, 32-voxel chunks in X/Y/Z order, each
   named by its offset from the last as three big-endian integers with
   their bytes interleaved, then run records (material in six bits, an
@@ -54,14 +59,14 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   read and written. A version other than 1, or bytes that do not parse,
   are refused and left untouched rather than guessed at.
 
-### Scripting (`rbx_lua`)
+### Scripting (`wavey_lua`)
 - [x] Sandboxed Luau VM (`mlua`) with a from-scratch DataModel
   (`Instance`/`game`/`workspace`, `Vector3`/`CFrame`/`Color3`/`UDim2`/
   `NumberSequence`/`ColorSequence`/`Rect`/`PhysicalProperties`/`Font`/
   `Content`). A property the file never stored reads as Roblox's own
   default for that class rather than `nil`, and `BrickColor` carries the
   full 208-colour table the Properties panel uses.
-- [x] CLI runner (`rbxlua place.rbxl script.luau [--out] [--print-changes]`)
+- [x] CLI runner (`waveylua place.rbxl script.luau [--out] [--print-changes]`)
   and an in-editor Command Bar.
 - [x] **New-script templates**: the Model menu now has real
   `Insert Script`/`Insert LocalScript`/`Insert ModuleScript`/
@@ -84,7 +89,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   customises or resets each class's starter, and lists the files the
   loader refused with the reason. The Model and Script menus follow the
   folder live, whether a template changed in the window or by hand.
-- [x] **Script debugging inside a Play session** (`rbx_play::instrument`,
+- [x] **Script debugging inside a Play session** (`wavey_play::instrument`,
   the probe's `debug` module, `shell/play/debug.rs`): breakpoints stop
   server and client scripts of a running test, with the Watch and Call
   Stack docks, Continue / Step Into / Over / Out and watch expressions
@@ -96,8 +101,8 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   and log messages, and breakpoints in scripts that had none, apply from
   the next Play. `docs/research/play-sandbox/debugging.md`.
 
-### Plugins (`rbx_lua::plugin`, `rbx_wasm`, `shell::plugins`)
-- [x] rbx-native's own plugin API: a folder with a `plugin.toml` (name,
+### Plugins (`wavey_lua::plugin`, `wavey_wasm`, `shell::plugins`)
+- [x] Wavey Studio's own plugin API: a folder with a `plugin.toml` (name,
   entry, permissions `dom.read`/`dom.write`/`selection`/`debugger`/
   `http:<host>`) whose entry is either Luau, run in the same sandboxed
   `mlua` host as Roblox plugins, plus an `rbxnative` global (`command`,
@@ -107,7 +112,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   has the ABI). Distinct from Roblox plugin compatibility, below.
 - [x] An allow-listed subset of real Roblox plugin APIs, for the plugins
   in Studio's own Plugins folder (found in the Vinegar prefix on Linux)
-  and rbx-native's: `Plugin` (`CreateToolbar`/`CreateButton` on the
+  and Wavey Studio's: `Plugin` (`CreateToolbar`/`CreateButton` on the
   Plugins tab, `CreatePluginAction`, `CreatePluginMenu`,
   `CreateDockWidgetPluginGui`, `GetSetting`/`SetSetting`, `OpenScript`,
   `Unloading`), `Selection`, `ChangeHistoryService`,
@@ -130,7 +135,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   at the plugin. A new `Handles` shows all six faces, as Roblox's does.
 - [x] **A floating, non-dockable plugin widget surface**:
   `plugin:CreateFloatingWidget(id, {Size, Position?, LightDismiss?})`, an
-  rbx-native extension rather than Studio parity (from the devforum's
+  Wavey Studio extension rather than Studio parity (from the devforum's
   [`allow-floating-non-resizeable-widgets`](https://devforum.roblox.com/t/allow-floating-non-resizeable-widgets/4193893)):
   its GUI is drawn above the editor at the cursor or a given point and
   dismissed by a click outside it when `LightDismiss` is set.
@@ -139,7 +144,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   open the Properties panel's own Color3 picker and BrickColor palette
   and return the choice (or `nil`), from the devforum's
   [`allow-plugins-to-use-color-picker`](https://devforum.roblox.com/t/allow-plugins-to-use-color-picker/63257);
-  an rbx-native addition, not Studio parity.
+  an Wavey Studio addition, not Studio parity.
 - [x] **Popular plugins catalog**: a Popular plugins tab in Manage
   Plugins listing the free Creator Store plugins verified to run in the
   host (`shell::plugins::catalog`), with one-click Install, Update and
@@ -154,7 +159,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   [`let-plugins-access-debuggermanager`](https://devforum.roblox.com/t/let-plugins-access-debuggermanager/193584)).
   Breakpoints and watches stay in the editor session, never the file.
 
-### Renderer (`rbx_viewer`)
+### Renderer (`wavey_viewer`)
 - [x] Lighting model reverse-engineered from Roblox's own decompiled
   shaders and calibrated pixel-by-pixel against real Studio captures: two
   lamps + sky ambient, Blinn-Phong specular, sky cubemap reflection,
@@ -165,7 +170,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   axis of the light-to-fragment direction, bloom/stars/
   `ColorCorrectionEffect`/`ColorGradingEffect`/`BlurEffect`/
   `SunRaysEffect`/`DepthOfFieldEffect`.
-- [x] 45 Roblox materials (`rbx_materials`, every `Enum.Material` value, `Air` and `Water` drawn as plain plastic) with real texture
+- [x] 45 Roblox materials (`wavey_materials`, every `Enum.Material` value, `Air` and `Water` drawn as plain plastic) with real texture
   packs, `MaterialVariant`, `SurfaceAppearance` (with its emissive mask,
   `EmissiveStrength` and `EmissiveTint`: the mask's grey level times the
   tinted strength is added to the lighting before the albedo multiplies it,
@@ -243,7 +248,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   `DepthMode`s, `AlwaysOnTop` shows through whatever stands in front,
   `Occluded` stops where the nearest surface is not the adornee, plus
   Roblox's own documented ceiling of 255 at once. Not the box outline the
-  Explorer's selection cue draws (`rbx_viewer::renderer::outline`): a
+  Explorer's selection cue draws (`wavey_viewer::renderer::outline`): a
   position-only mask pass re-draws the covered geometry, unit shapes and
   downloaded `MeshPart`/`SpecialMesh` geometry alike, through the same
   buffers `renderer::shadow` instances, and a composite pass reads the
@@ -322,7 +327,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
     transitions parse but never apply: a still frame has no input. A matching
     rule always wins over the instance's own value, since a saved place
     cannot tell an explicit override from a default. Real Studio's **Style
-    Editor** panel has its equivalent in `rbxstudio` (View ⟩ Style Editor):
+    Editor** panel has its equivalent in `waveystudio` (View ⟩ Style Editor):
     every sheet, its derives and rules, the selector/priority/properties
     editable in place through the undo history, with the viewport
     re-rendering on every edit; sheet tokens and `StyleQuery` are not
@@ -366,7 +371,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
     the docs describe: `false` hides every screen and canvas under the
     service (a `ScreenGui` elsewhere, a copy under `Workspace`, say, is
     unaffected), toggling it in the editor re-plans live, and
-    `rbxview --show-development-gui` overrides it for a player's-eye
+    `waveyview --show-development-gui` overrides it for a player's-eye
     screenshot. The mouse wheel over a `ScrollingFrame` in the editor's
     viewport scrolls its canvas rather than the camera (viewing, not
     editing, so it never enters the undo stack). Known gaps:
@@ -376,7 +381,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
 - [x] Free-flight camera (WASD + mouse look + wheel), exponentially-eased
   movement (mouse look itself stays unfiltered).
 - [x] Orthographic camera mode, toggled from the Viewport dock
-  (`rbxstudio`) or `rbxview --orthographic`. Flies with the same
+  (`waveystudio`) or `waveyview --orthographic`. Flies with the same
   WASD/mouse-look controller; the mouse wheel without the look button held
   zooms the view volume directly (`Pose::ortho_scale`) instead of dollying
   the eye, since dollying does nothing visible under a parallel projection
@@ -394,9 +399,9 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   if they happen to hold `BasePart`s.
 - [x] **Downloaded assets are cached on disk, keyed by asset id, and never
   re-fetched from Roblox's CDN once they've landed once.** Reported as
-  missing from real use, it isn't; `rbx_assets::AssetCache` writes every
+  missing from real use, it isn't; `wavey_assets::AssetCache` writes every
   resolved `rbxassetid://` and Studio content-package fetch to
-  `$XDG_CACHE_HOME/rbx-native/assets/` (`%LOCALAPPDATA%` on Windows),
+  `$XDG_CACHE_HOME/wavey/assets/` (`%LOCALAPPDATA%` on Windows),
   atomically (temp file + rename, so a crash mid-write can't corrupt an
   entry), and `AssetResolver::resolve_id`/`resolve_native` check it before
   ever calling the network fetcher, a second place, or a second reload of
@@ -429,7 +434,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   mip chains, so the CSG boolean was the dominant cost, but that mip-chain
   number only measured CPU-side mip generation, not the actual GPU upload
   burst, which turned out to matter on its own.
-  `crates/rbx_viewer/src/scene/union.rs`'s `resolve` now runs each distinct
+  `crates/wavey_viewer/src/scene/union.rs`'s `resolve` now runs each distinct
   asset's from-scratch BSP boolean across a bounded worker pool
   (`evaluate_all`, sized to available CPU parallelism rather than a fixed
   count, since this work is CPU-bound rather than rate-limited by a remote
@@ -444,7 +449,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   stalling the first one. Measured directly (real GPU, 60 synthetic
   1024x1024 images, no network, no committed asset): one burst uploading
   all of them took ~245-295ms, while spreading it across 8 budgeted frames
-  kept every single frame under ~33ms. The one-shot `rbxview --screenshot`
+  kept every single frame under ~33ms. The one-shot `waveyview --screenshot`
   path has no next frame to spread across, so it drains any remaining
   upload immediately (`Renderer::finish_loading`) before capturing rather
   than writing out a PNG with textures still mid-upload.
@@ -452,12 +457,12 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   (top-right), six small coloured, lettered dots (`Right`/`Left`/`Top`/
   `Bottom`/`Front`/`Back`, red/green/blue per axis, the same colours the
   Move/Rotate/Scale gizmo already uses), positioned by projecting the free
-  camera's current basis (`rbx_viewer::Pose::basis`) rather than a literal
+  camera's current basis (`wavey_viewer::Pose::basis`) rather than a literal
   3D cube mesh, the same flat 2D approach Blender's own gizmo actually
   draws with. Toggleable off from the Viewport dock
   (`Orientation Indicator`, next to `Orthographic`), on by default and
   persisted the same way. As flagged when this was picked up: a genuine
-  rbx-native addition inspired by Blender/SketchUp/3ds Max conventions, not
+  Wavey Studio addition inspired by Blender/SketchUp/3ds Max conventions, not
   a claim that Studio itself has one. Click-to-snap-camera-to-a-face (real
   in those other tools) is deliberately not implemented, this is a static,
   informational indicator only.
@@ -465,19 +470,19 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   performance-debugging surface rather than inventing a new one: Studio's
   `Window > Performance > Stats` toggles a debug stats overlay, and
   `Ctrl`+`F6` opens the MicroProfiler directly for a per-system frame-time
-  breakdown. `rbxstudio`'s Viewport dock (a tab beside Output by default,
+  breakdown. `waveystudio`'s Viewport dock (a tab beside Output by default,
   so nothing is drawn over the scene) shows the render thread's
   last-measured fps and frame time beside the quality level, counted only
   while the dock is on screen, and reusing the same per-second numbers
   `workspace_view::stats` already computed to drive automatic quality
-  scaling rather than a second timing mechanism. `rbxview`'s
+  scaling rather than a second timing mechanism. `waveyview`'s
   standalone title bar carries the same fps/frame-time reading now too,
   alongside the flight speed it already showed (it never displayed a
   quality level of its own to begin with, pinned or automatic), always on
   rather than behind a toggle, since it is a separate binary with no menu
   to put one in. A small `FrameRate` counts redraws over the same rolling
-  one-second window `rbxstudio`'s does, and the title is composed
-  (`app::title`, `app::fps` in `rbx_viewer`) with the identical fps/ms
+  one-second window `waveystudio`'s does, and the title is composed
+  (`app::title`, `app::fps` in `wavey_viewer`) with the identical fps/ms
   formatting the corner label uses, once the first window closes.
 - [x] **Fast hit tests on dense meshes**: a hover, drag step or click
   tests the ray against each `MeshPart`'s box first, and a mesh of 256
@@ -510,13 +515,13 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   same `transform::Targets` machinery multi-select already used, and
   `Alt`/`⌥`-click still reaches one specific part inside the model and
   gizmos it with its own oriented box. One derivation
-  (`rbx_viewer::gizmo::bounds_of`) feeds the outline and the gizmo's
+  (`wavey_viewer::gizmo::bounds_of`) feeds the outline and the gizmo's
   centre alike (the Scale handles stand on the pivot's own box instead,
   see "Pivot tools follow-ups" under Renderer), and the Align tool's own **Selection
   Bounds** agrees with it on the world axes. The outline itself is
   squared to the model's pivot (the `PrimaryPart`'s, or the `WorldPivot`)
   the way `Model:GetBoundingBox` orients Studio's box, so it turns with
-  the pivot (`rbx_viewer::gizmo::bounds_along`).
+  the pivot (`wavey_viewer::gizmo::bounds_along`).
   The box is drawn through whatever stands in front of it, as Studio's is;
   the Viewport dock can ask for it to be depth-tested
   against the scene instead (`Hide Selection Box Behind Parts`, off by
@@ -532,7 +537,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   (`scene::union::baked`). All three versions found in real files are
   read: version 2 (2015-era assets such as this one), a fully
   XOR-scrambled vertex and index array; version 4, the same with a LOD
-  table after it (asset 4500696697, from the `rbx_mesh` crate's test
+  table after it (asset 4500696697, from the `wavey_mesh` crate's test
   meshes; only the first LOD is drawn, since every LOD is a whole mesh);
   and version 5, what Studio writes now. Version 5 scrambles only its
   header and holds counted per-vertex arrays, a delta-coded index stream
@@ -579,7 +584,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   space, the same ordinary GUI machinery this project already renders
   (see "What's been implemented" → Renderer's GUI containers), worth not
   conflating the two mechanisms just because both are called "handles."
-- [x] **Selection outline thickness**: the outline (see `rbx_viewer::renderer::selection` and
+- [x] **Selection outline thickness**: the outline (see `wavey_viewer::renderer::selection` and
   `renderer::outline`) is no longer a one-pixel `LineList` but a
   screen-space quad per edge, expanded in the vertex shader to a constant
   on-screen width (~3px selection blue, matching Studio's light-blue
@@ -615,7 +620,7 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
     size isn't published. Scale's balls stay "within the bounds of [the]
     selected object", which the post leaves unspecified beyond that and is
     read here as each ball sliding across its own face towards the cursor
-    (`rbx_viewer::gizmo::Faces::summoned`). Handles are placed once, at
+    (`wavey_viewer::gizmo::Faces::summoned`). Handles are placed once, at
     the press, rather than chasing the cursor while `Tab` is held. `Tab`
     still moves keyboard focus whenever there is nothing to summon
     (`workspace_view::summon`).
@@ -639,7 +644,7 @@ so a summoned Move gizmo far from the part still carries it freely.
   its arrows, rings and free-drag ball stand on the selected part's or
   model's pivot, in the pivot's own axes, and move or turn the pivot alone
 a part's `PivotOffset`, a model's `PrimaryPart`'s `PivotOffset` or its
-  `WorldPivot` (`rbx_lua::pivot::set_pivot`), one undo step per drag. With
+  `WorldPivot` (`wavey_lua::pivot::set_pivot`), one undo step per drag. With
   Snap on, the selection's corners, edge middles, face middles and centre
 and, on a model, each part's own face middles and centre, as the
   docs' "Hotspots on a model" shot shows (the first 32 parts), are drawn
@@ -652,11 +657,11 @@ and, on a model, each part's own face middles and centre, as the
   `WorldPivot` with its parts. Assigning a `Class.Model.PrimaryPart` moves
   the pivot to that part's own pivot, and deleting the part, from the
   Explorer or with Luau's `Destroy`: leaves the pivot where it was rather
-  than snapping back (`rbx_lua::pivot::keep_pivots`). Also: the Properties
+  than snapping back (`wavey_lua::pivot::keep_pivots`). Also: the Properties
   panel's `Origin` row reads a part's or model's pivot the way `GetPivot`
   does and moves the instance the way `PivotTo` does (see Editor), and
   Luau, the Command Bar and scripts, has `PVInstance:GetPivot()` and
-  `PVInstance:PivotTo()` through the same pivot (`rbx_lua::pivot`), with
+  `PVInstance:PivotTo()` through the same pivot (`wavey_lua::pivot`), with
   `BasePart.PivotOffset` readable and writable like any property. Scale's
   side of it is the next bullet.
 - [x] **Pivot tools follow-ups**, the part of Studio's pivot behaviour
@@ -666,7 +671,7 @@ and, on a model, each part's own face middles and centre, as the
   the client's disassembled built-in plugin). A model's balls stand on its
   box squared to its pivot in Local space, or on the world axes anchored
   at the pivot in World space, grown to hold the pivot
-  (`rbx_viewer::gizmo::scale_box`); a lone part keeps its own box, its
+  (`wavey_viewer::gizmo::scale_box`); a lone part keeps its own box, its
   `PivotOffset` left out. A pull scales the whole model by one factor from
   the opposite face, its pivot moving as one more scaled point; `Ctrl`
   scales about the pivot instead, the pull doubled as Studio doubles it,
@@ -689,7 +694,7 @@ and, on a model, each part's own face middles and centre, as the
   grass reaches. Terrain casts shadows, frames the camera, and an edit
   re-meshes only the chunks it changed.
 - [x] **Authoring and playing back a `KeyframeSequence` built locally**
-  (`crates/rbx_animation`). A rig's joints are found as either class, a
+  (`crates/wavey_animation`). A rig's joints are found as either class, a
   `Motor6D` or an `AnimationConstraint` (whose offsets are its
   attachments' `CFrame`s), and laid out through
   `Part1 = Part0 · C0 · Transform · C1⁻¹`. A clip is sampled per joint
@@ -809,7 +814,7 @@ and, on a model, each part's own face middles and centre, as the
     internal draw state, nothing a place file decides, so the plain surface
     stays.
 
-### Editor (`rbx_studio`, binary `rbxstudio`)
+### Editor (`wavey_studio`, binary `waveystudio`)
 - [x] Explorer: this project's own flat, from-scratch class icon kit
   (`assets/icons/default/dark`, 329 classes onto 142 of its 152 tiles,
   Roblox's 147-tile layout plus five of its own) rasterized and painted per row
@@ -878,7 +883,7 @@ and, on a model, each part's own face middles and centre, as the
     the property, per the API dump, is refused, as is a `PrimaryPart`
     outside its model.
   - **Left as they are, by choice**: `Font` edits as three typed fields; a
-    family list, which would make it a picker, lives in `rbx_viewer`'s font
+    family list, which would make it a picker, lives in `wavey_viewer`'s font
     package. `SharedString`, `UniqueId`, `SecurityCapabilities` and
     `Unknown` stay read-only, identities and opaque payloads, which editing
     by hand corrupts rather than edits.
@@ -912,7 +917,7 @@ and, on a model, each part's own face middles and centre, as the
   `CFrame` at all, so the checkbox's caption says plainly what it means
   rather than borrowing a term from somewhere it isn't used.
 - [x] Properties panel hides properties Studio itself never shows:
-  `rbx_reflection`'s `PropertyDescriptor` carries the dump's per-property
+  `wavey_reflection`'s `PropertyDescriptor` carries the dump's per-property
   `Tags` and `Serialization` (`CanLoad`/`CanSave`), and the panel leaves
   out anything tagged `Hidden` or `Deprecated`: a deprecated property is
   an old spelling kept under a newer name (`className`, `Fire.size`) or
@@ -1022,7 +1027,7 @@ both the plain fetch failure and the silent fall back to a default
   with the asset fetched in the background (see the renderer's
   asset-streaming entry above) instead of forcing a reload the way it once
   did. What still rebuilds the whole scene is the closed list in
-  `rbx_viewer::Rebuild`, down to three: a `Sky` edit (the environment
+  `wavey_viewer::Rebuild`, down to three: a `Sky` edit (the environment
   probe is prefiltered from its six panels), a
   `MaterialVariant`/`MaterialService` edit (the material catalog is
   defined from the service), and a material needing a texture-array layer
@@ -1037,7 +1042,7 @@ both the plain fetch failure and the silent fall back to a default
     cycling"), matching Studio's own mechanism rather than a
     `Shift`-click-into-children behaviour it doesn't actually have.
     Cycling is a plain geometric raycast against every part the ray
-    crosses (`rbx_viewer::pick::parts_along`), sorted nearest first, not a
+    crosses (`wavey_viewer::pick::parts_along`), sorted nearest first, not a
     depth-buffer occlusion test, so it already reaches a part fully
     nested inside another (an invisible hitbox sitting inside a visible
     part, say) or buried several levels into a `Model`, one `Alt`-click at
@@ -1158,7 +1163,7 @@ both the plain fetch failure and the silent fall back to a default
   Glint aim off the surface a part is drawn with, a wedge's slope, a
   ball's curve, a mesh's triangle, not its box. A stretch of sky no
   latitude inside ±90° reaches is held at its rim, and the readout says
-  so. Not a Studio built-in: an rbx-native addition.
+  so. Not a Studio built-in: an Wavey Studio addition.
 
 - [x] **A real script editor**: double-clicking a `Script`, `LocalScript`
   or `ModuleScript` in the Explorer opens it in the Script Editor dock
@@ -1225,7 +1230,7 @@ both the plain fetch failure and the silent fall back to a default
     you type.
 - [x] **`luau-lsp` integration**: autocomplete, hover, Go to Definition
   and diagnostics in the script editor, from `luau-lsp` spoken to over
-  stdio (`luau_lsp`). A pinned release (1.70.1) is built into `rbxstudio`
+  stdio (`luau_lsp`). A pinned release (1.70.1) is built into `waveystudio`
   by `build.rs`, checked against its SHA-256, and unpacked into the cache
   folder on first use; `RBX_STUDIO_LUAU_LSP` runs another.
   - **The place as a workspace**: every script is written to a scratch
@@ -1295,8 +1300,8 @@ both the plain fetch failure and the silent fall back to a default
   toolbar carry screen-reader labels, Tab and the arrows walk the nodes in
   run order, Enter edits a field, Shift+F10 opens a node's menu.
 - [x] **A launcher: API key setup wizard, Home, Roblox publishing.** A
-  bare `rbxstudio` opens the wizard on first launch (no key stored) and
-  Home after that; `rbxstudio <file>` still opens the editor directly.
+  bare `waveystudio` opens the wizard on first launch (no key stored) and
+  Home after that; `waveystudio <file>` still opens the editor directly.
   - **Setup wizard**: walks the Creator Dashboard's real steps (deep
     link to its API Keys tab, a three-slide walk-through, the settings to
     use, with restricting by experience and IP/expiration recommended),
@@ -1304,7 +1309,7 @@ both the plain fetch failure and the silent fall back to a default
     every permission it holds or lacks. Three are required,
     `universe-places:write`, `legacy-asset:manage`,
     `user.inventory-item:read`: and 22 are optional, each switching on
-    one feature (`rbx_cloud::scopes`; `rbxcloud check` prints the same
+    one feature (`wavey_cloud::scopes`; `waveycloud check` prints the same
     list). The key form cannot be prefilled from a link: the Dashboard
     reads nothing but `?activeTab=`.
   - **Key storage**: the OS credential store (Keychain, Credential
@@ -1370,7 +1375,7 @@ both the plain fetch failure and the silent fall back to a default
   Team Create is off) and the UI tab's Anchor/Align/Auto Scale (never on
   Studio's UI tab) are gone; the UI tab has Studio's Style Editor tile and
   the UI insert menu's AdGui inserts one.
-- [x] A scriptable command line for `rbxstudio` itself (`cli.rs`):
+- [x] A scriptable command line for `waveystudio` itself (`cli.rs`):
   `--select <target>[,<target>...]` selects instances once the place is
   open, a target being either an Explorer path anchored at a root
   (`Workspace.Model.Part`) or a bare name, which matches the first
@@ -1409,7 +1414,7 @@ both the plain fetch failure and the silent fall back to a default
 - [x] `NumberSequence`/`ColorSequence` attributes are creatable. Both are
   in the Attributes section's type picker now, and their values edit
   through the graph above, the same per-type widget an ordinary property
-  of that type gets, never a second set of editors. `rbx_dom::attributes`
+  of that type gets, never a second set of editors. `wavey_dom::attributes`
   already read and wrote both; the gap was entirely on the editor's side.
 
 - [x] **UI Editor: a dedicated UI-editing mode for `StarterGui`.** The
@@ -1493,7 +1498,7 @@ both the plain fetch failure and the silent fall back to a default
   the viewer's own `ViewportFrame` bake (`Headless::render_viewport_frame`)
   at the frame's aspect, over its own background:
   - **A camera written straight to the frame.** Right-drag, WASD and the
-    wheel fly it with the 3D view's own controls (`rbx_viewer::Flight`); a
+    wheel fly it with the 3D view's own controls (`wavey_viewer::Flight`); a
     left drag orbits the contents or pans. The pose goes to the frame's
     `CurrentCamera`, which is created and wired on the first move if the
     frame has none, and to its hidden `CameraCFrame`/`CameraFieldOfView`,
@@ -1551,14 +1556,14 @@ both the plain fetch failure and the silent fall back to a default
   X/Y) with an eye to hide it and a `−` to remove it; its `+` adds one with
   the API's defaults, one undo step through the same path as Stroke. `Inset`
   and `Mode = Text`, which the docs list as unsupported, are left as stored.
-- [x] **Import from Figma** (`rbx_figma`, `shell/ui_editor/figma.rs`). The
+- [x] **Import from Figma** (`wavey_figma`, `shell/ui_editor/figma.rs`). The
   UI Editor's `+` menu opens a panel that signs in to Figma with OAuth 2 and
   PKCE (client id committed, client secret read at compile time from
   `RBX_FIGMA_CLIENT_SECRET` and never stored in the repo; a build without
   it says to rebuild with it), keeps the tokens in the OS keyring and
   refreshes them, reads a frame link, infers Roblox classes and properties
   from the node JSON, uploads image fills and rendered vector groups as
-  decals through `rbx_cloud` once each (cache by `imageRef` and PNG hash),
+  decals through `wavey_cloud` once each (cache by `imageRef` and PNG hash),
   and inserts the tree under the open `ScreenGui` as one undo step, with
   uncertain guesses listed for review. Second round: a browser window
   (recent files, paste a link, a lazily loaded node tree with a preview), a
@@ -1806,7 +1811,7 @@ both the plain fetch failure and the silent fall back to a default
   and so on, never a second set of editors. Name validation follows
   `Instance:SetAttribute`'s documented rules (alphanumeric plus
   `.`/`-`/`/`/`_`, ≤100 characters, no `RBX` prefix). `CFrame` is a
-  creatable type now: `rbx_dom::attributes` reads and writes type `0x14` (a
+  creatable type now: `wavey_dom::attributes` reads and writes type `0x14` (a
   position and either a one-byte axis-aligned rotation id or nine raw
   floats), checked byte for byte against the two examples in `rojo-rbx/
   rbx-dom`'s attribute format documentation, and, since a blob is packed
@@ -2047,7 +2052,7 @@ both the plain fetch failure and the silent fall back to a default
     Store/Upgrades) for review before it rolls out app-wide.
 
   Shipped: a real design-token module
-  (`crates/rbx_studio/src/tokens.rs`) every piece of chrome reads from,
+  (`crates/wavey_studio/src/tokens.rs`) every piece of chrome reads from,
   surfaces, state washes, borders, a seven-step text ramp, one radius, the
   frame's measured dimensions and its type scale, with the palette also
   expressed as a `ThemeSet`/`ThemeConfig` JSON
@@ -2056,7 +2061,7 @@ both the plain fetch failure and the silent fall back to a default
 
   The palette is not this bullet's original `#1a1a1a`-to-`#f0f0f0` ramp and
   the layout is not the DevForum concept's: partway through, the project's
-  own Figma design landed (`RBX-NATIVE`, frame `RbxNative - Studio App`)
+  own Figma design landed (`RBX-NATIVE`, frame `Wavey Studio - Studio App`)
   and the editor was rebuilt against **that** instead, measured rather than
   interpreted. It is darker than this bullet asked for and answers the same
   complaints: soft state washes instead of hard borders, a single 3px
@@ -2142,7 +2147,7 @@ both the plain fetch failure and the silent fall back to a default
   own blue **Info** kind and filter bucket (`RowKind::Info`,
   `Feedback::Info`) instead of plain output. A table `print`ed from the
   Command Bar is an expandable tree, with keys sorted and cycles cut
-  (`rbx_lua::printed`, `shell/output/tables.rs`). **Show Tables Expanded by
+  (`wavey_lua::printed`, `shell/output/tables.rs`). **Show Tables Expanded by
   Default**, **Show Memory Address for Expandable Tables** and **Log Mode**
   (plain text, no trees) round out Studio's list. A click flips one table
   against that default. All five toggles persist in settings
@@ -2153,7 +2158,7 @@ both the plain fetch failure and the silent fall back to a default
   probe a string, so Play rewrites the published copy of each game script
   that says `print` or `warn`: a `local print, warn = …wrap(print, warn);` goes in front of its
   first token, on that same line, so line numbers and `--!` directives stay
-  put (`rbx_play::print`). The probe's `__rbxnative_print` module walks the
+  put (`wavey_play::print`). The probe's `__rbxnative_print` module walks the
   arguments with the Command Bar's rules (keys sorted, cycles cut, 200
   entries and 8 levels deep) and notes the caller's script and line. The
   probe pairs that record with the `MessageOut` line it causes. As a bonus,
@@ -2212,7 +2217,7 @@ both the plain fetch failure and the silent fall back to a default
   marked `SOON` any more (see the next two bullets under Editor in
   "What's planned").
 - [x] **Discord Rich Presence, switched on from Studio Settings**,
-  an rbx-native addition, not Studio parity: real Studio has no built-in
+  an Wavey Studio addition, not Studio parity: real Studio has no built-in
   Discord presence, only third-party plugins and companion apps. A toggle
   in Studio Settings › Account (off by default) shows the open place,
   what's being edited (a script's name, the viewport or the UI Editor) and
@@ -2317,7 +2322,7 @@ both the plain fetch failure and the silent fall back to a default
   are saved with the dock layout, so a named layout keeps its own.
 - [x] **Renderer calibration** in Studio Settings › Viewport › Advanced:
   `SUN_BASE`, `ATMOSPHERE_DENSITY_SCALE` and `PLASTIC_SPEC_STRENGTH` are
-  settings (`rbx_viewer::Calibration`, defaulting to the tuned values and
+  settings (`wavey_viewer::Calibration`, defaulting to the tuned values and
   kept within ten times them either way), for a place lit unlike the
   captures they were tuned against. The two that were WGSL constants are
   read from a `calibration` row on the lighting uniform; `SUN_BASE` scales
@@ -2328,7 +2333,7 @@ both the plain fetch failure and the silent fall back to a default
   the three calibration constants: the highest level each of the first
   seven of the eight quality bands covers (tuned `2 4 6 7 8 9 15`; the
   eighth always runs to 21) is a setting, `Calibration::quality_bands`,
-  kept in `settings.json` and checked with `rbx_viewer::valid_band_ends`
+  kept in `settings.json` and checked with `wavey_viewer::valid_band_ends`
   (strictly ascending, 1–20; anything else loads as the tuned ends). What
   each band turns on stays in `quality/table.rs`. With it, the old
   "user settings file" bullet is done: service visibility, the default
@@ -2336,7 +2341,7 @@ both the plain fetch failure and the silent fall back to a default
   calibration all persist and have a row; only Play's test-copy name waits,
   on Play.
 - [x] Script debugging in the Edit context, over Luau's own debug hooks,
-  reached through `mlua`'s FFI in `rbx_lua::debugger`. Breakpoints are
+  reached through `mlua`'s FFI in `wavey_lua::debugger`. Breakpoints are
   Luau's native `LOP_BREAK` patches, the per-instruction `debugstep`
   callback runs only while stepping or on a breakpoint line, and Stop is
   checked in the `interrupt` callback, so a free-running debug run costs
@@ -2374,7 +2379,7 @@ both the plain fetch failure and the silent fall back to a default
   grabbing the length axis instead is unaffected either way, since
   nothing else is meant to grow alongside a cylinder's length. Which axis
   *is* the length wasn't guessed at or taken from F3X's own source: this
-  project's own shape-resolution code (`rbx_viewer::scene::shape::
+  project's own shape-resolution code (`wavey_viewer::scene::shape::
   part_type`) already fixes `Enum.PartType.Cylinder` to draw with its
   length along the part's local X and round in Y/Z, matching Roblox's
   real engine geometry, so the lock reuses that existing, already-tested
@@ -2426,7 +2431,7 @@ both the plain fetch failure and the silent fall back to a default
   behind an expander.
 - [x] **Save/Publish to Roblox from the editor UI.** File › Save to Roblox
   (`versionType=Saved`) and Publish to Roblox (`versionType=Published`)
-  upload the open place through `rbx_cloud::Client::publish_place` as a new
+  upload the open place through `wavey_cloud::Client::publish_place` as a new
   version of its linked place; re-running either is simply the next
   version. A file opened from Home already carries its universe/place ids;
   any other file picks its game once from a window listing Home's own My
@@ -2450,7 +2455,7 @@ both the plain fetch failure and the silent fall back to a default
   History… lists the linked place's saved and published versions, newest
   first, fifty at a time with Load more, through
   `GET /place-version-history-api/v1/{placeId}/history` and
-  `.../contributors` (`rbx_cloud::Client::place_versions`/
+  `.../contributors` (`wavey_cloud::Client::place_versions`/
   `place_contributors`, scope `universe.place:read`): each row shows the
   version number, the UTC date, who saved it (names resolved in one
   `users.roblox.com/v1/users` batch), its name and notes when it has them,
@@ -2487,7 +2492,7 @@ both the plain fetch failure and the silent fall back to a default
   whose drawn triangles (turn *and* stretch, a stretched mesh turned
   cannot be re-stretched along the new axes, so this is Apply › Rotation
   & Scale, Roblox having no other scale channel) are baked into a
-  one-mesh glTF and uploaded through `rbx_cloud` as a real `Model` asset
+  one-mesh glTF and uploaded through `wavey_cloud` as a real `Model` asset
   (`Client::create_model_asset`, scopes `asset:read`/`asset:write`); the
   `MeshId` Roblox's importer gives it is read back, its mesh downloaded and
   checked to have the bake's proportions, and only then is the part
@@ -2526,9 +2531,9 @@ both the plain fetch failure and the silent fall back to a default
   `MeshPart`s Roblox made of it and places it in `Workspace`; Import
   Image… uploads a `.png`/`.jpg`/`.bmp` and puts it on the selected part as
   a `Decal`. A mesh over the 20,000-triangle budget is refused before
-  anything is uploaded, naming the mesh (the new `rbx_import` crate); an FBX
+  anything is uploaded, naming the mesh (the new `wavey_import` crate); an FBX
   whose triangles can't be counted is uploaded with a warning.
-- [x] **Video uploads** (`rbx_cloud::video`, `shell/video_upload.rs`),
+- [x] **Video uploads** (`wavey_cloud::video`, `shell/video_upload.rs`),
   behind a "Video Uploads" beta like Studio's. With no Asset Manager here,
   video goes through Import instead: Import › Video… on the ribbon, Model
   › Import Video…, or a `.mp4`/`.mov` dropped on the window. Roblox's
@@ -2613,7 +2618,7 @@ both the plain fetch failure and the silent fall back to a default
     `Humanoid` with the six `Body*Scale` values, `InternalBodyScale` and a
     `HumanoidDescription`. An R6 rig is the 2012 block rig with its real
     attachments, surfaces, `Motor6D` order and face and chest `Decal`s.
-    `rbx_mesh` also reads chunked `.mesh` v6.00/v7.00 (Draco `COREMESH`,
+    `wavey_mesh` also reads chunked `.mesh` v6.00/v7.00 (Draco `COREMESH`,
     via the `draco-core` crate), which the current Rthro bodies need.
     `BodyColors` (Studio's yellow head and arms, blue torso, green legs)
     and the stock `Animate` LocalScript (one strict-Luau source for both
@@ -2723,7 +2728,7 @@ both the plain fetch failure and the silent fall back to a default
   only while they are read, so the part's own `PivotOffset` is never
   written: it no longer shows changed in Properties or has to be stripped
   out before a save.
-- [x] **An auto-rigger and a skeleton view** (`crates/rbx_autorig`).
+- [x] **An auto-rigger and a skeleton view** (`crates/wavey_autorig`).
   - **Auto-rig a mesh…** takes an unrigged humanoid (FBX, OBJ, glTF, or a
     `.rbxm`/`.rbxmx` model of MeshParts and Parts, merged the way the
     viewport places them; a texture, `SurfaceAppearance` and colour carry
@@ -2766,7 +2771,7 @@ both the plain fetch failure and the silent fall back to a default
   - a live upload confirmed the cages: Roblox's importer turns the 15
     `<Part>_OuterCage` meshes into one `<Part>WrapTarget` per part, and a
     layered jacket and pants worn in Studio follow the published body.
-- [x] **Avatar item validator and upload** (`crates/rbx_ugc`,
+- [x] **Avatar item validator and upload** (`crates/wavey_ugc`,
   `shell::ugc`). Avatar › Check Item runs the documented Marketplace rules
   on the selected Accessory, MeshPart or Model, or on a `.fbx`/`.obj`/
   `.gltf`/`.glb`: 4k triangles per accessory, 20k per mesh, the body
@@ -2789,7 +2794,7 @@ both the plain fetch failure and the silent fall back to a default
   each one, a cage check drawing the whole cage. Of those, the validator here
   has open edges (Studio's watertight and manifold measures), cage UVs
   off the template, and since 0.2.3 degenerate triangles, mesh outside
-  the outer cage and cage-to-mesh distance (`rbx_ugc::rules::{degenerate,
+  the outer cage and cage-to-mesh distance (`wavey_ugc::rules::{degenerate,
   fit}`), with Studio 0.748's messages and the validation-system page's
   limits (65% outside, 0.6 studs, 30% inside). Degenerate is area under
   1e-6 of the longest edge squared, which gives Studio's 17 of 1004 on
@@ -2951,7 +2956,7 @@ both the plain fetch failure and the silent fall back to a default
     without pasting it again, the trash removes one, and "Add another
     account's key" opens Roblox publishing. The single-key setup migrates
     itself on the first launch.
-  - **The colour popover's eyedropper** (`crates/rbx_eyedropper`): GPUI
+  - **The colour popover's eyedropper** (`crates/wavey_eyedropper`): GPUI
     cannot read the screen, so each platform asks its own. Linux uses the
     desktop portal's `Screenshot.PickColor` (Wayland too), falling back on
     X11 to a pointer grab and the root window's pixel. Windows uses a
@@ -3002,9 +3007,9 @@ both the plain fetch failure and the silent fall back to a default
   writer the Terrain Editor brought. Studio's themed templates (Village,
   Castle, Obby, …) are whole games built from Roblox's assets and are not
   redrawn here. An account switcher (one key per Roblox account) would be
-  an rbx-native addition, not Studio parity, real Studio has none.
+  an Wavey Studio addition, not Studio parity, real Studio has none.
 - [x] **Branch and merge place files**, with conflict resolution at the
-  property and script level. `rbx_dom::merge` merges a base and two
+  property and script level. `wavey_dom::merge` merges a base and two
   descendants of it three-way: instances added, removed or reparented,
   each property, attribute and the tag set on its own, a script's `Source`
   line by line, `Ref` properties compared by the instance they name.
@@ -3014,8 +3019,8 @@ both the plain fetch failure and the silent fall back to a default
   edited differently is a structured conflict (name, class, property,
   attribute, source hunk, parent, or removed-versus-changed) with base,
   ours and theirs values and a resolution API; nothing is written as
-  conflict markers. `rbxmerge` is a git merge driver for `.rbxl`, `.rbxm`,
-  `.rbxlx` and `.rbxmx` (`rbxmerge install` sets it up): a clean merge
+  conflict markers. `waveymerge` is a git merge driver for `.rbxl`, `.rbxm`,
+  `.rbxlx` and `.rbxmx` (`waveymerge install` sets it up): a clean merge
   exits 0; on conflicts it keeps our side, leaves a `<file>.merge.json`
   beside the file and exits 1. In the editor, File › Merge Place… merges
   another copy against a common base, and opening a place with a sidecar
@@ -3052,7 +3057,7 @@ both the plain fetch failure and the silent fall back to a default
   the palette): browse, search and edit a universe's DataStores from the
   editor, without a plugin or the Creator Hub page, through Open Cloud's
   v2 data store, ordered data store and memory store APIs
-  (`rbx_cloud::datastores`). Data stores with search and soft-deleted
+  (`wavey_cloud::datastores`). Data stores with search and soft-deleted
   ones on request; scopes (one, or all at once); keys by prefix, a page at
   a time; the entry as a foldable tree or raw JSON with its size, version,
   etag, times, UserIds and attributes; create, edit (JSON and size checked
@@ -3080,7 +3085,7 @@ both the plain fetch failure and the silent fall back to a default
   server), shaped after Roblox's built-in Studio MCP server (`studio/mcp.md`).
   Every tool takes the arguments real Studio's `StudioMCP` lists and answers
   in the shape it answers with, compared side by side against it. An MCP
-  client launches `rbxstudio --mcp`, a stdio bridge that reaches every open
+  client launches `waveystudio --mcp`, a stdio bridge that reaches every open
   editor over loopback; each editor session writes its own id, port and a
   random token to `<config>/mcp/<studio_id>.json` and closes any connection
   that does not open with that token. Every request is answered on the UI
@@ -3157,8 +3162,8 @@ both the plain fetch failure and the silent fall back to a default
     PC. That's delivery, not mapping, and I haven't pinned it down.
 
 - [x] **Unified agentic permission** (Creator Roadmap, Late 2026): one
-  permission model (`rbx_permissions`) for MCP clients and every kind of
-  plugin (Roblox, rbx-native Luau, WASM), and one page, Settings ›
+  permission model (`wavey_permissions`) for MCP clients and every kind of
+  plugin (Roblox, Wavey Studio Luau, WASM), and one page, Settings ›
   Permissions, to see and change it per agent. Capabilities: Look at your
   game, Edit your game, Script injection, Selection, Run code & playtest,
   Connect to the internet (per host), Publish & manage assets, Files on
@@ -3167,7 +3172,7 @@ both the plain fetch failure and the silent fall back to a default
   capability, never a prompt; Balanced by default, so uploads and file
   access start off). Plugins get Studio's plugin manager rules: a Roblox
   plugin is asked for each new HTTP host and for Script Injection the first
-  time it changes a script in the place; an rbx-native plugin's
+  time it changes a script in the place; an Wavey Studio plugin's
   `plugin.toml` sets its defaults. Every older check (the `dom.write`
   guard, `hasPermission`, the debugger API, HttpService hosts, the WASM
   grants) reads the one store now. Studio keeps MCP permissions per game on
@@ -3250,13 +3255,13 @@ both the plain fetch failure and the silent fall back to a default
   table already holds.
 - [x] **Performance heatmap: totals and models (beta)**, behind the
   `perf-models` switch. The Performance view gains Total and Physics:
-  `rbx_viewer::perf::models` weighs triangles, texture memory, instances,
+  `wavey_viewer::perf::models` weighs triangles, texture memory, instances,
   simulated parts, constraints, costly collision fidelities, dense meshes
   casting shadows, shadowed lights and blended overdraw into points, a
   documented estimate rather than Roblox's own costs. The 20 costliest
   models are ranked with a breakdown, and a click selects and frames one.
 - [x] **Module require graph (beta)**, behind the `require-graph`
-  switch: View › Require Graph, built on `rbx_audit::require_graph`,
+  switch: View › Require Graph, built on `wavey_audit::require_graph`,
   draws scripts and modules with their statically resolved requires,
   dashed unknown ones with their line, red cycles, amber client-to-server
   requires, and lists those with the unused modules. Clicks open the
@@ -3274,7 +3279,7 @@ both the plain fetch failure and the silent fall back to a default
   as Uploaded, Approved and Upcoming or Applied, with the "update in"
   countdown and Cancel. Steps are "set the icon the plan says is due now",
   so a late run catches up; they fire while the editor is open and from
-  `rbxstudio --update-planning-tick`, which Start registers with the OS (a
+  `waveystudio --update-planning-tick`, which Start registers with the OS (a
   systemd user timer, a launchd agent, a Task Scheduler task) and the last
   run removes. Open Cloud can set the icon with an API key, through the
   `legacy-universe:manage` game-icon route
@@ -3321,9 +3326,9 @@ both the plain fetch failure and the silent fall back to a default
   ring only that handle stays drawn (the held ring whole), and a trackball
   drag hides every ring, as in Studio. Transform and Edit Pivot keep their
   combined classic handles.
-- [x] **CSG on meshes** (`rbx_lua::csg::mesh`, behind the "Solid Modeling
+- [x] **CSG on meshes** (`wavey_lua::csg::mesh`, behind the "Solid Modeling
   On Meshes" beta, default off). Union, Intersect and Negate take
-  `MeshPart`s: the mesh (`rbx_mesh`, LOD 0) carves as its own triangles,
+  `MeshPart`s: the mesh (`wavey_mesh`, LOD 0) carves as its own triangles,
   fitted to the part the way the renderer fits it (`InitialSize` to
   `Size`), painted the part's colour. A mesh that isn't closed (an open
   edge, or an edge three or more triangles share, collapsed triangles
@@ -3372,11 +3377,11 @@ both the plain fetch failure and the silent fall back to a default
   `scripts/i18n-draft.py` drafts a new one through a local LibreTranslate,
   shown as "(machine translated)" until reviewed.
 
-### Play / Test (`rbx_play`, `shell::play`)
+### Play / Test (`wavey_play`, `shell::play`)
 Since 0.3.4 Play is Local Run (below). Everything in this section is the
 legacy client, picked in Settings › Files & recovery › Play client ("Legacy: Sober /
 Roséline"), and stays until 1.0.0.
-- [x] **Play without Roblox Studio** (`crates/rbx_play`, `shell/play`):
+- [x] **Play without Roblox Studio** (`crates/wavey_play`, `shell/play`):
   Play publishes a probed copy of the place over a private sandbox
   experience (Settings › Account), restarts its servers, opens it in the
   Roblox client (Sober on Linux) and embeds that window frameless over the
@@ -3397,7 +3402,7 @@ Roséline"), and stays until 1.0.0.
   script at that line (`shell/output/game.rs`). Joins and leaves drive the
   session but are not shown yet.
 - [x] **Client / Server views during Play** (`shell/play/live.rs`,
-  `rbx_play::{live, value}`, the probe's shared `live`/`codec` modules):
+  `wavey_play::{live, value}`, the probe's shared `live`/`codec` modules):
   the Explorer and Properties show the running game's tree for the
   tester's client or the server (ribbon toggle; tests open on Client), with
   properties polled for the selection, and property edits, renames,
@@ -3419,7 +3424,7 @@ Roséline"), and stays until 1.0.0.
   Editor, Animation) has the 3D view's room.
 - [x] **Test purchases (game passes, developer products, catalog items,
   bundles, subscriptions)**
-  (`rbx_play::market`, the probe's `market`/`market_ui` modules): the
+  (`wavey_play::market`, the probe's `market`/`market_ui` modules): the
   sandbox is a real published place, so `MarketplaceService`'s own prompts
   would charge real Robux. Play rewrites every
   `GetService("MarketplaceService")` in the published copy's scripts
@@ -3454,12 +3459,12 @@ Roséline"), and stays until 1.0.0.
   have delayed the editor's view; instead, on Linux with Sober, Play runs
   the real client inside an unprivileged user + network namespace with
   the bundled `slirp4netns` for internet and `tc netem` on its UDP in each
-  direction (`rbx_play::netsim`), so the game itself lags and Apply
+  direction (`wavey_play::netsim`), so the game itself lags and Apply
   changes a running test. TCP (asset downloads) and the editor's live view
   are not shaped, as in Studio. Default is Off, not Studio's Ideal Fiber.
   Shaping is measured by a UDP-echo integration test through the
   namespace; **not yet live-tested against a real Sober session.**
-- [x] **Network Simulator on Windows and macOS** (`rbx_play::netsim`
+- [x] **Network Simulator on Windows and macOS** (`wavey_play::netsim`
   `windivert` and `dummynet`): the Network tile works on both. Windows
   relaunches the editor once as an elevated helper (a UAC prompt) that
   loads WinDivert 2.2 at runtime (`WinDivert.dll` and `WinDivert64.sys`
@@ -3523,7 +3528,7 @@ Roséline"), and stays until 1.0.0.
   the real values. Checked in Roblox's engine (a Studio playtest with the
   stand-in switched on); not yet run end to end through Sober, since Play
   had no working Open Cloud key that day.
-- [x] **Controller Emulator** (`rbx_play::gamepad`,
+- [x] **Controller Emulator** (`wavey_play::gamepad`,
   `shell/controller_emulator`; Test › Controller): Studio's widget,
   Generic Gamepad, PS4, PS5, Xbox and Generic Handheld, drawn with the
   editor's own shapes, with clickable buttons, draggable analog sticks and
@@ -3597,7 +3602,7 @@ Roséline"), and stays until 1.0.0.
     the server `fps` metric (a `Heartbeat` count) stays meaningful under
     `UseFixedSimulation` is likewise unchecked.
 
-### Local Run (`rbx_sim`, `rbx_lua::server`, `shell::local_run`)
+### Local Run (`wavey_sim`, `wavey_lua::server`, `shell::local_run`)
 Our own Roblox runtime, written from scratch. It graduated out of Beta
 Features in 0.3.0 and is always on, and since 0.3.4 it's what Play starts
 (the legacy Sober / Roséline client stays a Settings choice until 1.0.0). Nothing in it is copied or translated
@@ -3623,14 +3628,14 @@ and written down as goldens. Plan and status in
   client keeps its streaming units between looks (`streaming::Units`),
   walking Workspace again only when the tree changes shape, and name
   labels start from the simulation's Humanoid list. `examples/bench_view`
-  in `rbx_sim` times the view from four sides. Far meshes stay at LOD 0:
+  in `wavey_sim` times the view from four sides. Far meshes stay at LOD 0:
   the real client still drew a 3,500-triangle mesh at full detail 670
   studs away, though the `RenderFidelity` docs give 250 and 500 stud
   steps. `Model.LevelOfDetail` StreamingMesh and SLIM need Roblox's
   cloud-baked meshes, which a local place doesn't have.
 - [x] **Physics and characters**: Rapier stepped at Roblox's adaptive
   rates, contacts, constraints and movers, terrain collision and water,
-  unions through `rbx_csg`; Humanoids (R6 and R15, walk, jump, climb,
+  unions through `wavey_csg`; Humanoids (R6 and R15, walk, jump, climb,
   seats, swimming, death), avatars (yours when signed in, cached offline,
   the Rig Builder noob otherwise), our own PlayerModule and Animate.
 - [x] **Game API**: 74% of the members game scripts can reach (functions
@@ -3643,7 +3648,7 @@ and written down as goldens. Plan and status in
   files what a new API dump adds.
 - [x] **Look and sound**: lighting, sky, materials, shadows and particles
   fitted to the real client (mean ΔE 1.55 over 76 scenes in
-  `crates/rbx_viewer/fidelity`), runtime GUI with a clean-room core GUI,
+  `crates/wavey_viewer/fidelity`), runtime GUI with a clean-room core GUI,
   3D sound, video and text-to-speech.
 - [x] **Escape menu Settings, like the real client**: Audio, Chat &
   Language, Display & Graphics and View & Controls with the client's rows,
@@ -3712,10 +3717,10 @@ and written down as goldens. Plan and status in
   instances, growing tables), MicroProfiler and ScriptProfiler, the
   Network Simulator over the run's own link.
 - [x] **Integration tests**: `*.integration.spec` files run from
-  `rbxlua test` on a fresh server with clients (add and remove players,
+  `waveylua test` on a fresh server with clients (add and remove players,
   act, run for, wait until, eval on a client), seeded, with the same JUnit
   output (`docs/testing.md`).
-- [x] **Bot players for load tests**: `rbxlua loadtest` and the Load test
+- [x] **Bot players for load tests**: `waveylua loadtest` and the Load test
   dock drive scripted players that walk, jump, click and fire remotes,
   watching server step time, memory and DataStore calls.
 - [x] **Record and replay**: a run saves a `.rbxnrec` and replays it with a
@@ -3751,7 +3756,7 @@ and written down as goldens. Plan and status in
   there).
 
 ### Platform
-- [x] **Offline mode** (`rbx_net`): every outside request goes through
+- [x] **Offline mode** (`wavey_net`): every outside request goes through
   one gate, which refuses at once while offline (no network detected,
   Settings › Account's switch, or `RBX_NATIVE_OFFLINE=1`) and re-probes
   when a request fails to connect; a title bar pill shows it. Checked with
@@ -3774,7 +3779,7 @@ and written down as goldens. Plan and status in
   the Windows items below.
 - [x] Windows-native texture fallback, when `setup.rbxcdn.com` cannot
   serve an `rbxasset://` file (offline, or absent from its packages),
-  `rbx_assets` reads it off a Roblox/Studio install on the same machine:
+  `wavey_assets` reads it off a Roblox/Studio install on the same machine:
   every `%LOCALAPPDATA%\Roblox\Versions\version-*` folder, newest first,
   looking in `content\`, then `PlatformContent\pc\`, then
   `PlatformContent\pc\textures\`. The last two are not optional: a real
@@ -3799,21 +3804,21 @@ and written down as goldens. Plan and status in
   *running*: it is headless, so no window, GPU surface or input path has
   been exercised on Windows. Launching the editor there is still open.
 - [x] Daily API-Dump sync (`.github/workflows/sync-api-dump.yml`).
-- [x] The viewer in a browser, `rbx_viewer` builds for
+- [x] The viewer in a browser, `wavey_viewer` builds for
   `wasm32-unknown-unknown` (`scripts/build-web.sh`) and runs on WebGPU
   with the same renderer, streaming loader, legacy-union booleans,
   fallbacks, quality levels (`Automatic` included) and camera controller
-  as `rbxview`, plus a read-only Explorer (Studio's service order and
-  default filter, shared through `rbx_viewer::services`) and Studio's
-  click selection (`pick::from_click`, now shared with `rbxstudio`).
+  as `waveyview`, plus a read-only Explorer (Studio's service order and
+  default filter, shared through `wavey_viewer::services`) and Studio's
+  click selection (`pick::from_click`, now shared with `waveystudio`).
   Switches for GUIs, local lights, shadows, bloom, colour correction,
   decals, materials, particles, beams, trails and the development GUI.
   Roblox's CDNs send no CORS headers, so a page cannot fetch assets
-  itself: `rbxview --serve` hosts the page and resolves assets for it
+  itself: `waveyview --serve` hosts the page and resolves assets for it
   through the same cache, anonymous delivery, Open Cloud key and
   `rbxasset://` content as the desktop tools, on loopback only. What it
   shares with the desktop build is verified against it: a close-up of a
-  union-heavy place differs from `rbxview --screenshot` by 0.24/255 on
+  union-heavy place differs from `waveyview --screenshot` by 0.24/255 on
   average, the overlay chips aside. Two things it needed that the native
   build had silently: WGSL's derivative-uniformity check, which a
   browser's compiler enforces and naga never did (turned off per module in
@@ -3835,9 +3840,9 @@ and written down as goldens. Plan and status in
 - [x] A job that rebuilds against the current Studio version and
   compares parsed output to reference dumps, to catch a format drift
   before a user does, the nightly API-dump sync now runs
-  `rbx_parser_cli`/`rbx_reflection`/`rbx_lua`'s tests with Studio's newest
+  `wavey_parser_cli`/`wavey_reflection`/`wavey_lua`'s tests with Studio's newest
   dump embedded before committing it, including a golden comparison of
-  every fixture's `rbxdump` output against `assets/tests/dumps/`. A
+  every fixture's `waveydump` output against `assets/tests/dumps/`. A
   failure blocks the commit. Ceiling: the fixtures are old saves, so this
   catches reflection drift (renamed/dropped enums, defaults), not a new
   binary chunk that only a fresh Studio save would contain.
@@ -3846,10 +3851,10 @@ and written down as goldens. Plan and status in
   Apple Silicon; the job keeps it from breaking between test runs.
 - [x] Releases and an auto-updater. A `v*` tag runs
   `.github/workflows/release.yml`: it fails unless the tag matches
-  rbx_studio's Cargo.toml version and CHANGELOG.md has notes for it, builds
+  wavey_studio's Cargo.toml version and CHANGELOG.md has notes for it, builds
   Windows, macOS and Linux with `RBX_NATIVE_RELEASE` set, packs
-  `rbxstudio-<version>-<target>.zip`/`.tar.gz` (an ad-hoc signed
-  `RbxNative.app` on macOS, with its icon) with the README, a cargo-about
+  `waveystudio-<version>-<target>.zip`/`.tar.gz` (an ad-hoc signed
+  `Wavey Studio.app` on macOS, with its icon) with the README, a cargo-about
   `THIRD-PARTY-LICENSES.html` and `THIRD-PARTY-EMBEDDED.txt` (luau-lsp,
   cloudflared, slirp4netns and the GPL/LGPL source offer), writes
   `SHA256SUMS`, signs it with minisign and publishes the Release.
@@ -3857,7 +3862,7 @@ and written down as goldens. Plan and status in
   non-prerelease, then download, signature and SHA-256 check, and a swap so
   the next launch runs the new version and says "Updated to vX.Y.Z" with a
   link to the notes. Linux and a bare macOS binary rename over the running
-  file, Windows moves the running exe to `rbxstudio.old.exe` (deleted on
+  file, Windows moves the running exe to `waveystudio.old.exe` (deleted on
   the next launch), a macOS bundle is swapped whole. Off in a Flatpak, when
   the install folder isn't writable, and in any build without a release
   version; Settings › Files & recovery › Updates has the switch and Check
@@ -3875,12 +3880,12 @@ and written down as goldens. Plan and status in
   (`io.github.chteau.rbx_native.Editor`, Freedesktop 26.08). Builds offline
   from source: `cargo-sources.json` for the workspace, luau-lsp from its tag
   with CMake, cloudflared from its tag with Go modules from
-  proxy.golang.org, and `RBX_BUNDLE_PROGRAMS=0` so `rbx_studio/build.rs`
+  proxy.golang.org, and `RBX_BUNDLE_PROGRAMS=0` so `wavey_studio/build.rs`
   embeds nothing and the editor finds those two on `PATH`. Permissions are
   Wayland/X11, `--device=dri`, network and Discord's IPC socket; files,
   keyring (oo7 over the Secret portal), `roblox://` and screenshots go
   through portals. No `org.freedesktop.Flatpak` talk-name, so what needs
-  the host degrades with a message (`rbx_play::sandbox::is_flatpak`): Play
+  the host degrades with a message (`wavey_play::sandbox::is_flatpak`): Play
   opens Sober through OpenURI without the device/controller options or
   exit tracking, the Linux network simulator, the controller emulator and
   update planning's systemd timer are off, and Vinegar/Sober installs
@@ -3892,7 +3897,7 @@ and written down as goldens. Plan and status in
   third-party font, icon set, 3D model source, built-in data set and
   embedded program, plus the projects ideas came from: owner, link,
   licence, whether the credit is required, and what it's used for. It's
-  generated from `assets/credits.toml`, which Help › About RbxNative
+  generated from `assets/credits.toml`, which Help › About Wavey Studio
   (Settings' About page) also reads, and a test keeps the two in step.
   Every package (release zips and tarballs, the AppImage, the Windows
   setup, the macOS app, the Flatpak and test builds) carries `CREDITS.md`
@@ -3901,8 +3906,8 @@ and written down as goldens. Plan and status in
   Promise's MIT, csg.js and rbx-dom's MIT). Free kits model cards name
   each model's own artists.
 
-### Collaboration (`rbx_presence`)
-- [x] **Live co-editing between rbx-native editors, and with Studio
+### Collaboration (`wavey_presence`)
+- [x] **Live co-editing between Wavey Studio editors, and with Studio
   through the Team Presence plugin (beta)**: edits travel as operations
   through the hosted presence relay's op log, end-to-end encrypted like
   presence itself (HKDF from the place secret → ChaCha20-Poly1305; the
@@ -3910,18 +3915,18 @@ and written down as goldens. Plan and status in
   inside Studio 0.743). Instances by `UniqueId` (paths for Studio, which
   cannot read it), last-writer-wins per property on a Lamport clock, script
   text merged three ways, remote edits undoable as steps of their own, and
-  a late joiner replays the log. Live-tested between two rbx-native editors
-  and between Studio and rbx-native on a real place; see
-  `crates/rbx_presence/README.md` for what was and was not verified.
-- [x] **Native Team Create keeps up with Studio releases (`rbx_tc`)**: the
+  a late joiner replays the log. Live-tested between two Wavey Studio editors
+  and between Studio and Wavey Studio on a real place; see
+  `crates/wavey_presence/README.md` for what was and was not verified.
+- [x] **Native Team Create keeps up with Studio releases (`wavey_tc`)**: the
   join picks the live Studio release's handshake values (clientsettings) or
-  the newest it has, a refused handshake on a newer release says RbxNative
+  the newest it has, a refused handshake on a newer release says Wavey Studio
   needs an update, an eviction by the same account elsewhere (`0x114`)
   opens Studio's "Multiple Sessions Detected" box (Studio's wording, our
   dialog) with Rejoin and Close, and the daily watchdog keeps a `team-create-watchdog`
   issue open while live Studio has no values. Checked with real Studio on
   the same account: Studio shows "Multiple Sessions Detected" (RCC-276)
-  when RbxNative takes its session, and RbxNative says so after joining
+  when Wavey Studio takes its session, and Wavey Studio says so after joining
   when the account was already in the session.
 
 ## What's planned
@@ -4087,7 +4092,7 @@ shipped or built and what can't be: `docs/research/devforum-requests/README.md`)
   link), `cpal` on Windows and macOS. The Windows and macOS output has only
   been type-checked, never heard
   ([AudioPlayer should have Play button](https://devforum.roblox.com/t/audioplayer-should-have-play-button-in-properties-pane/3790735)).
-- [x] **`plugin:SetClipboard(text)`** as an rbx-native plugin API addition:
+- [x] **`plugin:SetClipboard(text)`** as an Wavey Studio plugin API addition:
   puts text on the system clipboard, and takes its argument like Roblox's
   own string parameters (nil errors, a number is its text, anything else
   warns and goes in through `tostring`). Studio doesn't have it, so a plugin
@@ -4105,7 +4110,7 @@ shipped or built and what can't be: `docs/research/devforum-requests/README.md`)
   at start, DataStore/MemoryStore calls outside `pcall`, mesh, union, part
   and instance budgets and streamed parts read without `WaitForChild`, each
   linking to where it is. Save/Publish to Roblox runs it first, and
-  `rbxaudit --prepublish` does the same in CI. Rules in
+  `waveyaudit --prepublish` does the same in CI. Rules in
   `docs/prepublish-check.md`.
 - [x] **Free model kits in the Toolbox**: Poly Haven's CC0 models
   (public API, no key) browsed and imported in one click, scaled to studs
@@ -4121,7 +4126,7 @@ shipped or built and what can't be: `docs/research/devforum-requests/README.md`)
 
 ### Platform
 - [ ] 📋 **Android port of the whole app**: most of the people asking
-  about RbxNative are on phones and tablets, so the full editor should run
+  about Wavey Studio are on phones and tablets, so the full editor should run
   there too, not just a viewer. The renderer (wgpu on Vulkan/GLES) and the
   file formats port as they are; the big pieces are a GPUI back end for
   Android (or a touch shell around the same views), a touch-first layout
@@ -4380,7 +4385,7 @@ there. What each does live, and where it stands here:
 - [ ] 📋 **Material layering and finer PBR response** (Mid 2027): PBR
   textures layered under custom masks, plus controls for specular response
   and more accurate scattering and reflection. This lands in the material
-  pass that was calibrated against real captures (`rbx_materials`,
+  pass that was calibrated against real captures (`wavey_materials`,
   `MaterialVariant`, `SurfaceAppearance`). It needs new captures from real
   Studio once it ships, the same discipline the lighting model was built
   under, and not a stretch of today's constants.
@@ -4402,7 +4407,7 @@ there. What each does live, and where it stands here:
   Playback runs into the same problem as the `ForceField` shimmer: it puts a
   clock in a pass that `--screenshot` needs to be repeatable. So the likely
   split is a still frame (the clip's first) in the viewer and live playback
-  only in the UI Editor's preview. Import is an upload through `rbx_cloud`,
+  only in the UI Editor's preview. Import is an upload through `wavey_cloud`,
   like the 3D asset import item. The nearest existing relative is
   `ParticleEmitter`'s `Flipbook*` properties, which the particle renderer
   does not read yet either. Checked against API dump version-4f087c32742644ab on 2026-10-19: not shipped
@@ -4626,7 +4631,7 @@ and no amount of reverse engineering changes that:
   "What's been implemented").
 - **Roblox's exact physics and anti-cheat**: Local Run simulates physics
   with Rapier, fitted to recorded goldens, but Roblox's solver itself is
-  closed, and no real server authority is possible from rbx-native. That covers Roblox's new
+  closed, and no real server authority is possible from Wavey Studio. That covers Roblox's new
   Server Authority model too: client prediction, rollback and resimulation
   are engine behaviour, so only its settings can be edited here (see
   Play / Test).
@@ -4656,7 +4661,7 @@ reachable is the same workflow shape with a different backend:
    Inline AI code completion item under "Script authoring" above takes).
 2. The returned image is saved locally and, critically for staying
    format-compatible, **uploaded as a real Roblox image asset** through
-   the existing `rbx_cloud` Open Cloud client, the same path the 3D
+   the existing `wavey_cloud` Open Cloud client, the same path the 3D
    asset import item already uses, never embedded or referenced as a
    local file path inside the saved place.
 3. The result is applied through ordinary, real properties: a generated
@@ -4674,15 +4679,15 @@ real, workable shape rather than a rejected idea.
 
 ### Studio fallback
 
-A literal "Open in Studio" button (Vinegar/Wine) for anything rbx-native
+A literal "Open in Studio" button (Vinegar/Wine) for anything Wavey Studio
 genuinely can't do yet, with sync via a Rojo/Argon-style plugin. Reparenting
-the real Studio window into rbx-native's own was considered and rejected,
+the real Studio window into Wavey Studio's own was considered and rejected,
 Wine + Qt + X11 stacked together isn't worth it as an integrated Play
 engine, just as an escape hatch.
 
 ### Collaboration
 
-- [x] **Co-editing without an rbx-native host, and at scale**: the Worker
+- [x] **Co-editing without an Wavey Studio host, and at scale**: the Worker
   relay keeps the op log (ciphertext only), so Studio users alone can
   co-edit; a new host is handed the log by the peers that read it instead of
   starting empty; a 12,000 part change is posted in 16 requests instead of

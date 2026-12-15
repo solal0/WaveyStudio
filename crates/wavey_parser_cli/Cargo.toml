@@ -1,0 +1,51 @@
+[package]
+name = "wavey_parser_cli"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "waveydump"
+path = "src/main.rs"
+
+[[bin]]
+name = "waveylua"
+path = "src/lua/main.rs"
+
+[[bin]]
+name = "waveymerge"
+path = "src/merge/main.rs"
+
+[[bin]]
+name = "waveyaudit"
+path = "src/audit/main.rs"
+
+[dependencies]
+wavey_dom = { path = "../wavey_dom" }
+wavey_binary = { path = "../wavey_binary" }
+# Sniffed alongside wavey_binary: waveydump also reads .rbxlx/.rbxmx place files.
+wavey_xml = { path = "../wavey_xml" }
+wavey_reflection = { path = "../wavey_reflection", features = ["embedded-dump"] }
+# waveylua only: runs a Luau script against the loaded DOM.
+wavey_lua = { path = "../wavey_lua" }
+# waveylua loadtest and test: a Local Run server with bot players, and the
+# session integration specs run on.
+wavey_sim = { path = "../wavey_sim" }
+# waveyaudit only: the whole-place script security audit it prints.
+wavey_audit = { path = "../wavey_audit" }
+# waveyaudit --prepublish only: asks the asset service whether ids exist, and
+# reads meshes out of the local asset cache.
+wavey_web = { path = "../wavey_web" }
+wavey_assets = { path = "../wavey_assets" }
+# waveylua test only: Loren's `return function(t)` specs and Rojo project folders.
+wavey_loren = { path = "../wavey_loren" }
+# waveymerge only: the sidecar conflict file it leaves for the editor; both
+# already in Cargo.lock via other crates.
+serde_json = "1"
+base64 = "0.22"
+
+[dev-dependencies]
+# waveylua's integration tests write scripts and `--out` targets to disk;
+# already resolved in the lockfile via another crate's dev-dependencies.
+tempfile = "3"

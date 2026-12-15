@@ -34,13 +34,13 @@ nothing is drawn.
 
 ## What this meant for our writers (fixed on `fix/union-solidmeshholder`)
 
-- `rbx_binary` used to drop every `SolidMeshHolder` column (it was added
+- `wavey_binary` used to drop every `SolidMeshHolder` column (it was added
   for `marked.rbxl`'s legacy String column). Opening a Studio-made place and
-  saving it from rbx-native stripped the geometry from every union: they
+  saving it from Wavey Studio stripped the geometry from every union: they
   were invisible in Studio afterwards. The writer now drops only a column with
   no SharedString value (the legacy shape) and writes the geometry back
   byte for byte.
-- `rbx_xml` wrote it as `<SharedString>`, so Studio refused to open the
+- `wavey_xml` wrote it as `<SharedString>`, so Studio refused to open the
   re-saved `.rbxlx`. It now writes `<NetAssetRef>` and leaves out the
   legacy String shape.
 
@@ -85,7 +85,7 @@ weren't decoded.
 
 Probably yes for the drawing side, but untested. The container is simple.
 Positions, normals and colors are plain f32 arrays, and the index streams are
-byte deltas. We already compute all of that in `crates/rbx_viewer/src/scene/union/csg.rs`.
+byte deltas. We already compute all of that in `crates/wavey_viewer/src/scene/union/csg.rs`.
 Still unknown:
 
 - the meaning of the two leading bytes and the zero words (versions or
@@ -103,7 +103,7 @@ the fixture in place of Studio's, and check whether Studio draws it.
 
 Fixtures: `assets/tests/csg/TwoCubesUnion.rbxm` (Studio export) and
 `TwoCubesUnion.rbxmx` (trimmed from a Studio-saved `.rbxlx`). Round-trip
-tests: `crates/rbx_xml/tests/union_geometry_round_trip.rs`.
+tests: `crates/wavey_xml/tests/union_geometry_round_trip.rs`.
 
 ## `PhysicalConfigData` (observed 2026-11-23)
 
@@ -116,7 +116,7 @@ so the blob is the only thing that decides how a union collides.
   the frame is a list of convex hulls in the union's own space. Each hull is
   a vertex count, f32 positions, and its triangles in Edgebreaker CLERS
   order. The bits are packed MSB first, and the last word is right-aligned.
-  `crates/rbx_csg/src/csgphs.rs` re-encodes every Studio hull we saved back
+  `crates/wavey_csg/src/csgphs.rs` re-encodes every Studio hull we saved back
   to the same bytes.
 - Studio ignores a frame that does not declare its content size: the union
   then collides as a box. Our writer emits single-segment raw blocks.
@@ -125,7 +125,7 @@ so the blob is the only thing that decides how a union collides.
   hole open.
 
 What we write: `Hull` is a quickhull of the result. `Default` and `Precise`
-use our own approximate convex decomposition (`rbx_csg::decompose`): it
+use our own approximate convex decomposition (`wavey_csg::decompose`): it
 cuts along axis planes until every piece is within 2% (`Default`) or 0.2%
 (`Precise`) of its own hull. Setting `CollisionFidelity` in the editor
 rewrites the blob.

@@ -1,0 +1,21 @@
+[package]
+name = "wavey_audio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Sound output and a run's mixer, shared by Wavey Studio and Wavey Player"
+
+[dependencies]
+futures = "0.3"
+wavey_dom = { path = "../wavey_dom" }
+wavey_sim = { path = "../wavey_sim", default-features = false }
+
+# The PulseAudio protocol in pure Rust (PipeWire speaks it too), so nothing
+# links against libasound or libpulse.
+[target.'cfg(target_os = "linux")'.dependencies]
+pulseaudio = "0.3"
+
+# WASAPI and Core Audio.
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+cpal = "0.15"

@@ -1,4 +1,4 @@
-# Link the MSVC C runtime statically on Windows. Without this, rbxstudio.exe
+# Link the MSVC C runtime statically on Windows. Without this, waveystudio.exe
 # imports VCRUNTIME140.dll, VCRUNTIME140_1.dll and MSVCP140.dll, which a clean
 # Windows install doesn't have: the exe exits with STATUS_DLL_NOT_FOUND
 # (0xC0000135) unless the user installs the Visual C++ Redistributable first.
@@ -19,7 +19,13 @@ rustflags = ["-C", "split-debuginfo=unpacked"]
 # dev dependencies, for when you want to actually use a debug build. The
 # unoptimised editor rebuilds in seconds but its UI runs at about half the
 # frame rate while you orbit a big place (20 against 35-40 shown frames a
-# second on marked.rbxl). Only `rbx_studio` is rebuilt, so switching back and
+# second on marked.rbxl). Only `wavey_studio` is rebuilt, so switching back and
 # forth with a plain `cargo run` costs one optimised compile of the editor.
 [alias]
-run-smooth = ["run", "-p", "rbx_studio", "--bin", "rbxstudio", "--config", "profile.dev.package.rbx_studio.opt-level=3", "--"]
+run-smooth = ["run", "-p", "wavey_studio", "--bin", "waveystudio", "--config", "profile.dev.package.wavey_studio.opt-level=3", "--"]
+
+# No incremental caches: they grew `target/debug/incremental` to 80 GB and
+# filled the disk (owner, 2026-12-09). A rebuild of a changed crate costs a
+# little more; nothing else changes.
+[build]
+incremental = false

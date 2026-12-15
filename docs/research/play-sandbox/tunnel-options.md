@@ -26,13 +26,13 @@ Local read-only probe: `tailscale version` gives 1.102.4, and `tailscale funnel 
 
 Why cloudflared first:
 - One static binary, no login, so Play works with no extra setup.
-- `cloudflared tunnel --url http://127.0.0.1:PORT` prints the `https://<words>.trycloudflare.com` URL on stderr, which rbxstudio can scrape. [Reported]
+- `cloudflared tunnel --url http://127.0.0.1:PORT` prints the `https://<words>.trycloudflare.com` URL on stderr, which waveystudio can scrape. [Reported]
 - A random URL per run is unguessable, which helps a little but is not authentication.
 
 Why Funnel as fallback:
 - Needs HTTPS on 443, 8443 or 10000, a `*.ts.net` cert, and the `funnel` node attribute in the tailnet policy. [Verified] (Tailscale Funnel docs)
 - Stable URL, one-line command, `funnel reset` to tear down. [Verified] (local `--help`)
-- The user must be logged in to Tailscale and have Funnel enabled in the admin console; rbxstudio cannot do that for them.
+- The user must be logged in to Tailscale and have Funnel enabled in the admin console; waveystudio cannot do that for them.
 
 Self-hosted options (frp, rathole, sish, Pangolin) suit users with a VPS. Offer them through a "custom command" setting, not as defaults.
 
@@ -54,7 +54,7 @@ Self-hosted options (frp, rathole, sish, Pangolin) suit users with a VPS. Offer 
 
 ## Authenticating the probe
 
-1. **Per-session token**: rbxstudio generates 128+ random bits at Play, injects it into the probe (in-memory DOM only), and the probe sends it as `X-Probe-Token`. The server compares in constant time and answers 404 (not 401) otherwise.
+1. **Per-session token**: waveystudio generates 128+ random bits at Play, injects it into the probe (in-memory DOM only), and the probe sends it as `X-Probe-Token`. The server compares in constant time and answers 404 (not 401) otherwise.
 2. Bind the server to 127.0.0.1; the tunnel process is the only way in.
 3. Session id plus sequence number per message, so replays are dropped.
 4. Body size and rate limits, and a hard timeout that stops server and tunnel when Play ends.
@@ -62,11 +62,11 @@ Self-hosted options (frp, rathole, sish, Pangolin) suit users with a VPS. Offer 
 6. The token is inside the published place, so make it session-scoped: new per Play, never reused. The place is private and anonymized, so exposure is limited. [Inferred]
 7. Script source and instance diffs pass through the tunnel vendor; say so in the UI.
 
-## How rbxstudio would manage the tunnel
+## How waveystudio would manage the tunnel
 
 - A `TunnelProvider` trait: `start(local_port) -> Result<PublicUrl>` and `stop()`. Implementations: `Cloudflared`, `TailscaleFunnel`, `CustomCommand` (user template plus a regex that extracts the URL).
 - Spawn with `std::process::Command`, read stderr lines until the URL appears or a ~20 s timeout. Kill the child on Play stop, window close and panic (guard type with `Drop`).
-- Funnel: prefer the foreground `tailscale funnel <port>` held as a child, because `--bg` state is machine-wide and persists; if `--bg` is used, call `tailscale funnel reset` only for config rbxstudio created. [Inferred]
+- Funnel: prefer the foreground `tailscale funnel <port>` held as a child, because `--bg` state is machine-wide and persists; if `--bg` is used, call `tailscale funnel reset` only for config waveystudio created. [Inferred]
 - Locate binaries on PATH, then a settings path. Offer a one-click download of the official cloudflared release with checksum verification rather than silently bundling.
 - Health check: GET `/healthz` through the public URL with the token before publishing, so a broken tunnel fails before the slow publish.
 - Settings: provider, custom command, keep tunnel between sessions (off by default).

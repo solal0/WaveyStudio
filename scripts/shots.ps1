@@ -13,9 +13,9 @@ New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $Fix = if ($env:RBX_FIXTURES) { $env:RBX_FIXTURES } else { "../rbx-native-fixtures/places" }
 
 # No ionice/nice equivalent attempted here, see check.ps1's own note.
-cargo build --release -p rbx_viewer 2>&1 | Select-String -Pattern '^(error|warning)'
+cargo build --release -p wavey_viewer 2>&1 | Select-String -Pattern '^(error|warning)'
 
-$Viewer = Join-Path "target" (Join-Path "release" "rbxview.exe")
+$Viewer = Join-Path "target" (Join-Path "release" "waveyview.exe")
 
 function Invoke-Shot {
     param(

@@ -3,10 +3,10 @@ resolver = "2"
 members = ["crates/*"]
 
 # The oldest Rust that builds the whole tree: wasmtime 49 (WASM plugins
-# through rbx_wasm) asks for 1.96, so cargo says so up front instead of
+# through wavey_wasm) asks for 1.96, so cargo says so up front instead of
 # failing deep in a dependency.
 [workspace.package]
-# The app's release version: the editor and rbx_net (whose User-Agent every
+# The app's release version: the editor and wavey_net (whose User-Agent every
 # HTTP request sends) both take it from here.
 version = "0.3.5"
 edition = "2021"
@@ -29,7 +29,7 @@ debug = "line-tables-only"
 
 # Thin LTO across crates, so the editor can inline GPUI's and the DOM's small
 # functions the way it already does its own. Measured on a clean `--release`
-# build of `rbxstudio` with 4 jobs, it cost no more than no LTO at all (about
+# build of `waveystudio` with 4 jobs, it cost no more than no LTO at all (about
 # 1930 CPU-seconds against 2040 to 2190 over two runs, since code nothing calls
 # is dropped before it is compiled) for a binary 0.3% bigger. Fat LTO is the
 # one that takes far longer, for little more.
@@ -46,14 +46,14 @@ gpui-kit-assets = { opt-level = 3 }
 gpui-pre-macros = { opt-level = 3 }
 gpui-pre-platform = { opt-level = 3 }
 rustybuzz = { opt-level = 3 }
-# The editor itself (`rbx_studio`) stays at opt-level 0 on purpose. It is one
+# The editor itself (`wavey_studio`) stays at opt-level 0 on purpose. It is one
 # very large crate, and once it's optimised, LLVM's cross-unit inlining means
 # an edit anywhere re-optimises most of it: a one-line change took ~145 s to
 # rebuild at opt-level 3 (~100 s at 1) against ~18 s unoptimised. What used to
 # need it optimised, the per-frame pixel loops (an unoptimised offscreen frame
-# swapped to BGRA cost over 100 ms), lives in `rbx_pixels`, which is.
-rbx_pixels = { opt-level = 3 }
-rbx_viewer = { opt-level = 3 }
+# swapped to BGRA cost over 100 ms), lives in `wavey_pixels`, which is.
+wavey_pixels = { opt-level = 3 }
+wavey_viewer = { opt-level = 3 }
 # wgpu's shader validator recurses once per nested block, and unoptimised its
 # frames are big enough to overflow a macOS background thread's stack (512 KiB)
 # while the headless renderer behind Settings' preview compiles our shaders.
@@ -62,7 +62,7 @@ naga = { opt-level = 3 }
 wgpu-core = { opt-level = 3 }
 # The terrain mesher and codecs run on every brush step: unoptimised, one
 # chunk's re-mesh alone takes tens of milliseconds.
-rbx_terrain = { opt-level = 3 }
+wavey_terrain = { opt-level = 3 }
 taffy = { opt-level = 3 }
 ttf-parser = { opt-level = 3 }
 # The GUI's own text stack, for the same reason again: the UI editor's canvas
@@ -89,10 +89,6 @@ flite-rs = { opt-level = 3 }
 # `EditorState::add_selection` and a few other marked additions (see
 # `vendor/README.md`); drop this once upstream exposes an equivalent.
 [patch.crates-io]
-# Native Team Create: `vendor/rustls` is rustls 0.23.44 unchanged but for the
-# marked rbx-native addition that sends Roblox's two private ClientHello
-# extensions (see `vendor/README.md`).
-rustls = { path = "vendor/rustls" }
 gpui-base = { path = "vendor/gpui-base" }
 # Hover states ease in and out instead of snapping: `vendor/gpui-pre` is
 # gpui-pre 0.3.4 unchanged but for the marked hover-transition addition (see
@@ -104,7 +100,7 @@ gpui-pre-apple = { path = "vendor/gpui-pre-apple" }
 # Same alpha blending fix for Windows (DirectX): `vendor/gpui-pre-windows`.
 gpui-pre-windows = { path = "vendor/gpui-pre-windows" }
 # Luau as live Roblox ships it (see `vendor/README.md` and
-# `rbx_lua::LUAU_VERSION`): mlua's unreleased master is the first with the
+# `wavey_lua::LUAU_VERSION`): mlua's unreleased master is the first with the
 # Luau 0.747 C API (the `integer` type is gone, so the type tags moved), and
 # `vendor/luau0-src` is luau0-src 0.24.0 with its Luau sources swapped for
 # upstream 0.748's. Back to crates.io once mlua releases a Luau >= 0.748.

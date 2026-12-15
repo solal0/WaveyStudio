@@ -1,0 +1,49 @@
+# Every file Wavey Core Content serves, where it comes from and under which
+# licence (spec §7.8 item 4). `cargo test -p wavey_core_content` fails when
+# this list, the files under content/ and the table in src/lib.rs disagree.
+#
+# Files under content/ are written by scripts/wavey/gen_core_content.py,
+# drawn and synthesised from nothing by Wavey: CC0-1.0, no Roblox source.
+# Fonts are the OFL fonts upstream already ships in assets/fonts.
+
+[generated]
+source = "scripts/wavey/gen_core_content.py"
+license = "CC0-1.0"
+files = [
+    "sky/moon.jpg",
+    "sky/sky512_bk.tex",
+    "sky/sky512_dn.tex",
+    "sky/sky512_ft.tex",
+    "sky/sky512_lf.tex",
+    "sky/sky512_rt.tex",
+    "sky/sky512_up.tex",
+    "sky/sun.jpg",
+    "sounds/action_falling.ogg",
+    "sounds/action_footsteps_plastic.mp3",
+    "sounds/action_get_up.mp3",
+    "sounds/action_jump.mp3",
+    "sounds/action_jump_land.mp3",
+    "sounds/action_swim.mp3",
+    "sounds/clickfast.wav",
+    "sounds/impact_water.mp3",
+    "sounds/uuhhh.mp3",
+    "textures/face.png",
+    "textures/particles/fire_main.dds",
+    "textures/particles/smoke_main.dds",
+    "textures/particles/sparkles_main.dds",
+    "textures/SpawnLocation.png",
+    "textures/ui/GuiImagePlaceholder.png",
+]
+
+[fonts]
+source = "assets/fonts (Manrope, JetBrains Mono)"
+license = "OFL-1.1"
+notices = ["assets/fonts/OFL-Manrope.txt", "assets/fonts/OFL-JetBrainsMono.txt"]
+files = [
+    "fonts/wavey/JetBrainsMono-Medium.ttf",
+    "fonts/wavey/JetBrainsMono-Regular.ttf",
+    "fonts/wavey/Manrope-Bold.ttf",
+    "fonts/wavey/Manrope-Medium.ttf",
+    "fonts/wavey/Manrope-Regular.ttf",
+    "fonts/wavey/Manrope-SemiBold.ttf",
+]

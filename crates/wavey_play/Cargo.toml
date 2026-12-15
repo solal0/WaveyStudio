@@ -1,0 +1,80 @@
+[package]
+name = "wavey_play"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+wavey_dom = { path = "../wavey_dom" }
+# Property types for decoding live values (`value`, `live`).
+wavey_reflection = { path = "../wavey_reflection" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Per-Play session token.
+getrandom = "0.3"
+# `launchData` in the roblox:// join URI.
+percent-encoding = "2"
+# Parsing scripts to instrument them for the Play debugger (`instrument`);
+# the version wavey_studio already uses.
+full_moon = { version = "3", features = ["luau"] }
+# Compiles execute_luau's client code to bytecode for the probe's interpreter,
+# and syntax-checks the probe's Luau sources in tests; already built for wavey_lua.
+mlua = { version = "0.12", features = ["luau"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Embedding the client window; same version wavey_studio uses.
+x11rb = { version = "0.13", features = ["xinput", "shape", "xtest"] }
+# `PR_SET_PDEATHSIG` for the tunnel child (`tunnel`); already in the tree.
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# The Roblox player on macOS (`mac_client`): finding it, bringing it to the
+# front; same versions wavey_studio uses.
+objc2 = "0.6"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSEnumerator", "NSString"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "libc",
+    "NSRunningApplication",
+] }
+# Hashes of the network helper's files, checked after the root install.
+sha2 = "0.10"
+# Ending the tunnel's process group (`tunnel`); already in the tree.
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+# Embedding RobloxPlayerBeta's window; same version wavey_studio uses. The
+# network simulator adds: WinDivert.dll loaded at runtime (LibraryLoader),
+# the elevated helper (Shell, Registry for SHELLEXECUTEINFOW, Pipes,
+# FileSystem, IO, Security), the client's UDP ports (IpHelper, WinSock), a
+# 1 ms timer (Media) and stopping the WinDivert driver (Services). Whether
+# Roblox still runs after the shell hand-off (ToolHelp) and child processes
+# dying with the editor (JobObjects).
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Media",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_Networking_WinSock",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_Storage_Xps",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_IO",
+    "Win32_System_JobObjects",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Pipes",
+    "Win32_System_Registry",
+    "Win32_System_Services",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+# The examples write the places they launch.
+wavey_binary = { path = "../wavey_binary" }
+# tests/sober_config.rs: a scratch Sober config directory; already in the lock.
+tempfile = "3"

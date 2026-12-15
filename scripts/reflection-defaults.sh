@@ -5,7 +5,7 @@
 # properties are one value saved under another name (`Size` as `size`,
 # `Color` as `Color3uint8`); rbx-dom records both, generated from Studio
 # itself. This keeps only those two things, for the value types
-# `rbx_reflection` converts (see its `extras` module).
+# `wavey_reflection` converts (see its `extras` module).
 #
 # Pinned to one rbx-dom commit so a rerun is reproducible; bump RBX_DOM_REV
 # to take a newer Studio's data.

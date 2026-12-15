@@ -1,7 +1,7 @@
 # Twemoji
 
 The emoji the Device Simulator's keyboard cover shows
-(`crates/rbx_studio/src/workspace_view/device/keyboard.rs`), from
+(`crates/wavey_studio/src/workspace_view/device/keyboard.rs`), from
 [jdecked/twemoji](https://github.com/jdecked/twemoji) 15.1.0,
 `assets/svg/`, one file per code point.
 

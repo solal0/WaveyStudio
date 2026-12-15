@@ -1,6 +1,6 @@
 # Plugins
 
-rbx-native runs two kinds of plugin inside the editor: real Roblox Studio
+Wavey Studio runs two kinds of plugin inside the editor: real Roblox Studio
 plugins (Luau, written against Studio's `plugin` API) and its own native
 plugins (Luau or WebAssembly, described by a `plugin.toml`).
 
@@ -12,15 +12,15 @@ Examples live in `examples/plugins/`:
 
 ## Where plugins are loaded from
 
-- Roblox plugins: rbx-native's own plugins folder (`<config dir>/plugins`,
-  e.g. `~/.config/rbx-native/plugins`, or `RBX_STUDIO_PLUGINS_DIR`) and,
+- Roblox plugins: Wavey Studio's own plugins folder (`<config dir>/plugins`,
+  e.g. `~/.config/wavey/plugins`, or `RBX_STUDIO_PLUGINS_DIR`) and,
   unless switched off in Manage Plugins, Roblox Studio's own `Plugins`
   folder (`%LOCALAPPDATA%\Roblox\Plugins`, `~/Documents/Roblox/Plugins`, or
   the Vinegar prefix's on Linux). A `.lua`/`.luau` file runs as one `Script` named
   after the file. A `.rbxm`/`.rbxmx` runs every enabled `Script` in it
   (`LocalScript`s and `ModuleScript`s are not started); `require` resolves
   the `ModuleScript`s inside the same file.
-- Native plugins: one folder per plugin inside rbx-native's plugins folder,
+- Native plugins: one folder per plugin inside Wavey Studio's plugins folder,
   each with a `plugin.toml`.
 
 Each plugin gets its own Luau VM. The plugin manager lists every plugin with
@@ -34,18 +34,18 @@ kind; every word typed has to match.
 Manage Plugins has a second tab, Popular plugins (also Plugins › Popular on
 the ribbon). It lists the free Creator Store plugins verified to run here
 (the table under [Community plugins](#community-plugins)), each with its
-store icon, creator, live vote count and a "Runs in rbx-native" badge.
+store icon, creator, live vote count and a "Runs in Wavey Studio" badge.
 Install downloads the plugin from Roblox and starts it right away, without
 restarting the others; Uninstall stops it and deletes its file; Update shows
 when the store's copy changed since you installed it. The search field
 finds any other free plugin on the store (no badge: those weren't tested).
 
-- rbx-native ships no plugin code. The catalog in
+- Wavey Studio ships no plugin code. The catalog in
   `shell/plugins/catalog/list.rs` is ids, names and our own one-line
   descriptions; the plugin itself comes from Roblox at install time.
-- The store data (details, search, icons) uses Roblox's anonymous public
-  routes. The download needs your Open Cloud key (Home › Manage key), as
-  Roblox refuses anonymous plugin downloads.
+- The store data (details, search, icons) and the download use Roblox's
+  anonymous public routes. A plugin Roblox only serves to a signed-in
+  account can't be installed: Wavey never signs in.
 - Installed plugins land in the plugins folder as `<name>.rbxm`;
   `<config dir>/plugin-catalog.json` remembers which file is which store id
   and the store's update time it was downloaded at.
@@ -98,7 +98,7 @@ into one step that ends at the plugin's next
 arc builder, Roact + StudioComponents) is the reference plugin: it runs
 from a plain `.rbxm`: its window over the 3D view, the direction buttons,
 **Render**, **Render All** and undo. The `run_plugin` example
-(`cargo run -p rbx_lua --example run_plugin -- place.rbxl plugin.rbxm`)
+(`cargo run -p wavey_lua --example run_plugin -- place.rbxl plugin.rbxm`)
 runs a plugin headless; `RUN_PLUGIN_SELECT=<name>` selects a part and
 `RUN_PLUGIN_CLICK=<text>` clicks a widget element by its text.
 
@@ -181,7 +181,7 @@ coroutine), the deprecated lowercase spellings, services made on demand,
 `plugin:Activate` handing the plugin the 3D view's mouse, and images in
 plugin GUIs drawn once they arrive.
 
-## rbx-native additions
+## Wavey Studio additions
 
 Available to every plugin, Roblox or native:
 
@@ -267,14 +267,14 @@ a plugin that walks a very large place in one call can run out of fuel.
 - Roblox's built-in plugins (Toolbox, Terrain Editor, …): they ship inside
   the Studio install and are written against internal Studio services and
   security levels that no plugin file is granted.
-- Pixel-faithful plugin UI: widgets are drawn by rbx-native's own renderer
+- Pixel-faithful plugin UI: widgets are drawn by Wavey Studio's own renderer
   and theme, so layout and styling can differ from Studio.
 - CSG: `plugin:Union`, `Separate` and `Negate` raise an error naming the
   missing support.
 - Features that need Roblox's servers or client: `GetStudioUserId` returns 0,
   `MarketplaceService` raises an error, and `PluginMouse` button and move
   signals never fire (`Hit` and `Target` follow the 3D view's hover).
-- Luau rbx-native plugins without `dom.write` cannot change the place, but
+- Luau Wavey Studio plugins without `dom.write` cannot change the place, but
   the check covers property, attribute and tag writes, reparenting,
   `Destroy`, `ClearAllChildren`, `PivotTo` and `Instance.new(class,
   parent)`; WebAssembly is the stricter sandbox.

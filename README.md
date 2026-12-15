@@ -1,12 +1,12 @@
 <br/>
 <div align="center">
     <h1 align="center">
-        rbx-native
+        Wavey Studio
     </h1>
     <br>
     <br>
     <a href="https://github.com/chteau/rbx-native">
-        <img src="assets/icons/brand/rbxnative-logo.svg" alt="rbx-native logo" width="100">
+        <img src="assets/icons/brand/rbxnative-logo.svg" alt="Wavey Studio logo" width="100">
     </a>
     <br>
     <br>
@@ -22,10 +22,9 @@
     <br/>
 </div>
 
-rbx-native is a Roblox Studio replacement for Linux, Windows and macOS,
+Wavey Studio is a Roblox Studio replacement for Linux, Windows and macOS,
 written from scratch in Rust. It reads and writes place and model files
-(binary and XML), renders them with wgpu, runs Luau, talks to Open Cloud,
-and the editor tries to look and feel as close to Studio as I can get it.
+(binary and XML), renders them with wgpu, runs Luau, and the editor tries to look and feel as close to Studio as I can get it.
 It can also play your game on its own runtime, no Roblox client needed and
 no internet either.
 
@@ -43,10 +42,10 @@ by Roblox Corporation, and "Roblox" is their trademark.
 
 ## Status
 
-Pre-alpha, but moving fast. The file format side (`rbx_dom`, `rbx_binary`,
-`rbx_xml`, `rbx_reflection`, `rbx_mesh`) is solid and round-trip tested on
-real files. The viewer (`rbx_viewer`) and the editor (`rbx_studio`, binary
-`rbxstudio`) work on real places: you can open them, edit them, script them,
+Pre-alpha, but moving fast. The file format side (`wavey_dom`, `wavey_binary`,
+`wavey_xml`, `wavey_reflection`, `wavey_mesh`) is solid and round-trip tested on
+real files. The viewer (`wavey_viewer`) and the editor (`wavey_studio`, binary
+`waveystudio`) work on real places: you can open them, edit them, script them,
 animate rigs and playtest, with the Roblox client or without it. A lot is
 still approximated or missing though.
 [ROADMAP.md](ROADMAP.md) has the full list of what's done, what's faked and
@@ -59,17 +58,13 @@ what's out of scope on purpose.
 - **Local Run.** Test › Play plays your place right in the 3D view
   on our own runtime, written from scratch. No Roblox client, no Studio, no
   sandbox publish, and it works offline. Play Here, Run and Server &
-  Clients are there too, on Studio's keys. It's the default Play now; the
-  old Sober / Roséline client is still in Settings › Files & recovery › Play client as
-  "Legacy" until 1.0.0
+  Clients are there too, on Studio's keys
 - **Offline mode.** With no internet the whole app keeps working from the
   cache, and what needs Roblox is greyed out and says so. Test › Offline ›
   Make available offline packs a place's assets so it plays with no network
 - **Script Sync**, Studio's built-in one. Right-click a folder in the
   Explorer, Sync with Directory, and the scripts stay synced both ways with
   plain `.luau` files on disk. No Rojo or Argon project needed
-- **Team Presence is on by default.** You see who else is in the place,
-  their camera, selection and open script. Live co-editing stays a beta
 - **A Roblox Studio Dark theme**, Studio's own colours read straight from
   Studio, next to Default, Light and High contrast
 - **Every Home and Model button from Studio 0.748.** Attachment,
@@ -102,7 +97,7 @@ something's broken anyway, open an issue.
 |---|---|
 | Linux (X11) | Main target. I use it on this every day. |
 | Windows | **Supported, the editor runs.** CI runs clippy, the build and the tests on `windows-latest` for every change. Known gaps are listed under [Platform](ROADMAP.md#platform) in the roadmap. If something breaks on your machine, please open an issue. |
-| macOS | **Supported, tested on Apple Silicon.** CI runs clippy, the build and the tests on `macos-latest` too. Play (Local Run) runs in the 3D view like everywhere else, since it's our own runtime. The legacy Play with the real Roblox client works differently: macOS has no way to put another app's window inside ours, so Roblox opens full screen instead (it needs Accessibility access for that, otherwise it stays windowed), the 3D view gets blurred with a note and a Show Roblox button, and the game gets an RbxNative panel (F8) with Output, stats and the debugger's step buttons. |
+| macOS | **Supported, tested on Apple Silicon.** CI runs clippy, the build and the tests on `macos-latest` too. Play (Local Run) runs in the 3D view like everywhere else, since it's our own runtime. The legacy Play with the real Roblox client works differently: macOS has no way to put another app's window inside ours, so Roblox opens full screen instead (it needs Accessibility access for that, otherwise it stays windowed), the 3D view gets blurred with a note and a Show Roblox button, and the game gets an Wavey Studio panel (F8) with Output, stats and the debugger's step buttons. |
 | Wayland | Works, but without pointer lock (the cursor isn't captured). |
 
 ## Installing
@@ -158,16 +153,15 @@ That builds everything. The binaries you get:
 
 | Binary | Crate | What it does |
 |---|---|---|
-| `rbxdump` | `rbx_parser_cli` | Prints the instance tree of a `.rbxm`/`.rbxl`/`.rbxlx`/`.rbxmx` file. `--roundtrip <file>` writes the file back out and diffs it against the original. |
-| `rbxlua` | `rbx_parser_cli` | Runs a Luau script against a place file (`rbxlua place.rbxl script.luau [--out out.rbxl] [--print-changes]`), or runs the place's TestEZ specs (`rbxlua test place.rbxl [--junit out.xml]`, see [`docs/testing.md`](docs/testing.md)). |
-| `rbxaudit` | `rbx_parser_cli` | Checks a place's scripts for remote security problems (`rbxaudit place.rbxl`), or runs the whole [pre-publish check](docs/prepublish-check.md) (`rbxaudit --prepublish [--offline] [--json] place.rbxl`). Prints one line per finding (or JSON) and exits 1 if any is High, so you can use it in CI. |
-| `rbxview` | `rbx_viewer` | A standalone 3D viewer (`rbxview place.rbxl [--screenshot out.png]`), and the server for the browser build (`rbxview --serve`, see below). |
-| `rbxstudio` | `rbx_studio` | The editor (`rbxstudio [--select <name-or-path>] [--run <script.luau>] [--verbose] <place>`, `--help` for the rest). |
-| `rbxcloud` | `rbx_cloud` | A small Open Cloud CLI (`whoami`, `list`, `download`, `asset`). |
+| `waveydump` | `wavey_parser_cli` | Prints the instance tree of a `.rbxm`/`.rbxl`/`.rbxlx`/`.rbxmx` file. `--roundtrip <file>` writes the file back out and diffs it against the original. |
+| `waveylua` | `wavey_parser_cli` | Runs a Luau script against a place file (`waveylua place.rbxl script.luau [--out out.rbxl] [--print-changes]`), or runs the place's TestEZ specs (`waveylua test place.rbxl [--junit out.xml]`, see [`docs/testing.md`](docs/testing.md)). |
+| `waveyaudit` | `wavey_parser_cli` | Checks a place's scripts for remote security problems (`waveyaudit place.rbxl`), or runs the whole [pre-publish check](docs/prepublish-check.md) (`waveyaudit --prepublish [--offline] [--json] place.rbxl`). Prints one line per finding (or JSON) and exits 1 if any is High, so you can use it in CI. |
+| `waveyview` | `wavey_viewer` | A standalone 3D viewer (`waveyview place.rbxl [--screenshot out.png]`), and the server for the browser build (`waveyview --serve`, see below). |
+| `waveystudio` | `wavey_studio` | The editor (`waveystudio [--select <name-or-path>] [--run <script.luau>] [--verbose] <place>`, `--help` for the rest). |
 
 ### The viewer in a browser
 
-`rbxview` also builds for the web with WebGPU (a recent Chrome, Edge, Firefox
+`waveyview` also builds for the web with WebGPU (a recent Chrome, Edge, Firefox
 or Safari). Same renderer, asset streaming, unions, quality levels and camera,
 plus a read-only Explorer and click selection like in Studio:
 
@@ -175,18 +169,17 @@ plus a read-only Explorer and click selection like in Studio:
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.128 --locked   # the lockfile's wasm-bindgen
 ./scripts/build-web.sh                                        # or scripts/build-web.ps1
-rbxview --serve crates/rbx_viewer/web [place.rbxl] [--port 8123]
+waveyview --serve crates/wavey_viewer/web [place.rbxl] [--port 8123]
 ```
 
 Open <http://127.0.0.1:8123/> and drop a place or model file on the page (a
 place passed to `--serve` opens by itself). Browsers can't fetch Roblox's
-assets directly because their CDNs send no CORS headers, so `rbxview --serve`
-fetches them for the page, using the same disk cache and optional Open Cloud
-key as the desktop tools. It only listens on localhost. You can add
+assets directly because their CDNs send no CORS headers, so `waveyview --serve`
+fetches them for the page, using the same disk cache as the desktop tools. It only listens on localhost. You can add
 `?eye=x,y,z&at=x,y,z` to the URL to start at a given camera position.
 
 A debug build (`cargo build`) works too. The renderer, GPUI Kit's text and
-layout code and the editor's per-frame pixel loops (`rbx_pixels`) are compiled
+layout code and the editor's per-frame pixel loops (`wavey_pixels`) are compiled
 at `opt-level = 3` even in debug, since they're way too slow otherwise. The
 editor crate itself isn't: optimised, any edit to it meant re-optimising most
 of it, so a rebuild took minutes instead of seconds. See the workspace
@@ -199,27 +192,26 @@ on top of the same dev dependencies.
 
 | Crate | What it does |
 |---|---|
-| `rbx_dom` | The instance tree and property types every other crate uses. |
-| `rbx_binary` | Reads and writes binary `.rbxl`/`.rbxm`. |
-| `rbx_xml` | Reads and writes XML `.rbxlx`/`.rbxmx`. |
-| `rbx_reflection` | The class, property and enum database, built from Roblox's API dump (CI syncs it daily). |
-| `rbx_mesh` | Parses Roblox `.mesh` files, versions `1.00` to `7.00`. |
-| `rbx_lua` | A sandboxed Luau runtime over a DOM, like Studio's command bar. No scheduler, no events, no yielding. |
-| `rbx_bytecode` | What Luau compiles a script into: the bytecode listing, the compiler's remarks, and native IR and assembly for x64 and ARM64. A small C++ shim over the Luau mlua already builds. |
-| `rbx_assets` | Resolves, caches and decodes the assets a place uses (`rbxassetid://`, `rbxasset://`, old URLs). The network side comes from `rbx_cloud`. |
-| `rbx_materials` | The texture packs (colour, normal, metalness, roughness) behind each `Enum.Material`. |
-| `rbx_import` | Reads `.fbx`/`.obj`/`.gltf`/`.glb`, checks the triangle count against Roblox's limit and gets the file ready for upload. |
-| `rbx_cloud` | The Open Cloud client and the `rbxcloud` CLI. |
-| `rbx_net` | Offline mode: one gate every web request goes through, so nothing hangs with no internet. |
-| `rbx_sim` | Local Run's runtime: server and client scripts, Rapier physics and characters, replication between them. |
-| `rbx_play` | Play with the real Roblox client: launching it, putting its window in the 3D view where the OS allows it, and the network simulator. |
-| `rbx_presence` | Team Presence: who's in the place with you, through an end-to-end sealed relay. |
-| `rbx_loren` | Loren, the optional built-in game framework by fabi: the `rbxstudio loren` CLI, its vendored Luau runtime, and the project graph, place and spec runs the editor reads. |
-| `rbx_viewer` | The wgpu renderer and `rbxview` (desktop and WebGPU). |
-| `rbx_studio` | The editor (`rbxstudio`), built on GPUI Kit. |
-| `rbx_pixels` | The editor's per-frame pixel loops (readback channel swap, viewport blur, canvas mattes, the blurred backdrop), optimised even in a debug build. |
-| `rbx_audit` | A security audit of every script in a place: unchecked remote arguments, missing remotes, bad requires and so on. |
-| `rbx_parser_cli` | The `rbxdump`, `rbxlua`, `rbxmerge` and `rbxaudit` tools. |
+| `wavey_dom` | The instance tree and property types every other crate uses. |
+| `wavey_binary` | Reads and writes binary `.rbxl`/`.rbxm`. |
+| `wavey_xml` | Reads and writes XML `.rbxlx`/`.rbxmx`. |
+| `wavey_reflection` | The class, property and enum database, built from Roblox's API dump (CI syncs it daily). |
+| `wavey_mesh` | Parses Roblox `.mesh` files, versions `1.00` to `7.00`. |
+| `wavey_lua` | A sandboxed Luau runtime over a DOM, like Studio's command bar. No scheduler, no events, no yielding. |
+| `wavey_bytecode` | What Luau compiles a script into: the bytecode listing, the compiler's remarks, and native IR and assembly for x64 and ARM64. A small C++ shim over the Luau mlua already builds. |
+| `wavey_assets` | Resolves, caches and decodes the assets a place uses (`rbxassetid://`, `rbxasset://`, old URLs). The network side comes from `wavey_web`. |
+| `wavey_materials` | The texture packs (colour, normal, metalness, roughness) behind each `Enum.Material`. |
+| `wavey_import` | Reads `.fbx`/`.obj`/`.gltf`/`.glb`, checks the triangle count against Roblox's limit and gets the file ready to insert. |
+| `wavey_web` | The anonymous Roblox web client: public asset downloads, avatars and the Creator Store search. It never signs in. |
+| `wavey_net` | Offline mode: one gate every web request goes through, so nothing hangs with no internet. |
+| `wavey_sim` | Local Run's runtime: server and client scripts, Rapier physics and characters, replication between them. |
+| `wavey_play` | Play with the real Roblox client: launching it, putting its window in the 3D view where the OS allows it, and the network simulator. |
+| `wavey_loren` | Loren, the optional built-in game framework by fabi: the `waveystudio loren` CLI, its vendored Luau runtime, and the project graph, place and spec runs the editor reads. |
+| `wavey_viewer` | The wgpu renderer and `waveyview` (desktop and WebGPU). |
+| `wavey_studio` | The editor (`waveystudio`), built on GPUI Kit. |
+| `wavey_pixels` | The editor's per-frame pixel loops (readback channel swap, viewport blur, canvas mattes, the blurred backdrop), optimised even in a debug build. |
+| `wavey_audit` | A security audit of every script in a place: unchecked remote arguments, missing remotes, bad requires and so on. |
+| `wavey_parser_cli` | The `waveydump`, `waveylua`, `waveymerge` and `waveyaudit` tools. |
 
 ## Testing
 
@@ -252,50 +244,15 @@ it either downloads one anonymously from Roblox's public CDN, or you point it
 at your own copy with an environment variable. Nothing like that ever gets
 committed here.
 
-## Roblox Open Cloud API key (optional)
+## No Roblox account, no API key
 
-Most of this works without any Roblox account. Public assets (meshes,
-textures, materials) are downloaded anonymously. You only need a key for the
-few `rbx_cloud`/`rbxcloud` operations that Roblox requires auth for, like
-reading a private experience's data or publishing a place. If you don't need
-those, skip this part.
-
-**Making a key:**
-
-1. Sign in to the [Creator Dashboard](https://create.roblox.com/dashboard)
-   and open API Keys (under Open Cloud).
-2. Create a key, name it, and only give it the scopes you actually need.
-   Roblox's [Open Cloud docs](https://create.roblox.com/docs/cloud) have the
-   up to date list. It changes too often for me to copy it here.
-3. If the dashboard lets you lock the key to specific experiences or IPs, do
-   it. Less damage if it ever leaks.
-4. Copy the key. Roblox only shows it once.
-
-**Where to put it (never in this repo).** `rbx_cloud` checks, in this order:
-
-1. The `RBX_API_KEY` environment variable.
-2. A plain text file at `$XDG_CONFIG_HOME/rbx-native/api_key` on Linux/macOS
-   (or `~/.config/rbx-native/api_key` if `XDG_CONFIG_HOME` isn't set), or
-   `%APPDATA%\rbx-native\api_key` on Windows. Whitespace is trimmed.
-
-`RBX_NATIVE_KEYRING` picks where `rbxstudio` and `rbxcloud` keep credentials
-instead of the OS keyring, for tests and scripted runs:
-
-- `RBX_NATIVE_KEYRING=none` skips the keyring entirely (no reads, no writes;
-  `RBX_NO_KEYRING=1` is the older spelling).
-- `RBX_NATIVE_KEYRING=file:/some/scratch/keys.json` keeps them in a plain
-  JSON file there (created `0600`), so a test can save and read a key
-  without touching the real keyring. It's plaintext, scratch use only.
-
-Anything else in that variable also means `none`, so a typo never falls
-back to the real keyring. Test builds of `rbxstudio` never use the OS
-keyring whatever it says.
-
-If there's no key, `rbx_cloud` just uses Roblox's anonymous API instead of
-failing. A lot of my own testing runs without one. If you use the file, keep
-it private (`chmod 600` on Linux/macOS, the loader warns you if other users
-can read it) and keep it out of this repo. `.gitignore` catches `api_key`,
-`*.key` and `.env` just in case, but it really shouldn't be here at all.
+Wavey never signs in to Roblox and never asks for an API key or a cookie.
+Public assets (meshes, textures, materials, avatars) and the Creator Store
+search are fetched anonymously, and Roblox's built-in content is downloaded
+once into `%LOCALAPPDATA%\wavey` and kept there. Anything Roblox only
+serves to a signed-in account (private assets, publishing, data stores,
+uploads) isn't part of Wavey: games are built and shared as Wavey packs
+instead.
 
 ## Contributing
 
@@ -322,7 +279,7 @@ Unless you have write access, work from your own fork:
 
    ```sh
    git clone https://github.com/<your-username>/rbx-native.git
-   cd rbx-native
+   cd Wavey Studio
    git remote add upstream https://github.com/chteau/rbx-native.git
    git remote -v   # origin = your fork, upstream = this repo
    ```
@@ -394,7 +351,7 @@ include, how to report a bug, and the rules about Roblox assets.
 - [GUIDELINES.md](GUIDELINES.md) and [SPECS.md](SPECS.md): the Rust style and
   architecture rules for every change.
 - [UX_GUIDELINES.md](UX_GUIDELINES.md): colours, contrast, spacing, radius
-  and dock layout rules for anything that changes how `rbx_studio` looks.
+  and dock layout rules for anything that changes how `wavey_studio` looks.
 - [THEMES.md](THEMES.md): installing and making editor themes. Folder
   layout, `manifest.json`, every token, effects and icon packs.
 - [docs/](docs/): design notes and research behind some of the bigger
@@ -402,7 +359,7 @@ include, how to report a bug, and the rules about Roblox assets.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to propose a change.
 - [CHANGELOG.md](CHANGELOG.md): a log of what landed and why.
 - [CREDITS.md](CREDITS.md): who made the third-party assets and ideas
-  RbxNative uses, and their licences.
+  Wavey Studio uses, and their licences.
 - [BENCHMARKS.md](BENCHMARKS.md): load, reload and frame timings, the
   machine they were measured on, and how `./scripts/bench.sh` reproduces
   them.
@@ -410,8 +367,8 @@ include, how to report a bug, and the rules about Roblox assets.
 ## Thanks
 
 [CREDITS.md](CREDITS.md) has the full list of fonts, icons, models, data and
-programs RbxNative uses, with their owners and licences. The app shows it
-under Help › About RbxNative.
+programs Wavey Studio uses, with their owners and licences. The app shows it
+under Help › About Wavey Studio.
 
 - **MaximumADHD** for [Roblox-Client-Tracker](https://github.com/MaximumADHD/Roblox-Client-Tracker)
   (Roblox's shader sources, which I studied to reproduce its lighting),
@@ -425,7 +382,7 @@ under Help › About RbxNative.
 - **Roblox** for [creator-docs](https://github.com/Roblox/creator-docs), the
   public API dump and the material texture asset ids it publishes.
 - **Evan Wallace** for [csg.js](https://github.com/evanw/csg.js) (MIT). The
-  legacy union/negate resolver (`rbx_viewer::scene::union::csg`) is a Rust
+  legacy union/negate resolver (`wavey_viewer::scene::union::csg`) is a Rust
   port of its BSP tree boolean algorithm, with no dependencies.
 - **Elttob** (Studio Elttob,
   [Roblox profile](https://www.roblox.com/users/1670764/profile)) for the
@@ -448,20 +405,20 @@ under Help › About RbxNative.
 - **JohnnyMorganz** for [`luau-lsp`](https://github.com/JohnnyMorganz/luau-lsp)
   (MIT), the language server behind the script editor's autocomplete, hover,
   Go to Definition and Script Analysis. A pinned release is built into
-  `rbxstudio` (`crates/rbx_studio/build.rs`) and unpacked next to its licence
+  `waveystudio` (`crates/wavey_studio/build.rs`) and unpacked next to its licence
   and the licence of [Luau](https://github.com/luau-lang/luau) (MIT, Roblox),
-  which it's built from (`crates/rbx_studio/third_party/luau-lsp-NOTICE.txt`).
+  which it's built from (`crates/wavey_studio/third_party/luau-lsp-NOTICE.txt`).
   Its Roblox API definitions, and Roblox's API reference text from
   [Roblox-Client-Tracker](https://github.com/MaximumADHD/Roblox-Client-Tracker),
   are downloaded at run time, not shipped.
 - **fabi** for [Loren](https://github.com/fabideveloper/Loren-Framework)
-  (MIT), the game framework rbx-native offers as its optional built-in one.
+  (MIT), the game framework Wavey Studio offers as its optional built-in one.
   Services and Controllers start in dependency order, networking is packed
   with typed specs and middleware, and there's `Loren.Testing`. Its Luau
   runtime, project template and unit specs are vendored unchanged, apart
   from the documented performance patches (`vendor/loren/`, with fabi's
   licence and the bundled Promise's own). Its `loren` CLI is ported to Rust
-  as `rbxstudio loren` (`crates/rbx_loren`). If you build on Loren, use
+  as `waveystudio loren` (`crates/wavey_loren`). If you build on Loren, use
   fabi's framework and docs:
   [fabideveloper.github.io/Loren-Framework](https://fabideveloper.github.io/Loren-Framework/).
 - **Twitter and jdecked** for the [Twemoji](https://github.com/jdecked/twemoji)
@@ -470,8 +427,8 @@ under Help › About RbxNative.
 - **MiniDev** ([TikTok](https://vm.tiktok.com/ZN8AFbRwp/)) for the Icon
   Updater idea: timer overlays put on an experience's icon, uploaded and
   approved ahead of time, then swapped on a schedule until the update goes
-  live. The roadmap's update planning item follows that design. No code or
-  assets from it are used.
+  live. Upstream's update planning item followed that design; it left Wavey
+  with the other cloud features. No code or assets from it are used.
 
 ## License
 

@@ -1,6 +1,6 @@
 # Animation: research notes
 
-The primary-source research behind `crates/rbx_animation` and the Animation
+The primary-source research behind `crates/wavey_animation` and the Animation
 Editor document: Roblox's classes, enums and blend rules for
 `KeyframeSequence` playback, `AnimationConstraint` rigs, the Animation
 Editor's feature set, the Animation Graph system, and the routes a Blender
@@ -13,7 +13,7 @@ marks the ones no primary source settles.
   `In`/`Out` are backwards from TweenService. The Animation Editor docs, and
   the Blender exporter (checked against `Animator:StepAnimations`), give them
   the standard meaning. `PoseEasingStyle` deprecates `Cubic` because its
-  direction "is reversed between the editor and runtime". `rbx_animation`
+  direction "is reversed between the editor and runtime". `wavey_animation`
   therefore plays `CubicV2`, `Elastic` and `Bounce` with the standard meaning
   and the legacy `Cubic` reversed. The editor half is settled by its own
   code: Studio 0.742's `AnimationClipEditor/Src/Util/CurveUtils` (Client
@@ -37,7 +37,7 @@ marks the ones no primary source settles.
 
 ---
 
-Researched 2026-10-11 for rbx-native.
+Researched 2026-10-11 for Wavey Studio.
 
 **Sources used**
 - Roblox/creator-docs `main` (cloned 2026-10-11). Raw base: `https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/`. Below, `CD:` stands for that prefix.
@@ -725,10 +725,10 @@ Crate data is from crates.io as of 2026-10-11.
 
 | Crate | Latest | License | Notes |
 |---|---|---|---|
-| `fbxcel` 0.9.0 | 2022-10 | MIT OR Apache-2.0 | Low-level pure-Rust FBX binary parser (tree). **Already a dependency** in `crates/rbx_import`. |
+| `fbxcel` 0.9.0 | 2022-10 | MIT OR Apache-2.0 | Low-level pure-Rust FBX binary parser (tree). **Already a dependency** in `crates/wavey_import`. |
 | `fbxcel-dom` 0.0.10 | 2023-02 | MIT OR Apache-2.0 | "Highly experimental". Binary FBX 7.4/7.5 only, no ASCII, read-only. Covers geometry, materials and textures. **No animation-curve helpers** (nothing in `src` mentions animation). |
 | `ufbx` 0.11.5 | 2026-09 | MIT OR Unlicense | Bindings to the single-file C library ufbx, built with `cc`. Not pure Rust. Full support for skinning, animation stacks and layers, and baking. The most practical FBX animation reader. |
-| `gltf` 1.4.1 | 2024-05 | MIT OR Apache-2.0 | Pure Rust. **Already a dependency** in `crates/rbx_import` with `default-features=false, features=["names"]`. Reading animation samplers needs the **`utils`** feature (`animation::Channel::reader()` → `read_inputs` and `read_outputs` give rotations, translations, scales and morph weights). Interpolation is LINEAR, STEP or CUBICSPLINE. |
+| `gltf` 1.4.1 | 2024-05 | MIT OR Apache-2.0 | Pure Rust. **Already a dependency** in `crates/wavey_import` with `default-features=false, features=["names"]`. Reading animation samplers needs the **`utils`** feature (`animation::Channel::reader()` → `read_inputs` and `read_outputs` give rotations, translations, scales and morph weights). Interpolation is LINEAR, STEP or CUBICSPLINE. |
 
 **Recommendation**
 - glTF (`.glb`) is the most practical route for Blender exports. Blender's glTF exporter is built in, uses metres, and is Y-up (the exporter's "+Y Up" option is on by default; **UNVERIFIED** here). It produces TRS per node with clean sampler data.

@@ -1,0 +1,530 @@
+//! The Asset Manager dock: source tabs, search, refresh and the asset list.
+
+use gpui_kit::assets::IconName;
+use gpui_kit::component::input::Input;
+use gpui_kit::component::{h_flex, v_flex, Icon};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::*;
+
+use super::{kind_label, matching, matching_files, status_label, AssetRow, Load, Source};
+use crate::launcher::ui;
+use crate::shell::menu::MenuId;
+use crate::shell::toolbox::view::{segment, segments};
+use crate::shell::{chrome, menu, tooltip, Panel, Shell};
+use crate::tokens;
+
+fn cell(text: impl Into<SharedString>, strong: bool) -> Div {
+    div()
+        .w_full()
+        .overflow_hidden()
+        .text_ellipsis()
+        .whitespace_nowrap()
+        .text_color(if strong {
+            tokens::text()
+        } else {
+            tokens::text2()
+        })
+        .child(text.into())
+}
+
+impl Shell {
+    pub(in crate::shell) fn asset_manager_dock(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> (Option<AnyElement>, Option<AnyElement>) {
+        self.ensure_asset_query(window, cx);
+        self.start_asset_rename(window, cx);
+        let overflow = menu::dropdown(
+            self,
+            menu::MenuId::AssetManagerOverflow,
+            chrome::dock_options_trigger(
+                "assets-overflow",
+                IconName::Ellipsis,
+                16.,
+                t!("assetmanager-options"),
+            ),
+            self.move_items(Panel::AssetManager),
+            cx,
+        );
+        let manager = &self.asset_manager;
+        let source = manager.source;
+        let in_project = manager.in_project;
+        let tabs = segments(
+            Source::ALL
+                .into_iter()
+                .filter(|option| *option != Source::Project || in_project)
+                .map(|option| {
+                    segment(
+                        format!("assets-source-{option:?}"),
+                        option.label(),
+                        option == source,
+                    )
+                    .on_click(
+                        cx.listener(move |shell, _, _, cx| shell.set_asset_source(option, cx)),
+                    )
+                }),
+        );
+        let field = manager.query.clone().map(|query| {
+            h_flex()
+                .flex_1()
+                .h(px(28.))
+                .px(px(10.))
+                .gap(px(8.))
+                .items_center()
+                .rounded(tokens::radius())
+                .bg(tokens::field_select())
+                .border_1()
+                .border_color(tokens::border())
+                .text_color(tokens::text3())
+                .child(ui::icon("search", 13.).flex_none())
+                .child(
+                    div().flex_1().min_w_0().h_full().child(
+                        Input::new(&query)
+                            .appearance(false)
+                            .h_full()
+                            .px(px(0.))
+                            .text_size(tokens::text_sm())
+                            .text_color(tokens::text()),
+                    ),
+                )
+        });
+        let refresh = div()
+            .id("assets-refresh")
+            .flex_none()
+            .size(px(28.))
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(tokens::radius())
+            .cursor_pointer()
+            .text_color(tokens::text2())
+            .hover(|this| tokens::hover_fx(this).bg(tokens::hover()))
+            .tooltip(|window, cx| tooltip::text(t!("assetmanager-refresh"), window, cx))
+            .on_click(cx.listener(|shell, _, _, cx| shell.refresh_assets(cx)))
+            .child(Icon::new(IconName::RefreshCw).size(px(14.)));
+        let query = self.asset_query_text(cx);
+        let manager = &self.asset_manager;
+        let (rows, status): (Vec<&AssetRow>, Option<(String, bool)>) = match source {
+            Source::Project => match &manager.project_load {
+                Load::Idle | Load::Loading => (
+                    Vec::new(),
+                    Some((t!("assetmanager-project-loading").to_owned(), false)),
+                ),
+                Load::Failed(err) => (Vec::new(), Some((err.clone(), true))),
+                Load::Ready => {
+                    let empty = matching_files(&manager.project, &query).is_empty();
+                    let status = empty.then(|| {
+                        if manager.project.is_empty() {
+                            (t!("assetmanager-project-empty").to_owned(), false)
+                        } else {
+                            (t!("assetmanager-no-match", query = query.trim()), false)
+                        }
+                    });
+                    (Vec::new(), status)
+                }
+            },
+            Source::Place => {
+                let rows = matching(&manager.place, &query);
+                let status = rows.is_empty().then(|| {
+                    if manager.place.is_empty() {
+                        (t!("assetmanager-place-empty").to_owned(), false)
+                    } else {
+                        (t!("assetmanager-no-match", query = query.trim()), false)
+                    }
+                });
+                (rows, status)
+            }
+        };
+        let project_list = (source == Source::Project).then(|| self.project_list(&query, cx));
+        let import_strip = self
+            .asset_manager
+            .import
+            .clone()
+            .filter(|_| source == Source::Project)
+            .map(|job| {
+                let (text, fraction) = job.describe();
+                let cancelling = job.cancel.load(std::sync::atomic::Ordering::Relaxed);
+                v_flex()
+                    .gap(px(4.))
+                    .px(px(8.))
+                    .child(
+                        h_flex()
+                            .gap(px(8.))
+                            .items_center()
+                            .child(
+                                cell(text, true)
+                                    .flex_1()
+                                    .min_w_0()
+                                    .text_size(tokens::text_xs()),
+                            )
+                            .child(
+                                div()
+                                    .id("assets-import-cancel")
+                                    .flex_none()
+                                    .px(px(6.))
+                                    .text_size(tokens::text_sm())
+                                    .rounded(tokens::radius_tiny())
+                                    .text_color(tokens::accent_line())
+                                    .when(!cancelling, |this| {
+                                        this.cursor_pointer()
+                                            .hover(|this| {
+                                                tokens::hover_fx(this).bg(tokens::hover())
+                                            })
+                                            .on_click(cx.listener(|shell, _, _, cx| {
+                                                shell.cancel_project_import(cx)
+                                            }))
+                                    })
+                                    .child(if cancelling {
+                                        t!("assetmanager-import-cancelling")
+                                    } else {
+                                        t!("assetmanager-import-cancel")
+                                    }),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .w_full()
+                            .h(px(4.))
+                            .rounded(px(2.))
+                            .bg(tokens::border())
+                            .child(
+                                div()
+                                    .h_full()
+                                    .w(relative(fraction))
+                                    .rounded(px(2.))
+                                    .bg(tokens::accent_line()),
+                            ),
+                    )
+            });
+        let list: Vec<AnyElement> = rows
+            .into_iter()
+            .map(|row| {
+                let id = row.id;
+                let last = tn!(row.users.len(), "assetmanager-instances");
+                // Two lines, name over its id, kind and use, so the list
+                // reads the same in a narrow side dock as in a wide one.
+                h_flex()
+                    .id(SharedString::from(format!("assets-row-{id}")))
+                    .px(px(8.))
+                    .py(px(4.))
+                    .gap(px(8.))
+                    .items_center()
+                    .rounded(tokens::radius_tiny())
+                    .hover(|this| tokens::hover_fx(this).bg(tokens::hover()))
+                    .cursor_pointer()
+                    .tooltip(|window, cx| {
+                        tooltip::text(t!("assetmanager-select-users"), window, cx)
+                    })
+                    .on_click(cx.listener(move |shell, _, _, cx| shell.select_asset_users(id, cx)))
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .child(cell(row.name.clone(), true).text_size(tokens::text_sm()))
+                            .child(
+                                cell(
+                                    format!(
+                                        "{id} \u{00b7} {} \u{00b7} {last}",
+                                        kind_label(&row.kind)
+                                    ),
+                                    false,
+                                )
+                                .text_size(tokens::text_xs()),
+                            ),
+                    )
+                    .into_any_element()
+            })
+            .collect();
+        let body = v_flex()
+            .size_full()
+            .p(px(10.))
+            .gap(px(8.))
+            .child(tabs)
+            .child(h_flex().gap(px(6.)).children(field).child(refresh))
+            .children(import_strip)
+            .map(|this| match status {
+                Some((text, error)) => this.child(
+                    div()
+                        .px(px(8.))
+                        .whitespace_normal()
+                        .text_size(tokens::text_sm())
+                        .text_color(if error {
+                            tokens::text_error()
+                        } else {
+                            tokens::text2()
+                        })
+                        .child(text),
+                ),
+                None => this.child(
+                    v_flex()
+                        .id("assets-list")
+                        .flex_1()
+                        .min_h_0()
+                        .overflow_y_scroll()
+                        .children(list)
+                        .children(project_list.into_iter().flatten()),
+                ),
+            })
+            .into_any_element();
+        (Some(overflow.into_any_element()), Some(body))
+    }
+
+    /// wavey: the Project tab's rows: file name over kind, folder and any
+    /// problem, with Copy (its `wavey://` reference) and, for a model,
+    /// Insert.
+    fn project_list(&self, query: &str, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let button = |id: String, label: &'static str| {
+            div()
+                .id(SharedString::from(id))
+                .flex_none()
+                .px(px(6.))
+                .text_size(tokens::text_sm())
+                .rounded(tokens::radius_tiny())
+                .cursor_pointer()
+                .text_color(tokens::accent_line())
+                .hover(|this| tokens::hover_fx(this).bg(tokens::hover()))
+                .child(label)
+        };
+        matching_files(&self.asset_manager.project, query)
+            .into_iter()
+            .enumerate()
+            .map(|(index, row)| {
+                let (folder, name) = row.path.rsplit_once('/').unwrap_or(("", &row.path));
+                let mut detail = vec![kind_label(row.kind.name()).to_owned()];
+                if !row.facts.is_empty() {
+                    detail.push(row.facts.clone());
+                }
+                if !folder.is_empty() {
+                    detail.push(folder.to_owned());
+                }
+                let problem = status_label(row.status);
+                let renaming = self
+                    .asset_manager
+                    .renaming
+                    .as_ref()
+                    .filter(|(path, _)| *path == row.path)
+                    .map(|(_, input)| input.clone());
+                let copy_guid = row.guid.clone();
+                let copy = button(format!("assets-copy-{}", row.guid), t!("assetmanager-copy"))
+                    .tooltip(|window, cx| tooltip::text(t!("assetmanager-copy-tip"), window, cx))
+                    .on_click(
+                        cx.listener(move |shell, _, _, cx| shell.copy_project_link(&copy_guid, cx)),
+                    );
+                let insert = (row.kind == wavey_project::Kind::Model
+                    && row.status == wavey_project::meta::Status::Ok)
+                    .then(|| {
+                        let (guid, path) = (row.guid.clone(), row.path.clone());
+                        button(
+                            format!("assets-place-{}", row.guid),
+                            t!("assetmanager-insert"),
+                        )
+                        .on_click(cx.listener(move |shell, _, _, cx| {
+                            shell.insert_project_model(guid.clone(), path.clone(), cx)
+                        }))
+                    });
+                let retry = matches!(
+                    row.status,
+                    wavey_project::meta::Status::ImportFailed
+                        | wavey_project::meta::Status::PendingImport
+                        | wavey_project::meta::Status::Stale
+                )
+                .then(|| {
+                    let path = row.path.clone();
+                    button(
+                        format!("assets-retry-{}", row.guid),
+                        t!("assetmanager-retry"),
+                    )
+                    .on_click(cx.listener(move |shell, _, _, cx| {
+                        shell.retry_project_file(path.clone(), cx)
+                    }))
+                });
+                let tip = match &row.message {
+                    Some(message) => format!("{message}\n{}", row.details),
+                    None => row.details.clone(),
+                };
+                let thumb = div()
+                    .flex_none()
+                    .size(px(32.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(tokens::radius_tiny())
+                    .bg(tokens::tile())
+                    .text_color(tokens::text3())
+                    .map(|this| match row.thumb.clone() {
+                        Some(path) => this.child(img(path).max_w(px(32.)).max_h(px(32.))),
+                        None => this.child(ui::icon(kind_icon(row.kind), 14.)),
+                    });
+                h_flex()
+                    .id(SharedString::from(format!("assets-file-{}", row.guid)))
+                    .px(px(8.))
+                    .py(px(4.))
+                    .gap(px(8.))
+                    .items_center()
+                    .rounded(tokens::radius_tiny())
+                    .hover(|this| tokens::hover_fx(this).bg(tokens::hover()))
+                    .tooltip(move |window, cx| tooltip::text(tip.clone(), window, cx))
+                    .on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(move |shell, _, _, cx| {
+                            shell.open_menu = Some(MenuId::AssetRow(index));
+                            shell.menu_nav.cursor = None;
+                            cx.notify();
+                        }),
+                    )
+                    .child(thumb)
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .child(match renaming {
+                                Some(input) => div()
+                                    .on_key_down(cx.listener(
+                                        |shell, event: &KeyDownEvent, _, cx| {
+                                            if event.keystroke.key == "escape" {
+                                                shell.cancel_asset_rename(cx);
+                                                cx.stop_propagation();
+                                            }
+                                        },
+                                    ))
+                                    .child(Input::new(&input).text_size(tokens::text_sm()))
+                                    .into_any_element(),
+                                None => cell(name.to_owned(), true)
+                                    .text_size(tokens::text_sm())
+                                    .into_any_element(),
+                            })
+                            .child(
+                                h_flex()
+                                    .gap(px(4.))
+                                    .min_w_0()
+                                    .child(
+                                        cell(detail.join(" \u{00b7} "), false)
+                                            .text_size(tokens::text_xs()),
+                                    )
+                                    .when_some(problem, |this, (label, error)| {
+                                        this.child(
+                                            div()
+                                                .flex_none()
+                                                .text_size(tokens::text_xs())
+                                                .text_color(if error {
+                                                    tokens::text_error()
+                                                } else {
+                                                    tokens::text3()
+                                                })
+                                                .child(label),
+                                        )
+                                    }),
+                            ),
+                    )
+                    .children(insert)
+                    .children(retry)
+                    .child(copy)
+                    .child(self.asset_row_menu(index, row, cx))
+                    .into_any_element()
+            })
+            .collect()
+    }
+
+    /// The "…" menu of the `index`-th project row (also its right-click).
+    fn asset_row_menu(
+        &self,
+        index: usize,
+        row: &super::ProjectRow,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + 'static {
+        use wavey_project::meta::Include;
+        let path = row.path.clone();
+        let p = move || path.clone();
+        let guid = row.guid.clone();
+        let mut items = vec![
+            menu::item(t!("assetmanager-rename")).on_click({
+                let p = p.clone();
+                move |shell, cx| shell.request_asset_rename(p(), cx)
+            }),
+            menu::item(t!("assetmanager-move")).on_click({
+                let p = p.clone();
+                move |shell, cx| shell.move_asset(p(), cx)
+            }),
+            menu::item(t!("assetmanager-duplicate")).on_click({
+                let p = p.clone();
+                move |shell, cx| shell.duplicate_asset(p(), cx)
+            }),
+            menu::item(t!("assetmanager-replace")).on_click({
+                let p = p.clone();
+                move |shell, cx| shell.replace_asset(p(), cx)
+            }),
+            menu::item(t!("assetmanager-delete"))
+                .icon(IconName::Trash)
+                .on_click({
+                    let p = p.clone();
+                    move |shell, cx| shell.delete_asset(p(), cx)
+                }),
+            menu::separator(),
+            menu::item(t!("assetmanager-reimport")).on_click({
+                let p = p.clone();
+                move |shell, cx| shell.retry_project_file(p(), cx)
+            }),
+            menu::item(t!("assetmanager-copy-tip")).on_click({
+                let guid = guid.clone();
+                move |shell, cx| shell.copy_project_link(&guid, cx)
+            }),
+            menu::item(t!("assetmanager-select-users"))
+                .on_click(move |shell, cx| shell.select_project_asset_users(&guid, cx)),
+            menu::item(t!("assetmanager-copy-path")).on_click({
+                let p = p.clone();
+                move |shell, cx| shell.copy_asset_path(p(), cx)
+            }),
+            menu::item(t!("assetmanager-reveal")).on_click({
+                let p = p.clone();
+                move |shell, cx| shell.reveal_asset(p(), cx)
+            }),
+            menu::separator(),
+        ];
+        for (include, label) in [
+            (Include::Auto, t!("assetmanager-include-auto")),
+            (Include::Always, t!("assetmanager-include-always")),
+            (Include::Never, t!("assetmanager-include-never")),
+        ] {
+            let p = p.clone();
+            items.push(
+                menu::item(label)
+                    .checked(row.include == include)
+                    .on_click(move |shell, cx| shell.set_asset_include(p(), include, cx)),
+            );
+        }
+        let exposed = row.expose_source;
+        items.push(
+            menu::item(t!("assetmanager-expose-source"))
+                .checked(exposed)
+                .on_click(move |shell, cx| shell.set_asset_exposed(p(), !exposed, cx)),
+        );
+        menu::dropdown_at(
+            self,
+            MenuId::AssetRow(index),
+            chrome::Trigger::new(chrome::icon_button(
+                ("assets-more", index),
+                IconName::Ellipsis,
+                t!("assetmanager-more"),
+            )),
+            items,
+            Anchor::TopRight,
+            cx,
+        )
+    }
+}
+
+/// The icon a project row without a thumbnail shows.
+fn kind_icon(kind: wavey_project::Kind) -> &'static str {
+    use wavey_project::Kind;
+    match kind {
+        Kind::Texture => "image",
+        Kind::Audio => "music",
+        Kind::Font => "type",
+        Kind::Mesh | Kind::Model => "box",
+        Kind::Script => "code",
+        Kind::Text => "file-text",
+        Kind::Scene => "map",
+        _ => "file",
+    }
+}

@@ -1,0 +1,45 @@
+[package]
+name = "wavey_project"
+version = "0.1.0"
+description = "Wavey projects: the manifest, asset sidecars, the asset database and universal import (spec §5-§7)."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+wavey_assets = { path = "../wavey_assets" }
+wavey_dom = { path = "../wavey_dom" }
+wavey_binary = { path = "../wavey_binary" }
+wavey_xml = { path = "../wavey_xml" }
+wavey_mesh = { path = "../wavey_mesh" }
+# Class defaults for what an instance doesn't hold when a scene is written.
+wavey_reflection = { path = "../wavey_reflection" }
+serde = { version = "1", features = ["derive"] }
+# `preserve_order` (already used in the tree): unknown keys keep
+# their place when a manifest is saved back.
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+uuid = { version = "1", features = ["v4", "v5"] }
+thiserror = "2"
+# Paths are NFC (spec §5.2 rule 6); already in the tree through `url`.
+icu_normalizer = "2"
+# Facts an importer records: audio length, a font's family.
+symphonia = { version = "0.5", default-features = false, features = ["ogg", "vorbis", "mp3", "wav", "pcm", "flac", "mkv"] }
+ttf-parser = "0.25"
+# 3D model import (spec §6.9): FBX geometry through the upload checker's
+# reader; glTF and OBJ read here for materials and node transforms.
+wavey_import = { path = "../wavey_import" }
+gltf = { version = "1", default-features = false, features = ["names", "utils"] }
+tobj = "4"
+base64 = "0.22"
+# Dropped ZIPs unpack as folders (spec §6.9); already in the tree.
+zip = { version = "8", default-features = false, features = ["deflate"] }
+# Thumbnails (spec §6.10): textures decode through `wavey_assets`.
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+tempfile = "3"
+wavey_core_content = { path = "../wavey_core_content" }
