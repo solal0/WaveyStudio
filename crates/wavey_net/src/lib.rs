@@ -245,6 +245,42 @@ const CONTENT_HOSTS: [&str; 4] = [
     "thumbnails.roblox.com",
 ];
 
+// wavey: the user's say on downloading Roblox's content, asked on first
+// launch (Settings › Account changes it). Off until they say yes.
+static ROBLOX_CONTENT: AtomicBool = AtomicBool::new(false);
+
+/// Lets the Wavey profile download Roblox's content (or stops it): the
+/// user's own choice, so nothing of Roblox's is fetched before they agree.
+pub fn set_roblox_content(on: bool) {
+    ROBLOX_CONTENT.store(on, Ordering::Relaxed);
+}
+
+/// Whether the user agreed to download Roblox's content.
+pub fn roblox_content() -> bool {
+    ROBLOX_CONTENT.load(Ordering::Relaxed)
+}
+
+/// The message a Roblox download refused for want of consent carries.
+const NO_CONSENT: &str = "Roblox downloads are off (Settings › Account)";
+
+/// Open Cloud's asset delivery and its key check: all an owner's own key
+/// (`wavey_web::account`) is ever sent to.
+fn is_account_path(host: &str, path: &str) -> bool {
+    host.eq_ignore_ascii_case("apis.roblox.com")
+        && (path.starts_with("/asset-delivery-api/") || path == "/api-keys/v1/introspect")
+}
+
+/// Why the Wavey profile refuses `host` (and `path` on it), if it does.
+fn wavey_refusal(host: &str, path: &str) -> Option<&'static str> {
+    if !(is_content_host(host) || is_account_path(host, path)) {
+        Some(BLOCKED)
+    } else if !roblox_content() {
+        Some(NO_CONSENT)
+    } else {
+        None
+    }
+}
+
 /// Whether the Wavey profile lets a request to `host` through (see
 /// [`CONTENT_HOSTS`]); asset delivery redirects to `*.rbxcdn.com`.
 pub fn is_content_host(host: &str) -> bool {
@@ -256,14 +292,15 @@ pub fn is_content_host(host: &str) -> bool {
 /// clients that don't go through ureq (the relay's WebSocket).
 pub fn blocks(host: &str) -> bool {
     // wavey: the profile refuses outside hosts too, content hosts aside.
-    !is_local(host) && (is_offline() || (profile() == Profile::Wavey && !is_content_host(host)))
+    !is_local(host)
+        && (is_offline() || (profile() == Profile::Wavey && wavey_refusal(host, "").is_some()))
 }
 
 // wavey: a policy refusal, shaped as an offline one.
-fn blocked_error(host: &str) -> ureq::Error {
+fn blocked_error(host: &str, why: &str) -> ureq::Error {
     ureq::Error::Io(io::Error::new(
         io::ErrorKind::NotConnected,
-        format!("{OFFLINE}: {BLOCKED} ({host})"),
+        format!("{OFFLINE}: {why} ({host})"),
     ))
 }
 
@@ -307,9 +344,12 @@ pub fn gate(
 ) -> Result<Response<Body>, ureq::Error> {
     let host = request.uri().host().unwrap_or_default();
     let local = is_local(host);
-    // wavey: deny by default, whatever offline mode says, content aside.
-    if !local && profile() == Profile::Wavey && !is_content_host(host) {
-        return Err(blocked_error(host));
+    // wavey: deny by default, whatever offline mode says: only Roblox's
+    // content, and only once the user agreed.
+    if !local && profile() == Profile::Wavey {
+        if let Some(why) = wavey_refusal(host, request.uri().path()) {
+            return Err(blocked_error(host, why));
+        }
     }
     if !local && is_offline() {
         return Err(offline_error());
@@ -365,15 +405,6 @@ mod tests {
         assert!(err.to_string().contains("apis.roblox.com"), "{err}");
         assert!(blocks("example.com"));
         assert!(blocks("10.0.0.2"));
-        // Content is fetched and kept; nothing else of Roblox's is reached.
-        for host in [
-            "setup.rbxcdn.com",
-            "assetdelivery.roblox.com",
-            "fts.rbxcdn.com",
-            "Thumbnails.Roblox.com",
-        ] {
-            assert!(!blocks(host) || is_offline(), "{host}");
-        }
         for host in [
             "apis.roblox.com",
             "auth.roblox.com",
@@ -385,6 +416,50 @@ mod tests {
         }
         assert!(!blocks("127.0.0.1"));
         assert!(!blocks("localhost"));
+    }
+
+    // The only test that changes the consent switch.
+    #[test]
+    fn roblox_content_waits_for_the_users_yes() {
+        let content = [
+            "setup.rbxcdn.com",
+            "assetdelivery.roblox.com",
+            "fts.rbxcdn.com",
+            "Thumbnails.Roblox.com",
+        ];
+        assert!(!roblox_content());
+        for host in content {
+            assert!(blocks(host), "{host}");
+            assert_eq!(wavey_refusal(host, "/"), Some(NO_CONSENT));
+        }
+        let err = agent()
+            .get("https://setup.rbxcdn.com/x")
+            .call()
+            .expect_err("refused");
+        assert!(
+            is_offline_error(&err) && err.to_string().contains(NO_CONSENT),
+            "{err}"
+        );
+
+        set_roblox_content(true);
+        for host in content {
+            assert!(!blocks(host) || is_offline(), "{host}");
+        }
+        // The owner's key reaches asset delivery and its check, nothing else.
+        assert_eq!(
+            wavey_refusal("apis.roblox.com", "/asset-delivery-api/v1/assetId/1"),
+            None
+        );
+        assert_eq!(
+            wavey_refusal("apis.roblox.com", "/api-keys/v1/introspect"),
+            None
+        );
+        assert_eq!(
+            wavey_refusal("apis.roblox.com", "/toolbox-service/v1/marketplace"),
+            Some(BLOCKED)
+        );
+        assert!(blocks("users.roblox.com"));
+        set_roblox_content(false);
     }
 
     #[test]

@@ -33,6 +33,9 @@ pub(super) enum Dialog {
         title: String,
         reason: String,
     },
+    /// The first launch's question: may Wavey download Roblox's content
+    /// (`crate::roblox_consent`)?
+    RobloxContent,
     /// Right-click on a user template in New, asking before it is deleted.
     DeleteTemplate {
         template: crate::place_templates::PlaceTemplate,
@@ -96,7 +99,9 @@ impl HomeWindow {
                 .map(|folder| crate::recovery::leftovers(&folder))
                 .unwrap_or_default(),
             search,
-            dialog: None,
+            dialog: crate::roblox_consent::answer()
+                .is_none()
+                .then_some(Dialog::RobloxContent),
             handle: window.window_handle(),
             serial: 0,
             #[cfg(not(target_os = "macos"))]

@@ -21,6 +21,12 @@ impl Shell {
         cx.notify();
     }
 
+    pub(in crate::shell) fn set_roblox_content(&mut self, on: bool, cx: &mut Context<Self>) {
+        crate::roblox_consent::load(Some(on));
+        self.save_settings();
+        cx.notify();
+    }
+
     pub(in crate::shell) fn set_output_rich_text(&mut self, on: bool, cx: &mut Context<Self>) {
         self.output_rich_text = on;
         self.save_settings();

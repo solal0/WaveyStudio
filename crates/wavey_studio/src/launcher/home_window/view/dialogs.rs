@@ -1,4 +1,5 @@
-//! Home's dialogs: Opening, an open that failed, and deleting a template.
+//! Home's dialogs: Opening, an open that failed, deleting a template, and
+//! the first launch's question about downloading Roblox's content.
 
 use gpui_kit::*;
 
@@ -76,9 +77,52 @@ impl HomeWindow {
         )
     }
 
+    fn roblox_content_dialog(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let answer = |id: &'static str, label: String, weight: Weight, on: bool| {
+            ui::button(id, label, weight, false)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    crate::roblox_consent::answer_and_save(on);
+                    this.dialog = None;
+                    cx.notify();
+                }))
+                .into_any_element()
+        };
+        let body = div()
+            .pt(px(12.))
+            .pr(px(20.))
+            .pl(px(78.))
+            .text_size(px(11.5))
+            .line_height(px(17.))
+            .text_color(tokens::text2())
+            .child(t!("wavey-roblox-content-later"))
+            .into_any_element();
+        ui::dialog(
+            520.,
+            ui::dialog_glyph("download", ui::accent(), tokens::accent_soft()),
+            t!("wavey-roblox-content-title"),
+            t!("wavey-roblox-content-body"),
+            Some(body),
+            vec![
+                answer(
+                    "roblox-content-no",
+                    t!("wavey-roblox-content-no").to_owned(),
+                    Weight::Secondary,
+                    false,
+                ),
+                answer(
+                    "roblox-content-yes",
+                    t!("wavey-roblox-content-yes").to_owned(),
+                    Weight::Primary,
+                    true,
+                ),
+            ],
+        )
+    }
+
     pub(super) fn dialog_view(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let dialog = self.dialog.as_ref()?;
         Some(match dialog {
+            Dialog::RobloxContent => self.roblox_content_dialog(cx).into_any_element(),
             Dialog::DeleteTemplate { template, error } => self
                 .delete_template_dialog(template, error.as_deref(), cx)
                 .into_any_element(),

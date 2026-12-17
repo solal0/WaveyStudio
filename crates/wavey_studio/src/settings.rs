@@ -121,6 +121,9 @@ pub(crate) struct Settings {
     pub(crate) optimize_graph_on_open: bool,
     /// Offline mode, turned on by hand (`wavey_net::set_forced`).
     pub(crate) offline: bool,
+    /// The user's answer to downloading Roblox's content (`roblox_consent`):
+    /// `None` until they answer the first-launch prompt.
+    pub(crate) roblox_content: Option<bool>,
     /// Whether the MCP server (Settings › AI assistants) listens. On by
     /// default: it only answers on 127.0.0.1, to a client holding the token.
     pub(crate) mcp_server: bool,
@@ -314,6 +317,7 @@ impl Default for Settings {
             output_display: OutputDisplay::default(),
             optimize_graph_on_open: false,
             offline: false,
+            roblox_content: None,
             mcp_server: true,
             increment_names: true,
             expand_on_select: true,
@@ -539,6 +543,7 @@ fn load_from(path: &Path) -> Settings {
             .get("offline")
             .and_then(|v| v.as_bool())
             .unwrap_or(false),
+        roblox_content: value.get("roblox_content").and_then(|v| v.as_bool()),
         mcp_server: value
             .get("mcp_server")
             .and_then(|v| v.as_bool())
@@ -907,6 +912,7 @@ fn save_to(settings: &Settings, path: &Path) -> Result<(), SettingsError> {
     value["device_scaling"] = settings.device_scaling.key().into();
     value["device_keyboard_layout"] = settings.device_keyboard_layout.key().into();
     value["offline"] = settings.offline.into();
+    value["roblox_content"] = settings.roblox_content.into();
     value["recent_icons"] = settings.recent_icons.into();
     value["window_state"] = settings.window_state.key().into();
     value["local_run_settings"] = settings.game.json();

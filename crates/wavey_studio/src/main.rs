@@ -172,6 +172,7 @@ mod probe;
 mod properties;
 mod query;
 mod recovery;
+mod roblox_consent;
 mod render_image;
 mod ribbon_icons;
 mod save;
@@ -318,6 +319,8 @@ fn main() {
     // here on: every window reads it there, and Settings › Account writes
     // it there and to disk.
     wavey_net::set_forced(settings.offline);
+    // wavey: nothing of Roblox's is downloaded until the user says yes.
+    roblox_consent::load(settings.roblox_content);
     // wavey: the owner's Roblox account, if they connected one (D-27).
     shell::roblox_account::load_saved_key();
     // Before anything builds the reflection database, which the cached

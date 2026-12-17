@@ -248,6 +248,17 @@ impl SettingsWindow {
                             t!("settingswindow3-offline-describe")
                         })
                         .changed(offline, |shell, cx| shell.set_offline(false, cx))
+                }, {
+                    let on = wavey_net::roblox_content();
+                    Row::new(
+                        t!("wavey-roblox-content-setting"),
+                        toggle(
+                            "roblox-content",
+                            on,
+                            self.set(move |shell, cx| shell.set_roblox_content(!on, cx)),
+                        ),
+                    )
+                    .describe(t!("wavey-roblox-content-describe"))
                 }],
             ),
             self.roblox_account_section(cx),

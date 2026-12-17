@@ -16,3 +16,12 @@ wavey-account-connected = Connecté. Les assets privés sont téléchargés avec
 wavey-account-connected-as = Connecté en tant qu’utilisateur { $user } (clé « { $key } »). Les assets privés sont téléchargés avec elle.
 wavey-account-connected-key = Connecté avec la clé « { $key } ». Les assets privés sont téléchargés avec elle.
 wavey-account-no-scope = Cette clé n’a pas « legacy-asset:manage » : Roblox ne livrera pas d’assets avec elle.
+
+# La question du premier lancement (`src/roblox_consent.rs`) et son réglage.
+wavey-roblox-content-title = Télécharger le contenu de Roblox ?
+wavey-roblox-content-body = Wavey n’inclut aucun fichier de Roblox. Les places faites dans Roblox Studio utilisent le contenu intégré de Roblox (ciel, polices, sons, maillages et textures par défaut) et des ressources du Creator Store. Wavey peut les télécharger depuis Roblox pour vous, comme le fait Roblox Studio, et les garder sur cet ordinateur. C’est vous qui les téléchargez, selon les conditions d’utilisation de Roblox.
+wavey-roblox-content-later = Plus tard : Wavey ne contacte jamais Roblox et utilise ses propres remplaçants (un ciel uni, des polices fournies, des pièces grises, le silence). Vous pouvez activer les téléchargements à tout moment dans Paramètres › Compte.
+wavey-roblox-content-yes = Télécharger depuis Roblox
+wavey-roblox-content-no = Plus tard
+wavey-roblox-content-setting = Télécharger le contenu de Roblox
+wavey-roblox-content-describe = Le contenu intégré de Roblox et les ressources publiques qu’utilise une place sont téléchargés depuis Roblox et gardés sur cet ordinateur. Désactivé, Wavey ne contacte jamais Roblox et utilise ses propres remplaçants. Rouvrez une place pour voir le changement.
