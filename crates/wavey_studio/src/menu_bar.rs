@@ -30,6 +30,7 @@
 //! while looking live. Style Editor is a Window item because Roblox puts
 //! that panel under `Window` ⟩ UI (`studio/ui-overview.md`).
 
+use gpui_kit::component::h_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
@@ -234,8 +235,10 @@ pub(crate) fn refresh(bar: &Entity<MenuBar>, templates: &[Template], cx: &mut Ap
 ///
 /// The bar's own `size_full()` needs a definite height to fill, or it either
 /// collapses to nothing or grows to cover the rows below it in a flex column.
-pub(crate) fn bar(menu_bar: &Entity<MenuBar>) -> impl IntoElement {
-    div()
+/// wavey: `right` sits at the strip's right end (the document tabs); the
+/// menus keep their width and it gives way, clipped, when space runs out.
+pub(crate) fn bar(menu_bar: &Entity<MenuBar>, right: Option<AnyElement>) -> impl IntoElement {
+    h_flex()
         .w_full()
         .h(tokens::menu_bar_height())
         .flex_none()
@@ -246,7 +249,15 @@ pub(crate) fn bar(menu_bar: &Entity<MenuBar>) -> impl IntoElement {
         .border_color(tokens::border())
         .text_size(tokens::text_md())
         .line_height(tokens::line_md())
-        .child(menu_bar.clone())
+        .child(div().flex_1().h_full().child(menu_bar.clone()))
+        .children(right.map(|right| {
+            div()
+                .h_full()
+                .flex_shrink(1.)
+                .min_w_0()
+                .overflow_x_hidden()
+                .child(right)
+        }))
 }
 
 #[cfg(test)]

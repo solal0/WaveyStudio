@@ -6,7 +6,7 @@ use gpui_kit::component::{h_flex, v_flex, Icon};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::{kind_label, matching, matching_files, status_label, AssetRow, Load, Source};
+use super::{kind_label, matching, status_label, Filter, AssetRow, Load, Source};
 use crate::launcher::ui;
 use crate::shell::asset_previews::PreviewKey;
 use crate::shell::menu::MenuId;
@@ -104,6 +104,7 @@ impl Shell {
             .tooltip(|window, cx| tooltip::text(t!("assetmanager-refresh"), window, cx))
             .on_click(cx.listener(|shell, _, _, cx| shell.refresh_assets(cx)))
             .child(Icon::new(IconName::RefreshCw).size(px(14.)));
+        let filter = (source == Source::Project).then(|| self.asset_filter_menu(cx));
         let query = self.asset_query_text(cx);
         let manager = &self.asset_manager;
         let (rows, status): (Vec<&AssetRow>, Option<(String, bool)>) = match source {
@@ -114,7 +115,7 @@ impl Shell {
                 ),
                 Load::Failed(err) => (Vec::new(), Some((err.clone(), true))),
                 Load::Ready => {
-                    let empty = matching_files(&manager.project, &query).is_empty();
+                    let empty = self.shown_files(&query).is_empty();
                     let status = empty.then(|| {
                         if manager.project.is_empty() {
                             (t!("assetmanager-project-empty").to_owned(), false)
@@ -199,7 +200,7 @@ impl Shell {
             });
         let count = match source {
             Source::Place => rows.len(),
-            Source::Project => matching_files(&manager.project, &query).len(),
+            Source::Project => self.shown_files(&query).len(),
         };
         let list_query = query.clone();
         let body = v_flex()
@@ -207,7 +208,7 @@ impl Shell {
             .p(px(10.))
             .gap(px(8.))
             .child(tabs)
-            .child(h_flex().gap(px(6.)).children(field).child(refresh))
+            .child(h_flex().gap(px(6.)).children(field).children(filter).child(refresh))
             .children(import_strip)
             .map(|this| match status {
                 Some((text, error)) => this.child(
@@ -240,6 +241,53 @@ impl Shell {
         (Some(overflow.into_any_element()), Some(body))
     }
 
+    /// The Project tab's Filter menu: one kind, problems only, unused only.
+    fn asset_filter_menu(&self, cx: &mut Context<Self>) -> AnyElement {
+        let current = self.asset_manager.filter;
+        let mut items = vec![menu::item(t!("wavey-assets-filter-all"))
+            .checked(current.kind.is_none())
+            .on_click(move |shell, cx| {
+                shell.set_asset_filter(Filter { kind: None, ..current }, cx)
+            })];
+        for kind in wavey_project::Kind::ALL {
+            items.push(
+                menu::item(kind_label(kind.name()))
+                    .checked(current.kind == Some(kind))
+                    .on_click(move |shell, cx| {
+                        shell.set_asset_filter(Filter { kind: Some(kind), ..current }, cx)
+                    }),
+            );
+        }
+        items.push(menu::separator());
+        items.push(
+            menu::item(t!("wavey-assets-filter-problems"))
+                .checked(current.problems)
+                .on_click(move |shell, cx| {
+                    shell.set_asset_filter(Filter { problems: !current.problems, ..current }, cx)
+                }),
+        );
+        items.push(
+            menu::item(t!("wavey-assets-filter-unused"))
+                .checked(current.unused)
+                .on_click(move |shell, cx| {
+                    shell.set_asset_filter(Filter { unused: !current.unused, ..current }, cx)
+                }),
+        );
+        let active = current != Filter::default();
+        menu::dropdown(
+            self,
+            MenuId::AssetFilter,
+            chrome::Trigger::new(chrome::icon_button(
+                "assets-filter",
+                if active { IconName::FunnelPlus } else { IconName::Funnel },
+                t!("wavey-assets-filter"),
+            )),
+            items,
+            cx,
+        )
+        .into_any_element()
+    }
+
     /// The rows of `range` in the list `source` shows, asking for their
     /// previews.
     fn asset_list_rows(
@@ -261,7 +309,8 @@ impl Shell {
                 (keys, rows.iter().map(|row| self.place_row(row, cx)).collect())
             }
             Source::Project => {
-                let keys = matching_files(&self.asset_manager.project, query)
+                let keys = self
+                    .shown_files(query)
                     .into_iter()
                     .skip(range.start)
                     .take(range.len())
@@ -348,7 +397,7 @@ impl Shell {
                 .hover(|this| tokens::hover_fx(this).bg(tokens::hover()))
                 .child(label)
         };
-        matching_files(&self.asset_manager.project, query)
+        self.shown_files(query)
             .into_iter()
             .enumerate()
             .skip(range.start)

@@ -2731,9 +2731,9 @@ impl Shell {
         v_flex()
             .w_full()
             .child(self.topbar(cx))
-            .child(crate::menu_bar::bar(&self.menu_bar))
+            // wavey: the document tabs ride the menu strip's right end.
+            .child(crate::menu_bar::bar(&self.menu_bar, Some(self.document_tabs(cx))))
             .children(self.places_bar(cx))
-            .child(self.document_tabs(cx))
             .children(top_bars)
             .children(self.replay_bar(window, cx))
             .into_any_element()

@@ -341,17 +341,12 @@ impl Shell {
         let count = tabs.len();
         self.document_nav.begin(&self.tab_order, Some(count), cx);
 
+        // wavey: at the menu strip's right end, as tall as it.
         h_flex()
-            .w_full()
-            .h(tokens::tabs_height())
-            .flex_none()
-            .items_end()
+            .h_full()
+            .items_center()
             .gap(px(2.))
-            .pt(px(8.))
-            .px(px(12.))
-            .when_some(tokens::on_ground(tokens::black()), |this, bg| this.bg(bg))
-            .border_b_1()
-            .border_color(tokens::border())
+            .pr(px(4.))
             .id("document-tabs")
             .role(Role::TabList)
             .aria_label(t!("misc4-documents"))
@@ -399,9 +394,9 @@ impl Shell {
                         .w(tokens::tab_add_width())
                         // A fixed height, not `h_full`: the menu's wrapper
                         // divs have no height of their own, so a full-height
-                        // trigger collapsed to the icon and the strip's
-                        // `items_end` sat it below the tab labels.
-                        .h(tokens::tabs_height() - px(8.))
+                        // trigger collapsed to the icon. The strip's height
+                        // less its bottom border.
+                        .h(tokens::menu_bar_height() - px(1.))
                         .items_center()
                         .justify_center()
                         .cursor_pointer()
@@ -551,8 +546,7 @@ fn document_tab(
         .gap(px(7.))
         .pl(px(16.))
         .pr(if crossed { px(8.) } else { px(16.) })
-        .py(px(8.))
-        .rounded_t(tokens::radius_tile())
+        .h_full()
         .relative()
         .cursor_pointer()
         .focus_visible(|this| this.shadow(tokens::focus_ring_inset()))
@@ -577,7 +571,7 @@ fn document_tab(
                         .absolute()
                         .left(px(10.))
                         .right(px(10.))
-                        .bottom(px(-1.))
+                        .bottom(px(0.))
                         .h(px(2.))
                         .bg(tokens::tab_active_bar()),
                 )

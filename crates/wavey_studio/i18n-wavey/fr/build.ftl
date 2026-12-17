@@ -59,3 +59,9 @@ wavey-gs-build-voice-describe = Les joueurs peuvent se parler. Enregistré dès 
 wavey-gs-build-saved = Réglages de compilation enregistrés dans wavey.project.json.
 
 wavey-content-picker-empty = Rien de ce type dans le projet ni dans le lieu pour l’instant.
+
+# Gestionnaire d’assets › Projet › Filtre
+wavey-assets-filter = Filtrer
+wavey-assets-filter-all = Tous les types
+wavey-assets-filter-problems = Problèmes seulement
+wavey-assets-filter-unused = Inutilisés dans cette scène

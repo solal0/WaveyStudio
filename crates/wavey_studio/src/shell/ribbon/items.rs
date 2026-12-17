@@ -113,7 +113,8 @@ impl Shell {
                 .into_any_element(),
             Item::SolidModeling => return self.solid_modeling_tiles(cx),
             Item::Sun => return self.sun_tiles(cx),
-            Item::Test => return self.test_tiles(cx),
+            Item::Test => return self.test_tiles(false, cx),
+            Item::PlayBasics => return self.test_tiles(true, cx),
             Item::ViewportSettings => self.labelled(
                 "ribbon-viewport-settings",
                 IconName::Settings,

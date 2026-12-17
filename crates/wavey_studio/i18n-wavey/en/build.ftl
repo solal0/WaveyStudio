@@ -59,3 +59,9 @@ wavey-gs-build-voice-describe = Players can talk to each other. Saved now; voice
 wavey-gs-build-saved = Build settings saved to wavey.project.json.
 
 wavey-content-picker-empty = Nothing of this kind in the project or the place yet.
+
+# Asset Manager › Project › Filter
+wavey-assets-filter = Filter
+wavey-assets-filter-all = All kinds
+wavey-assets-filter-problems = Problems only
+wavey-assets-filter-unused = Unused in this scene

@@ -63,6 +63,9 @@ pub(in crate::shell) enum Item {
     Sun,
     /// Play, Stop and the rest of the test controls, `test_tile_order`'s.
     Test,
+    /// wavey: Home's short version of `Test`: Play, Mode, Stop and the
+    /// client count.
+    PlayBasics,
     ViewportSettings,
     ShowUi,
     Fullbright,
@@ -153,6 +156,7 @@ pub(in crate::shell) fn groups(tab: Tab) -> Vec<Vec<Item>> {
             vec![Tools, Dragger, Snap],
             vec![Part, Terrain, Character, Gui, Script, Import],
             vec![Material, Color, Group, Ungroup, Lock, Anchor],
+            vec![PlayBasics],
             vec![
                 Dock(Panel::Explorer),
                 Dock(Panel::Properties),

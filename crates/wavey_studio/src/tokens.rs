@@ -961,10 +961,6 @@ pub(crate) fn menu_bar_height() -> Pixels {
     scaled(theme::size("menu_bar_height"))
 }
 
-pub(crate) fn tabs_height() -> Pixels {
-    scaled(theme::size("tabs_height"))
-}
-
 pub(crate) fn ribbon_tabs_height() -> Pixels {
     scaled(theme::size("ribbon_tabs_height"))
 }

@@ -419,7 +419,8 @@ impl Shell {
         )
     }
 
-    fn test_tiles(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    /// `basic`: only Play, Mode, Stop and the client count (Home's).
+    fn test_tiles(&self, basic: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let nav = &self.ribbon_nav;
         let idle = self.play.phase == Phase::Idle;
         let local_active = self.local_run_active();
@@ -480,6 +481,13 @@ impl Shell {
         let (mut play, mut stop) = (Some(play), Some(stop));
         let mut tiles = Vec::new();
         for slot in test_tile_order() {
+            let kept = matches!(
+                slot,
+                TestTile::Play | TestTile::Mode | TestTile::Stop | TestTile::Players
+            );
+            if basic && !kept {
+                continue;
+            }
             let element = match slot {
                 TestTile::Play => play
                     .take()
@@ -500,7 +508,9 @@ impl Shell {
             };
             tiles.extend(element);
         }
-        tiles.extend(self.stats_readout().map(IntoElement::into_any_element));
+        if !basic {
+            tiles.extend(self.stats_readout().map(IntoElement::into_any_element));
+        }
         tiles
     }
 

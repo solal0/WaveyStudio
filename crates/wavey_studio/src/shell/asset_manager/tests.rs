@@ -175,3 +175,43 @@ fn project_asset_users_are_found_by_reference_and_in_scripts() {
     want.sort();
     assert_eq!(users, want);
 }
+
+#[test]
+fn the_filter_keeps_one_kind_problems_and_unused_files() {
+    use super::{used_guids, Filter, ProjectRow};
+    use wavey_project::meta::{Include, Status};
+    use wavey_project::Kind;
+    let guid = "6f1d7c2a-3b9e-4a52-8d07-1c4e9b3a5f10";
+    let row = |guid: &str, kind, status| ProjectRow {
+        guid: guid.into(),
+        path: "assets/x".into(),
+        kind,
+        status,
+        message: None,
+        facts: String::new(),
+        details: String::new(),
+        include: Include::Auto,
+        expose_source: false,
+    };
+    let mut dom = WeakDom::new();
+    let part = dom.new_instance("MeshPart", "Part", None);
+    dom.set_property(
+        part,
+        "MeshId",
+        Variant::Content(Content::Uri(format!("WAVEY://{}", guid.to_uppercase()))),
+    )
+    .unwrap();
+    let used = used_guids(&dom);
+    assert!(used.contains(guid));
+
+    let mesh = row(guid, Kind::Mesh, Status::Ok);
+    let broken = row("11111111-2222-3333-4444-555555555555", Kind::Texture, Status::ImportFailed);
+    let all = Filter::default();
+    assert!(all.keeps(&mesh, None) && all.keeps(&broken, None));
+    let meshes = Filter { kind: Some(Kind::Mesh), ..all };
+    assert!(meshes.keeps(&mesh, None) && !meshes.keeps(&broken, None));
+    let problems = Filter { problems: true, ..all };
+    assert!(!problems.keeps(&mesh, None) && problems.keeps(&broken, None));
+    let unused = Filter { unused: true, ..all };
+    assert!(!unused.keeps(&mesh, Some(&used)) && unused.keeps(&broken, Some(&used)));
+}

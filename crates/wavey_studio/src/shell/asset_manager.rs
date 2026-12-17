@@ -76,6 +76,56 @@ pub(crate) struct AssetManager {
     /// wavey: the row being renamed, and its field.
     pub(super) renaming: Option<(String, Entity<InputState>)>,
     _rename_enter: Option<Subscription>,
+    /// wavey: the Project tab's Filter menu.
+    pub(super) filter: Filter,
+    /// wavey: the GUIDs this scene names, while "Unused" is on; read again
+    /// on Refresh.
+    pub(super) used: Option<std::collections::HashSet<String>>,
+}
+
+/// wavey: what the Project tab's Filter menu keeps.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) struct Filter {
+    pub(super) kind: Option<wavey_project::Kind>,
+    /// Only files that failed, wait to import or are out of date.
+    pub(super) problems: bool,
+    /// Only files nothing in this scene names.
+    pub(super) unused: bool,
+}
+
+impl Filter {
+    pub(super) fn keeps(
+        &self,
+        row: &ProjectRow,
+        used: Option<&std::collections::HashSet<String>>,
+    ) -> bool {
+        self.kind.is_none_or(|kind| row.kind == kind)
+            && (!self.problems || row.status != wavey_project::meta::Status::Ok)
+            && (!self.unused || used.is_some_and(|used| !used.contains(&row.guid)))
+    }
+}
+
+/// wavey: every project GUID `wavey://<guid>` the scene's properties or
+/// scripts name.
+pub(super) fn used_guids(dom: &WeakDom) -> std::collections::HashSet<String> {
+    let mut used = std::collections::HashSet::new();
+    let mut stack: Vec<Ref> = dom.root_refs().to_vec();
+    while let Some(r) = stack.pop() {
+        let Some(instance) = dom.get(r) else { continue };
+        stack.extend(instance.children().iter().copied());
+        for value in instance.properties().values() {
+            if let Variant::Content(Content::Uri(text)) | Variant::String(text) = value {
+                let lower = text.to_ascii_lowercase();
+                for (at, _) in lower.match_indices("wavey://") {
+                    let guid = lower[at + 8..].chars().take(36).collect::<String>();
+                    if guid.len() == 36 {
+                        used.insert(guid);
+                    }
+                }
+            }
+        }
+    }
+    used
 }
 
 /// wavey: an import in progress: how far it got, and its Cancel.
@@ -395,7 +445,26 @@ impl Shell {
     }
 
     /// Refresh: the place and the project's files read again.
+    /// wavey: the Project tab's rows `query` and the Filter menu keep.
+    pub(super) fn shown_files(&self, query: &str) -> Vec<&ProjectRow> {
+        let manager = &self.asset_manager;
+        matching_files(&manager.project, query)
+            .into_iter()
+            .filter(|row| manager.filter.keeps(row, manager.used.as_ref()))
+            .collect()
+    }
+
+    pub(super) fn set_asset_filter(&mut self, filter: Filter, cx: &mut Context<Self>) {
+        let manager = &mut self.asset_manager;
+        manager.filter = filter;
+        manager.used = filter.unused.then(|| used_guids(&self.dom));
+        cx.notify();
+    }
+
     pub(super) fn refresh_assets(&mut self, cx: &mut Context<Self>) {
+        if self.asset_manager.filter.unused {
+            self.asset_manager.used = Some(used_guids(&self.dom));
+        }
         self.asset_manager.place = place_assets(&self.dom);
         self.refresh_project_files(cx);
         cx.notify();
