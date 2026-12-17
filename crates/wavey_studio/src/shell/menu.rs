@@ -304,9 +304,7 @@ impl Item {
         self
     }
 
-    /// A row with no real handler behind it yet. It still draws, seeing
-    /// what Studio offers here, greyed, beats a menu that quietly omits it
-    /// (the same rule `menu_bar`'s disabled items follow).
+    /// A row that can't run here: the menu leaves it out (see [`shown`]).
     pub(super) fn disabled(mut self) -> Self {
         self.enabled = false;
         self
@@ -410,6 +408,26 @@ pub(super) fn dropdown_at(
         ))
 }
 
+/// wavey: the rows a menu shows. A row turned off with [`Item::disabled`]
+/// is left out rather than greyed, and so is a separator it leaves at an
+/// end or next to another.
+fn shown(items: Vec<Item>) -> Vec<Item> {
+    let mut out: Vec<Item> = Vec::with_capacity(items.len());
+    for item in items {
+        if item.separator {
+            if out.last().is_some_and(|last| !last.separator) {
+                out.push(item);
+            }
+        } else if item.enabled {
+            out.push(item);
+        }
+    }
+    if out.last().is_some_and(|last| last.separator) {
+        out.pop();
+    }
+    out
+}
+
 fn popover(
     shell: &Shell,
     menu: MenuId,
@@ -421,6 +439,7 @@ fn popover(
     back: Option<FocusHandle>,
     cx: &mut Context<Shell>,
 ) -> impl IntoElement + 'static {
+    let items = shown(items);
     let handle = cx.entity();
     let open = shell.open_menu == Some(menu);
     let closed_back = back.clone();
@@ -528,6 +547,7 @@ pub(super) fn at_pointer(
     if shell.open_menu != Some(menu) {
         return None;
     }
+    let items = shown(items);
     let len = items.len();
     let cursor = clamp(shell.menu_nav.cursor, len);
     let actions: Rc<[Option<Action>]> = items
@@ -757,4 +777,28 @@ fn row_chrome_with(
         .when(checked, |this| {
             this.child(Icon::new(IconName::Check).size(px(10.)))
         })
+}
+
+#[cfg(test)]
+mod shown_tests {
+    use super::{item, separator, shown};
+
+    #[test]
+    fn disabled_rows_and_the_separators_they_strand_are_left_out() {
+        let rows = shown(vec![
+            separator(),
+            item("a"),
+            separator(),
+            item("b").disabled(),
+            separator(),
+            item("c"),
+            separator(),
+            item("d").disabled(),
+        ]);
+        let labels: Vec<_> = rows
+            .iter()
+            .map(|row| if row.separator { "-".into() } else { row.label.to_string() })
+            .collect();
+        assert_eq!(labels, ["a", "-", "c"]);
+    }
 }

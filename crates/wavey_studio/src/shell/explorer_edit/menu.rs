@@ -472,6 +472,8 @@ impl Shell {
                 target,
             ));
         }
+        // wavey: a row that can't run here is left out, not greyed.
+        rows.retain(|row| row.enabled);
         let actions: Vec<Option<RowAction>> = rows
             .iter()
             .map(|row| row.enabled.then(|| row.action.clone()))
