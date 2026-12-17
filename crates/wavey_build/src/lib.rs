@@ -9,6 +9,7 @@
 //! Entry point: [`build`]. Studio and the `wavey` CLI both call it.
 
 mod bundle;
+mod icon;
 pub mod diagnostic;
 mod package;
 pub mod profile;
@@ -71,6 +72,14 @@ impl Stage {
     }
 }
 
+/// What a build tells its caller as it goes: each stage as it starts, and
+/// a line about what it found or made.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Progress {
+    Stage(Stage),
+    Note(String),
+}
+
 /// A finished build.
 #[derive(Debug)]
 pub struct Outcome {
@@ -115,20 +124,27 @@ impl Failure {
     }
 }
 
-/// Builds `options.project` with `options.profile`; `stage` hears each
-/// stage as it starts.
-pub fn build(options: &Options, stage: &dyn Fn(Stage)) -> Result<Outcome, Failure> {
+/// Builds `options.project` with `options.profile`; `progress` hears each
+/// stage as it starts and a line about each step.
+pub fn build(options: &Options, progress: &dyn Fn(Progress)) -> Result<Outcome, Failure> {
     let mut run = Run {
         diags: Vec::new(),
         timings: Vec::new(),
         clock: Instant::now(),
         stage: Stage::Preflight,
-        notify: stage,
+        notify: progress,
         cancel: options.cancel.as_deref(),
     };
     let started = std::time::SystemTime::now();
     run.enter(Stage::Preflight)?;
     let (project, profile) = run.preflight(options)?;
+    run.note(format!(
+        "project {} at {}, profile {}, gameId {}",
+        package::title(&project),
+        project.root().display(),
+        profile.name,
+        project.manifest().game_id
+    ));
     run.enter(Stage::Resolve)?;
     let plan = resolve::resolve(&project, &profile, &mut run.diags);
     let cache = wavey_assets::AssetCache::new(options.cache.clone()).ok();
@@ -136,8 +152,19 @@ pub fn build(options: &Options, stage: &dyn Fn(Stage)) -> Result<Outcome, Failur
         Some(cache) if profile.carry_roblox => roblox::collect(cache, plan.roblox.clone()),
         _ => Kept::default(),
     };
+    run.note(format!(
+        "{} scene(s), {} asset(s) ({} left out), {} Roblox file(s) used, {} kept here",
+        plan.scenes.len(),
+        plan.assets.len(),
+        plan.excluded.len(),
+        plan.roblox.len(),
+        kept.ids.len() + kept.native.len()
+    ));
     run.enter(Stage::Validate)?;
     run.validate(&project, &profile, &kept);
+    let count = |severity| run.diags.iter().filter(|d| d.severity == severity).count();
+    let (errors, warnings) = (count(Severity::Error), count(Severity::Warning));
+    run.note(format!("{errors} error(s), {warnings} warning(s)"));
     run.check()?;
 
     let root = project.root().to_path_buf();
@@ -150,6 +177,9 @@ pub fn build(options: &Options, stage: &dyn Fn(Stage)) -> Result<Outcome, Failur
     let pack_path = data.join("game.wavepack");
     let manifest =
         package::write(&project, &plan, &kept, &pack_path).map_err(|err| run.fail(err))?;
+    if let Ok(meta) = std::fs::metadata(&pack_path) {
+        run.note(format!("pack written: {} KiB", meta.len() / 1024));
+    }
 
     run.enter(Stage::Bundle)?;
     let pack_bytes = std::fs::read(&pack_path).map_err(|err| run.fail(err.to_string()))?;
@@ -160,9 +190,17 @@ pub fn build(options: &Options, stage: &dyn Fn(Stage)) -> Result<Outcome, Failur
     let readme = bundle::readme(&title, &manifest.game.version, &exe, &manifest.game.game_id);
     let program = bundle::lay_out(&staged, &options.player, &exe, &info, &readme)
         .map_err(|err| run.fail(err))?;
+    run.note(format!("program: {exe}.exe, window title \"{title}\""));
+    match icon::stamp(&project, &program) {
+        Ok(source) => run.note(format!("icon: {source}")),
+        Err(why) => run
+            .diags
+            .push(Diagnostic::warning("icon", "identity.icon", why)),
+    }
 
     run.enter(Stage::Verify)?;
     run.verify(&pack_path, &plan)?;
+    run.note("every payload matches its hash".to_owned());
 
     let final_dir = root.join(&profile.directory);
     let report_path = PathBuf::from(format!("{}.report.json", final_dir.display()));
@@ -210,6 +248,7 @@ pub fn build(options: &Options, stage: &dyn Fn(Stage)) -> Result<Outcome, Failur
             });
         }
         smoke = Some(tried.report);
+        run.note(format!("the game started and ran {frames} frames without an error"));
     } else {
         run.diags.push(Diagnostic::warning(
             "smoke-test",
@@ -230,6 +269,10 @@ pub fn build(options: &Options, stage: &dyn Fn(Stage)) -> Result<Outcome, Failur
         None
     };
     let _ = std::fs::remove_dir_all(&work);
+    run.note(format!("output: {}", final_dir.display()));
+    if let Some(archive) = &archive {
+        run.note(format!("zipped: {}", archive.display()));
+    }
     let report = run.report(&report::Inputs {
         project: &project,
         profile: &profile,
@@ -259,7 +302,7 @@ struct Run<'a> {
     timings: Vec<(Stage, f64)>,
     clock: Instant,
     stage: Stage,
-    notify: &'a dyn Fn(Stage),
+    notify: &'a dyn Fn(Progress),
     cancel: Option<&'a AtomicBool>,
 }
 
@@ -280,13 +323,18 @@ impl Run<'_> {
             });
         }
         if stage != Stage::Preflight {
-            self.timings
-                .push((self.stage, self.clock.elapsed().as_secs_f64()));
+            let took = self.clock.elapsed().as_secs_f64();
+            self.timings.push((self.stage, took));
+            self.note(format!("{} took {took:.1} s", self.stage.name()));
         }
         self.clock = Instant::now();
         self.stage = stage;
-        (self.notify)(stage);
+        (self.notify)(Progress::Stage(stage));
         Ok(())
+    }
+
+    fn note(&self, line: String) {
+        (self.notify)(Progress::Note(line));
     }
 
     /// The build stops here with `message` as the stage's error.

@@ -194,8 +194,8 @@ fn a_cancelled_build_stops_at_the_next_stage_and_keeps_the_last_good_one() {
         ..options(&root, "development")
     };
     // Cancelled as packaging starts: the build stops before bundling.
-    let failure = build(&options, &|stage| {
-        if stage == Stage::Package {
+    let failure = build(&options, &|progress| {
+        if progress == Progress::Stage(Stage::Package) {
             cancel.store(true, Ordering::Relaxed);
         }
     })

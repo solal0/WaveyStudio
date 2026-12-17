@@ -14,8 +14,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+use futures::StreamExt as _;
 use gpui_kit::{Context, Task};
-use wavey_build::{Failure, Options, Outcome, Severity};
+use wavey_build::{Failure, Options, Outcome, Progress, Severity};
 
 use super::Shell;
 use crate::command_bar::Feedback;
@@ -51,6 +52,36 @@ fn launch(program: &Path) -> Result<(), String> {
 
 fn size_label(bytes: u64) -> String {
     format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
+}
+
+/// Downloads the Roblox files the build would carry and this machine
+/// doesn't keep yet, once: they stay in the asset cache, pinned for the
+/// game, so the next build and the game's first run need no network.
+/// Blocking; off the UI thread. What it did, as one line.
+fn fetch_roblox(options: &Options) -> Option<String> {
+    use wavey_assets::{AssetCache, AssetResolver, NativeContent};
+    let seeds = wavey_build::roblox_needs(options).ok()?;
+    if seeds.is_empty() {
+        return None;
+    }
+    let cache = AssetCache::new(None).ok()?;
+    let native = NativeContent::new(cache.native_packages_dir());
+    let fetcher = wavey_assets::project::KeptFirst(wavey_viewer::web_fetcher());
+    let resolver = AssetResolver::new(cache, Box::new(fetcher), native);
+    let key = format!(
+        "build-{}",
+        options.project.canonicalize().map_or_else(
+            |_| "project".to_owned(),
+            |p| wavey_pack::sha256(p.to_string_lossy().as_bytes())[..16].to_owned()
+        )
+    );
+    let manifest =
+        wavey_sim::offline_pack::build(&resolver, &key, seeds, &AtomicBool::new(false), &|_| {});
+    Some(format!(
+        "Roblox files: {} kept on this machine, {} not to be had",
+        manifest.assets.len(),
+        manifest.failed.len()
+    ))
 }
 
 /// One Output row per message, worst first as the build sorted them.
@@ -120,10 +151,25 @@ impl Shell {
             cache: None,
             cancel: Some(cancel),
         };
-        let work = cx
-            .background_executor()
-            .spawn(async move { wavey_build::build(&options, &|_| {}) });
+        // The build's lines reach the Output as it goes; the channel closes
+        // when the build returns.
+        let (lines, mut heard) = futures::channel::mpsc::unbounded::<Progress>();
+        let work = cx.background_executor().spawn(async move {
+            if let Some(line) = fetch_roblox(&options) {
+                let _ = lines.unbounded_send(Progress::Note(line));
+            }
+            wavey_build::build(&options, &|progress| {
+                let _ = lines.unbounded_send(progress);
+            })
+        });
         self.game_build.running = Some(cx.spawn(async move |this, cx| {
+            while let Some(progress) = heard.next().await {
+                let row = match progress {
+                    Progress::Stage(stage) => t!("wavey-build-stage", stage = stage.name()),
+                    Progress::Note(line) => format!("    {line}"),
+                };
+                let _ = this.update(cx, |shell, cx| shell.build_rows([Feedback::Output(row)], cx));
+            }
             let result = work.await;
             let _ = this.update(cx, |shell, cx| {
                 shell.game_build.running = None;

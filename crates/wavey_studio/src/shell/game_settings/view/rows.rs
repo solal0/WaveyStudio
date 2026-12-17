@@ -139,7 +139,7 @@ impl GameSettingsWindow {
     }
 }
 
-pub(super) fn row(
+pub(in crate::shell::game_settings) fn row(
     label: &'static str,
     description: impl IntoElement,
     edited: bool,

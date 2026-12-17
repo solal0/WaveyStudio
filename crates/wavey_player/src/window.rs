@@ -88,6 +88,16 @@ impl App {
         if matches!(self.display, Display::Fullscreen | Display::Borderless) {
             attributes = attributes.with_fullscreen(Some(Fullscreen::Borderless(None)));
         }
+        // The game's icon, which the build writes as icon group 1.
+        #[cfg(windows)]
+        {
+            use winit::platform::windows::{IconExtWindows as _, WindowAttributesExtWindows as _};
+            if let Ok(icon) = winit::window::Icon::from_resource(1, None) {
+                attributes = attributes
+                    .with_window_icon(Some(icon.clone()))
+                    .with_taskbar_icon(Some(icon));
+            }
+        }
         let window = Arc::new(
             event_loop
                 .create_window(attributes)

@@ -21,8 +21,14 @@ wavey_reflection = { path = "../wavey_reflection", features = ["embedded-dump"] 
 # the R15 noob; never the Roblox-live feature.
 wavey_sim = { path = "../wavey_sim", default-features = false }
 serde_json = "1"
+# The game's icon converted to .ico (D-15).
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "ico"] }
 # The archive form of a build (not the pack: that goes through wavey_pack).
 zip = { version = "8", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+# Writing the icon into the copied Player (UpdateResourceW).
+windows-sys = { version = "0.61", features = ["Win32_System_LibraryLoader"] }

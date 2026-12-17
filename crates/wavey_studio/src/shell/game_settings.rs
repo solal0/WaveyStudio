@@ -17,6 +17,7 @@ use crate::tokens;
 
 use super::Shell;
 
+mod build_tab;
 mod catalog;
 mod inputs;
 mod model;
@@ -46,6 +47,11 @@ pub(crate) struct GameSettingsWindow {
     inputs: BTreeMap<usize, Entity<InputState>>,
     /// Inputs whose text doesn't parse, with why; Save waits for none.
     invalid: BTreeMap<usize, String>,
+    /// wavey: the project's manifest, for the Build page; `None` outside
+    /// a project.
+    project: Option<build_tab::ProjectDraft>,
+    project_inputs: Vec<(build_tab::Text, Entity<InputState>)>,
+    project_invalid: Vec<(build_tab::Text, String)>,
     /// The inputs need refilling from the draft at the next render, the
     /// one place a `Window` is at hand.
     reseed: bool,
@@ -129,6 +135,8 @@ impl GameSettingsWindow {
             }
         })];
         let inputs = Self::make_inputs(window, &mut subscriptions, cx);
+        let project_inputs = Self::make_project_inputs(window, &mut subscriptions, cx);
+        let project = build_tab::ProjectDraft::load(&shell.read(cx).path);
         let focus = cx.focus_handle();
         focus.focus(window, cx);
         let local = {
@@ -149,6 +157,9 @@ impl GameSettingsWindow {
             notice: None,
             inputs,
             invalid: BTreeMap::new(),
+            project,
+            project_inputs,
+            project_invalid: Vec::new(),
             reseed: true,
             focus,
             scroll: ScrollHandle::new(),

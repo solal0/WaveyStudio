@@ -8,8 +8,20 @@ use super::{GameSettingsWindow, Notice};
 impl GameSettingsWindow {
     /// Writes the edits to the place as one undo step.
     pub(super) fn save(&mut self, cx: &mut Context<Self>) {
-        if !self.invalid.is_empty() {
+        if !self.invalid.is_empty() || !self.project_invalid.is_empty() {
             return;
+        }
+        if let Some(project) = self.project.as_mut().filter(|p| p.is_dirty()) {
+            self.notice = Some(match project.save() {
+                Ok(()) => Notice {
+                    ok: true,
+                    text: t!("wavey-gs-build-saved").to_string(),
+                },
+                Err(why) => Notice {
+                    ok: false,
+                    text: why,
+                },
+            });
         }
         let mut wrote_local = false;
         if self.local.is_dirty() {
@@ -60,6 +72,9 @@ impl GameSettingsWindow {
         };
         self.local = local;
         self.invalid.clear();
+        if let Some(project) = &mut self.project {
+            project.revert();
+        }
         self.notice = None;
         self.reseed = true;
         cx.notify();

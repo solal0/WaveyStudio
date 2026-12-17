@@ -50,9 +50,12 @@ pub fn run(args: &[String]) -> ExitCode {
             return ExitCode::from(1);
         }
     }
-    let stage = |stage: wavey_build::Stage| {
+    let stage = |progress: wavey_build::Progress| {
         if !json {
-            eprintln!("  {}", stage.name());
+            match progress {
+                wavey_build::Progress::Stage(stage) => eprintln!("  {}", stage.name()),
+                wavey_build::Progress::Note(line) => eprintln!("    {line}"),
+            }
         }
     };
     match wavey_build::build(&options, &stage) {

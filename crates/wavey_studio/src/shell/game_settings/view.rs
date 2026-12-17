@@ -3,6 +3,8 @@
 
 mod rows;
 
+pub(super) use rows::row;
+
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -18,6 +20,7 @@ impl Render for GameSettingsWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if self.reseed {
             self.reseed_inputs(window, cx);
+            self.reseed_project_inputs(window, cx);
         }
         v_flex()
             .id("game-settings-window")
@@ -90,6 +93,7 @@ impl GameSettingsWindow {
     fn page(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let tab = self.tab;
         let local_rows = self.local_rows(cx);
+        let build_rows = (tab == Tab::Build).then(|| self.build_rows(cx));
         let body = v_flex()
             .id("game-settings-page")
             .flex_1()
@@ -120,6 +124,10 @@ impl GameSettingsWindow {
                     t!("gamesettings3-place-file-line"),
                     local_rows,
                 ))
+            })
+            .when_some(build_rows, |d, rows| {
+                let (title, badge, line) = super::build_tab::section_line();
+                d.child(section(title, Some(badge), line, rows))
             });
         v_flex()
             .flex_1()
@@ -130,7 +138,10 @@ impl GameSettingsWindow {
     }
 
     fn footer(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let can_save = self.local.is_dirty() && self.invalid.is_empty();
+        let project_dirty = self.project.as_ref().is_some_and(|p| p.is_dirty());
+        let can_save = (self.local.is_dirty() || project_dirty)
+            && self.invalid.is_empty()
+            && self.project_invalid.is_empty();
         let save = if can_save {
             ui::button("gs-save", t!("gamesettings3-save"), Weight::Primary, false)
                 .on_click(cx.listener(|this, _, _, cx| this.save(cx)))
