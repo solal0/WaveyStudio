@@ -408,9 +408,23 @@ impl A11yNodeBuilder {
         debug_assert!(!self.ids_stack.is_empty(), "node pushed before push_root");
 
         if !self.seen_ids.insert(id) {
-            debug_assert!(
-                false,
-                "Duplicate a11y node id: {id:?}. In a release build, this node would be silently discarded from the a11y tree."
+            // Which element came first, so the clash can be found.
+            #[cfg(debug_assertions)]
+            let first = self.node_info.get(&id).map(|info| {
+                format!(
+                    " First pushed by view {:?}, element {:?}, at {:?}.",
+                    info.view,
+                    info.element_id,
+                    info.source_location.map(|l| (l.file(), l.line()))
+                )
+            });
+            // wavey: logged, not a debug panic. A screen reader attached
+            // to a debug build closed the editor on a clash that release
+            // builds only drop; the log names the element to fix.
+            #[cfg(debug_assertions)]
+            log::error!(
+                "Duplicate a11y node id: {id:?}.{} The node is left out of the a11y tree.",
+                first.unwrap_or_default()
             );
             return false;
         }

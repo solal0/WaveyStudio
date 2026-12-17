@@ -165,6 +165,11 @@ exactly as upstream's does. `rbx_studio` sets it in `scale::install`
 (`tokens::DURATION_HOVER`) and tests it in `scale/hover_tests.rs`, since
 this crate's own tests need fonts from outside it and do not build here.
 
+And in `src/window/a11y.rs` (marked "wavey:"), a duplicate a11y node id is
+logged, naming the element first pushed under it, instead of failing a
+debug assertion: a screen reader on a debug build closed the editor over a
+node release builds simply leave out.
+
 To upgrade GPUI: re-copy the matching `gpui-pre` from
 `~/.cargo/registry/src/*/`, drop the example and test targets from its
 `Cargo.toml`, re-apply the marked pieces, and bump the version.
