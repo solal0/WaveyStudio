@@ -191,7 +191,7 @@ pub fn build(options: &Options, progress: &dyn Fn(Progress)) -> Result<Outcome, 
     let program = bundle::lay_out(&staged, &options.player, &exe, &info, &readme)
         .map_err(|err| run.fail(err))?;
     run.note(format!("program: {exe}.exe, window title \"{title}\""));
-    match icon::stamp(&project, &program) {
+    match icon::stamp(&project, &program, &title, &exe) {
         Ok(source) => run.note(format!("icon: {source}")),
         Err(why) => run
             .diags
@@ -526,3 +526,4 @@ pub fn game_id_problem(game_id: &str) -> Option<&'static str> {
 
 #[cfg(test)]
 mod tests;
+mod version;

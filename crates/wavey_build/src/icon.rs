@@ -13,8 +13,9 @@ const WAVEY: &[u8] = include_bytes!("../../../assets/Wavey.ico");
 /// Sizes a converted picture is drawn at, as Windows asks for them.
 const SIZES: [u32; 7] = [16, 24, 32, 48, 64, 128, 256];
 
-/// Puts the project's icon into `program`; says where it came from.
-pub fn stamp(project: &Project, program: &Path) -> Result<String, String> {
+/// Puts the project's icon, and its version resource for program `exe`
+/// (D-15), into `program`; says where the icon came from.
+pub fn stamp(project: &Project, program: &Path, title: &str, exe: &str) -> Result<String, String> {
     let named = project.manifest().identity.icon.trim();
     let (ico, source) = if named.is_empty() {
         (WAVEY.to_vec(), "Wavey's (no icon set in Game Settings › Build)".to_owned())
@@ -23,7 +24,9 @@ pub fn stamp(project: &Project, program: &Path) -> Result<String, String> {
         let bytes = std::fs::read(&path).map_err(|err| format!("{named}: cannot read it: {err}"))?;
         (to_ico(&bytes).map_err(|err| format!("{named}: {err}"))?, named.to_owned())
     };
-    write_resources(program, &ico)?;
+    let identity = &project.manifest().identity;
+    let version = crate::version::info(title, &identity.publisher, &project.manifest().version, exe);
+    write_resources(program, &ico, &version)?;
     Ok(source)
 }
 
@@ -86,13 +89,14 @@ fn group(pictures: &[([u8; 12], &[u8])]) -> Vec<u8> {
 }
 
 #[cfg(windows)]
-fn write_resources(program: &Path, ico: &[u8]) -> Result<(), String> {
+fn write_resources(program: &Path, ico: &[u8], version: &[u8]) -> Result<(), String> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::System::LibraryLoader::{
         BeginUpdateResourceW, EndUpdateResourceW, UpdateResourceW,
     };
     const RT_ICON: usize = 3;
     const RT_GROUP_ICON: usize = 14;
+    const RT_VERSION: usize = 16;
     let pictures = pictures(ico)?;
     let wide: Vec<u16> = program.as_os_str().encode_wide().chain([0]).collect();
     let fail = |what: &str| format!("{}: cannot {what} its icon", program.display());
@@ -116,6 +120,8 @@ fn write_resources(program: &Path, ico: &[u8]) -> Result<(), String> {
         }
         let dir = group(&pictures);
         ok &= UpdateResourceW(handle, RT_GROUP_ICON as _, 1 as _, 0, dir.as_ptr().cast(), dir.len() as u32) != 0;
+        // US English, the language the version table names.
+        ok &= UpdateResourceW(handle, RT_VERSION as _, 1 as _, 0x0409, version.as_ptr().cast(), version.len() as u32) != 0;
         // Discard everything when a picture failed: the program stays as copied.
         if EndUpdateResourceW(handle, i32::from(!ok)) == 0 || !ok {
             return Err(fail("write"));
@@ -125,7 +131,7 @@ fn write_resources(program: &Path, ico: &[u8]) -> Result<(), String> {
 }
 
 #[cfg(not(windows))]
-fn write_resources(_program: &Path, ico: &[u8]) -> Result<(), String> {
+fn write_resources(_program: &Path, ico: &[u8], _version: &[u8]) -> Result<(), String> {
     pictures(ico).map(|_| ())
 }
 
