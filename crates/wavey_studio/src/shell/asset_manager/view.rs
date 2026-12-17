@@ -2,7 +2,7 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::input::Input;
-use gpui_kit::component::{h_flex, v_flex, Icon};
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
@@ -45,7 +45,16 @@ impl Shell {
                 16.,
                 t!("assetmanager-options"),
             ),
-            self.move_items(Panel::AssetManager),
+            // wavey: Refresh lives here; the Filter button took its place.
+            [
+                menu::item(t!("assetmanager-refresh"))
+                    .icon(IconName::RefreshCw)
+                    .on_click(|shell, cx| shell.refresh_assets(cx)),
+                menu::separator(),
+            ]
+            .into_iter()
+            .chain(self.move_items(Panel::AssetManager))
+            .collect(),
             cx,
         );
         let manager = &self.asset_manager;
@@ -90,20 +99,18 @@ impl Shell {
                     ),
                 )
         });
-        let refresh = div()
-            .id("assets-refresh")
-            .flex_none()
-            .size(px(28.))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(tokens::radius())
-            .cursor_pointer()
-            .text_color(tokens::text2())
-            .hover(|this| tokens::hover_fx(this).bg(tokens::hover()))
-            .tooltip(|window, cx| tooltip::text(t!("assetmanager-refresh"), window, cx))
-            .on_click(cx.listener(|shell, _, _, cx| shell.refresh_assets(cx)))
-            .child(Icon::new(IconName::RefreshCw).size(px(14.)));
+        let actions = in_project.then(|| {
+            h_flex()
+                .gap(px(6.))
+                .child(
+                    chrome::button("assets-import", t!("wavey-assets-import"), false)
+                        .on_click(cx.listener(|shell, _, _, cx| shell.choose_project_import(cx))),
+                )
+                .child(
+                    chrome::button("assets-open-folder", t!("wavey-assets-open-folder"), false)
+                        .on_click(cx.listener(|shell, _, _, cx| shell.open_project_folder(cx))),
+                )
+        });
         let filter = (source == Source::Project).then(|| self.asset_filter_menu(cx));
         let query = self.asset_query_text(cx);
         let manager = &self.asset_manager;
@@ -208,7 +215,8 @@ impl Shell {
             .p(px(10.))
             .gap(px(8.))
             .child(tabs)
-            .child(h_flex().gap(px(6.)).children(field).children(filter).child(refresh))
+            .children(actions)
+            .child(h_flex().gap(px(6.)).children(field).children(filter))
             .children(import_strip)
             .map(|this| match status {
                 Some((text, error)) => this.child(

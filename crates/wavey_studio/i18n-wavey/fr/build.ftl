@@ -65,3 +65,6 @@ wavey-assets-filter = Filtrer
 wavey-assets-filter-all = Tous les types
 wavey-assets-filter-problems = Problèmes seulement
 wavey-assets-filter-unused = Inutilisés dans cette scène
+wavey-assets-import = Importer…
+wavey-assets-open-folder = Ouvrir le dossier
+wavey-assets-import-prompt = Importer dans le projet

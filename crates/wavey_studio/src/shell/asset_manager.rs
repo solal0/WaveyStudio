@@ -826,6 +826,31 @@ impl Shell {
         }
     }
 
+    /// The Import… button: any files, copied into the project and imported.
+    pub(super) fn choose_project_import(&mut self, cx: &mut Context<Self>) {
+        let prompt = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: true,
+            prompt: Some(t!("wavey-assets-import-prompt").into()),
+        });
+        cx.spawn(async move |shell, cx| {
+            if let Ok(Ok(Some(paths))) = prompt.await {
+                let _ = shell.update(cx, |shell, cx| shell.import_into_project(paths, cx));
+            }
+        })
+        .detach();
+    }
+
+    /// The Open folder button: the project's `assets/` folder (its root if
+    /// that folder isn't there yet) in the system's file browser.
+    pub(super) fn open_project_folder(&mut self, cx: &mut Context<Self>) {
+        if let Some(root) = wavey_project::Project::find(&self.path) {
+            let assets = root.join("assets");
+            cx.open_with_system(if assets.is_dir() { &assets } else { &root });
+        }
+    }
+
     pub(super) fn reveal_asset(&mut self, path: String, cx: &mut Context<Self>) {
         if let Some(file) = self.asset_file(&path) {
             cx.reveal_path(&file);

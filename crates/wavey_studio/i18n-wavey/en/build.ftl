@@ -65,3 +65,6 @@ wavey-assets-filter = Filter
 wavey-assets-filter-all = All kinds
 wavey-assets-filter-problems = Problems only
 wavey-assets-filter-unused = Unused in this scene
+wavey-assets-import = Import…
+wavey-assets-open-folder = Open folder
+wavey-assets-import-prompt = Import into the project
