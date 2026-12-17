@@ -8,6 +8,7 @@ use gpui_kit::*;
 
 use super::{kind_label, matching, matching_files, status_label, AssetRow, Load, Source};
 use crate::launcher::ui;
+use crate::shell::asset_previews::PreviewKey;
 use crate::shell::menu::MenuId;
 use crate::shell::toolbox::view::{segment, segments};
 use crate::shell::{chrome, menu, tooltip, Panel, Shell};
@@ -136,7 +137,6 @@ impl Shell {
                 (rows, status)
             }
         };
-        let project_list = (source == Source::Project).then(|| self.project_list(&query, cx));
         let import_strip = self
             .asset_manager
             .import
@@ -197,45 +197,11 @@ impl Shell {
                             ),
                     )
             });
-        let list: Vec<AnyElement> = rows
-            .into_iter()
-            .map(|row| {
-                let id = row.id;
-                let last = tn!(row.users.len(), "assetmanager-instances");
-                // Two lines, name over its id, kind and use, so the list
-                // reads the same in a narrow side dock as in a wide one.
-                h_flex()
-                    .id(SharedString::from(format!("assets-row-{id}")))
-                    .px(px(8.))
-                    .py(px(4.))
-                    .gap(px(8.))
-                    .items_center()
-                    .rounded(tokens::radius_tiny())
-                    .hover(|this| tokens::hover_fx(this).bg(tokens::hover()))
-                    .cursor_pointer()
-                    .tooltip(|window, cx| {
-                        tooltip::text(t!("assetmanager-select-users"), window, cx)
-                    })
-                    .on_click(cx.listener(move |shell, _, _, cx| shell.select_asset_users(id, cx)))
-                    .child(
-                        v_flex()
-                            .flex_1()
-                            .min_w_0()
-                            .child(cell(row.name.clone(), true).text_size(tokens::text_sm()))
-                            .child(
-                                cell(
-                                    format!(
-                                        "{id} \u{00b7} {} \u{00b7} {last}",
-                                        kind_label(&row.kind)
-                                    ),
-                                    false,
-                                )
-                                .text_size(tokens::text_xs()),
-                            ),
-                    )
-                    .into_any_element()
-            })
-            .collect();
+        let count = match source {
+            Source::Place => rows.len(),
+            Source::Project => matching_files(&manager.project, &query).len(),
+        };
+        let list_query = query.clone();
         let body = v_flex()
             .size_full()
             .p(px(10.))
@@ -256,24 +222,120 @@ impl Shell {
                         })
                         .child(text),
                 ),
+                // Only the rows on screen are built, and only theirs get
+                // previews: a project with thousands of files opens at once.
                 None => this.child(
-                    v_flex()
-                        .id("assets-list")
-                        .flex_1()
-                        .min_h_0()
-                        .overflow_y_scroll()
-                        .children(list)
-                        .children(project_list.into_iter().flatten()),
+                    uniform_list(
+                        "assets-list",
+                        count,
+                        cx.processor(move |shell, range: std::ops::Range<usize>, _, cx| {
+                            shell.asset_list_rows(source, &list_query, range, cx)
+                        }),
+                    )
+                    .flex_1()
+                    .min_h_0(),
                 ),
             })
             .into_any_element();
         (Some(overflow.into_any_element()), Some(body))
     }
 
+    /// The rows of `range` in the list `source` shows, asking for their
+    /// previews.
+    fn asset_list_rows(
+        &mut self,
+        source: Source,
+        query: &str,
+        range: std::ops::Range<usize>,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let (keys, rows) = match source {
+            Source::Place => {
+                let rows: Vec<AssetRow> = matching(&self.asset_manager.place, query)
+                    .into_iter()
+                    .skip(range.start)
+                    .take(range.len())
+                    .cloned()
+                    .collect();
+                let keys = rows.iter().map(|row| PreviewKey::Id(row.id)).collect();
+                (keys, rows.iter().map(|row| self.place_row(row, cx)).collect())
+            }
+            Source::Project => {
+                let keys = matching_files(&self.asset_manager.project, query)
+                    .into_iter()
+                    .skip(range.start)
+                    .take(range.len())
+                    .filter(|row| {
+                        use wavey_project::Kind;
+                        matches!(row.kind, Kind::Texture | Kind::Mesh | Kind::Model)
+                    })
+                    .map(|row| PreviewKey::File(row.path.clone()))
+                    .collect();
+                (keys, self.project_list(query, range, cx))
+            }
+        };
+        self.want_previews(keys, cx);
+        rows
+    }
+
+    /// A This place row: its preview, name over id, kind and use.
+    fn place_row(&self, row: &AssetRow, cx: &mut Context<Self>) -> AnyElement {
+                let id = row.id;
+                let last = tn!(row.users.len(), "assetmanager-instances");
+                // Two lines, name over its id, kind and use, so the list
+                // reads the same in a narrow side dock as in a wide one.
+                h_flex()
+                    .id(SharedString::from(format!("assets-row-{id}")))
+                    .px(px(8.))
+                    .py(px(4.))
+                    .gap(px(8.))
+                    .items_center()
+                    .rounded(tokens::radius_tiny())
+                    .hover(|this| tokens::hover_fx(this).bg(tokens::hover()))
+                    .cursor_pointer()
+                    .tooltip(|window, cx| {
+                        tooltip::text(t!("assetmanager-select-users"), window, cx)
+                    })
+                    .on_click(cx.listener(move |shell, _, _, cx| shell.select_asset_users(id, cx)))
+                    .child(preview_tile(
+                        self.asset_previews.get(&PreviewKey::Id(id)),
+                        match row.kind.as_str() {
+                            "Mesh" => "box",
+                            "Audio" => "music",
+                            "Animation" => "person-standing",
+                            "Video" => "film",
+                            "Font" => "type",
+                            _ => "image",
+                        },
+                    ))
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .child(cell(row.name.clone(), true).text_size(tokens::text_sm()))
+                            .child(
+                                cell(
+                                    format!(
+                                        "{id} \u{00b7} {} \u{00b7} {last}",
+                                        kind_label(&row.kind)
+                                    ),
+                                    false,
+                                )
+                                .text_size(tokens::text_xs()),
+                            ),
+                    )
+                    .into_any_element()
+            }
+
     /// wavey: the Project tab's rows: file name over kind, folder and any
     /// problem, with Copy (its `wavey://` reference) and, for a model,
     /// Insert.
-    fn project_list(&self, query: &str, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    fn project_list(
+        &self,
+        query: &str,
+        range: std::ops::Range<usize>,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
         let button = |id: String, label: &'static str| {
             div()
                 .id(SharedString::from(id))
@@ -289,6 +351,8 @@ impl Shell {
         matching_files(&self.asset_manager.project, query)
             .into_iter()
             .enumerate()
+            .skip(range.start)
+            .take(range.len())
             .map(|(index, row)| {
                 let (folder, name) = row.path.rsplit_once('/').unwrap_or(("", &row.path));
                 let mut detail = vec![kind_label(row.kind.name()).to_owned()];
@@ -343,19 +407,10 @@ impl Shell {
                     Some(message) => format!("{message}\n{}", row.details),
                     None => row.details.clone(),
                 };
-                let thumb = div()
-                    .flex_none()
-                    .size(px(32.))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(tokens::radius_tiny())
-                    .bg(tokens::tile())
-                    .text_color(tokens::text3())
-                    .map(|this| match row.thumb.clone() {
-                        Some(path) => this.child(img(path).max_w(px(32.)).max_h(px(32.))),
-                        None => this.child(ui::icon(kind_icon(row.kind), 14.)),
-                    });
+                let thumb = preview_tile(
+                    self.asset_previews.get(&PreviewKey::File(row.path.clone())),
+                    kind_icon(row.kind),
+                );
                 h_flex()
                     .id(SharedString::from(format!("assets-file-{}", row.guid)))
                     .px(px(8.))
@@ -512,6 +567,26 @@ impl Shell {
             cx,
         )
     }
+}
+
+/// A row's 32px square: its preview, else `icon`.
+pub(crate) fn preview_tile(
+    picture: Option<&crate::shell::asset_previews::Picture>,
+    icon: &'static str,
+) -> Div {
+    div()
+        .flex_none()
+        .size(px(32.))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(tokens::radius_tiny())
+        .bg(tokens::tile())
+        .text_color(tokens::text3())
+        .map(|this| match picture {
+            Some(picture) => this.child(picture.element(32.)),
+            None => this.child(ui::icon(icon, 14.)),
+        })
 }
 
 /// The icon a project row without a thumbnail shows.

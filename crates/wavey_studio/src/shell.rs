@@ -8,6 +8,8 @@ mod animation;
 mod argon_diff_window;
 mod argon_sync;
 mod asset_manager;
+pub(crate) mod asset_previews;
+mod content_picker;
 mod attributes_panel;
 mod avatar_dock;
 mod bars;
@@ -431,6 +433,10 @@ pub(crate) struct Shell {
     /// The Toolbox dock's search and inserts; see `shell::toolbox`.
     toolbox: toolbox::ToolboxDock,
     asset_manager: asset_manager::AssetManager,
+    /// wavey: asset pictures for the Asset Manager and the content picker.
+    asset_previews: asset_previews::Previews,
+    /// wavey: the asset list under a focused Content field.
+    content_picker: Option<content_picker::ContentPicker>,
     /// The Find in Place dock's fields and results; see `shell::find_in_place`.
     find_place: find_in_place::FindInPlace,
     /// The MicroProfiler dock's held frames and ScriptProfiler view; see
@@ -1091,6 +1097,8 @@ impl Shell {
             bytecode: bytecode_dock::BytecodeDock::default(),
             toolbox: toolbox::ToolboxDock::default(),
             asset_manager: asset_manager::AssetManager::default(),
+            asset_previews: Default::default(),
+            content_picker: None,
             find_place: find_in_place::FindInPlace::default(),
             profiler: profiler_dock::ProfilerDock::default(),
             remote_inspector: Default::default(),

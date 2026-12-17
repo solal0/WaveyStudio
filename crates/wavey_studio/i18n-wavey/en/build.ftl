@@ -57,3 +57,5 @@ wavey-gs-build-max-players-bad = A whole number, 1 or more.
 wavey-gs-build-voice = Voice chat
 wavey-gs-build-voice-describe = Players can talk to each other. Saved now; voice chat isn't built yet and will ask players before it uses a microphone.
 wavey-gs-build-saved = Build settings saved to wavey.project.json.
+
+wavey-content-picker-empty = Nothing of this kind in the project or the place yet.

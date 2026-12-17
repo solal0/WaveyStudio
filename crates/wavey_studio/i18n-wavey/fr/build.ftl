@@ -57,3 +57,5 @@ wavey-gs-build-max-players-bad = Un nombre entier, 1 ou plus.
 wavey-gs-build-voice = Chat vocal
 wavey-gs-build-voice-describe = Les joueurs peuvent se parler. Enregistré dès maintenant ; le chat vocal n’existe pas encore et demandera aux joueurs avant d’utiliser un micro.
 wavey-gs-build-saved = Réglages de compilation enregistrés dans wavey.project.json.
+
+wavey-content-picker-empty = Rien de ce type dans le projet ni dans le lieu pour l’instant.

@@ -92,6 +92,14 @@ impl Shell {
                 };
                 let tab_index = self.tab_order.next();
                 let (widget, error) = self.edit_row(row, kind, window, cx);
+                // wavey: a Content field lists the assets it can take.
+                let picker = match (&widget, object_pick) {
+                    (super::edit::RowEditor::Text(field), true) => {
+                        let field = field.clone();
+                        self.content_picker(&row.name, &field, window, cx)
+                    }
+                    _ => None,
+                };
                 // Starting a scrub needs the property's name and
                 // which field moved; the value itself is read off
                 // the field at mouse-down (see `shell::scrub`).
@@ -215,7 +223,7 @@ impl Shell {
                         .w_full()
                         .items_center()
                         .gap(tokens::label_gap())
-                        .child(div().flex_1().min_w_0().child(control))
+                        .child(div().relative().flex_1().min_w_0().child(control).children(picker))
                         .children(size)
                         .children(pick)
                         .into_any_element();

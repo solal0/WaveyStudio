@@ -8,7 +8,7 @@
 
 #[cfg(test)]
 mod tests;
-mod view;
+pub(super) mod view;
 
 use std::collections::BTreeMap;
 
@@ -139,8 +139,6 @@ pub(super) struct ProjectRow {
     pub(super) details: String,
     pub(super) include: wavey_project::meta::Include,
     pub(super) expose_source: bool,
-    /// A texture's cached thumbnail (§6.10), filled in off the UI thread.
-    pub(super) thumb: Option<std::path::PathBuf>,
 }
 
 /// `1.5 MB`, `640 B`: decimal units, one decimal past a kilobyte.
@@ -203,7 +201,6 @@ pub(super) fn project_rows(
                 byte_size(meta.source.size),
                 meta.source.sha256.get(..12).unwrap_or(&meta.source.sha256)
             ),
-            thumb: None,
             include: meta.include,
             expose_source: meta.expose_source,
             message: meta.messages.into_iter().next(),
@@ -458,13 +455,8 @@ impl Shell {
                     let open = crate::wavey::project::of_place(&place)
                         .ok_or_else(|| t!("waveyproject-not-open").to_owned())?;
                     let project = open.project();
-                    let mut rows = project_rows(project.library().records());
-                    for row in &mut rows {
-                        if row.kind == wavey_project::Kind::Texture {
-                            row.thumb = wavey_project::thumbs::thumbnail(project, &row.path);
-                        }
-                    }
-                    Ok::<_, String>(rows)
+                    // Previews come later, a row at a time as it shows.
+                    Ok::<_, String>(project_rows(project.library().records()))
                 })
                 .await;
             let _ = this.update(cx, |shell, cx| {
@@ -473,6 +465,7 @@ impl Shell {
                     Ok(rows) => {
                         manager.project = rows;
                         manager.project_load = Load::Ready;
+                        shell.asset_previews.forget_files();
                     }
                     Err(err) => manager.project_load = Load::Failed(err),
                 }
