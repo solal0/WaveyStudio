@@ -23,3 +23,6 @@ wavey-texture-failed = Impossible : { $error }
 wavey-texture-unwrapped = Déplié en { $islands } îlots. Appliquez pour mettre les nouvelles UV sur la pièce.
 wavey-texture-applied = Appliqué à { $name }.
 wavey-texture-saved = { $path } enregistré.
+
+# The layout switcher's Roblox Studio arrangement (`src/shell/layout.rs`).
+wavey-layout-roblox-studio = Roblox Studio

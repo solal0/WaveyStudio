@@ -98,6 +98,16 @@ impl Shell {
             shell.layout_switcher_open = false;
             shell.reset_layout(cx);
         }));
+        let studio = row(
+            "layout-roblox-studio".into(),
+            IconName::PanelsTopLeft,
+            t!("wavey-layout-roblox-studio").into(),
+            active.is_none() && self.layout.saved() == layout::Layout::roblox_studio().saved(),
+        )
+        .on_click(cx.listener(|shell, _, _, cx| {
+            shell.layout_switcher_open = false;
+            shell.roblox_studio_layout(cx);
+        }));
         let custom = self.custom_layout_to_restore().then(|| {
             row(
                 "layout-custom".into(),
@@ -199,6 +209,7 @@ impl Shell {
             .min_w(px(240.))
             .child(heading(t!("misc6-layout-heading")))
             .child(default)
+            .child(studio)
             .children(custom)
             .children(saved)
             .child(rule())

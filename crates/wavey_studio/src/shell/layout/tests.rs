@@ -873,3 +873,24 @@ fn the_default_layout_shows_the_command_bar_again() {
     layout.set_command_bar_hidden(true);
     assert!(!Layout::default().command_bar_hidden());
 }
+
+#[test]
+fn the_roblox_studio_layout_stacks_explorer_over_properties_on_the_right() {
+    let layout = Layout::roblox_studio();
+    let panels = |edge: Edge| -> Vec<Vec<Panel>> {
+        layout
+            .groups(edge)
+            .iter()
+            .map(|group| group.panels.clone())
+            .collect()
+    };
+    assert_eq!(
+        panels(Edge::Right),
+        vec![vec![Panel::Explorer], vec![Panel::Properties]]
+    );
+    assert_eq!(panels(Edge::Left), vec![vec![Panel::Toolbox]]);
+    assert!(panels(Edge::Bottom)
+        .iter()
+        .flatten()
+        .any(|p| *p == Panel::Output));
+}

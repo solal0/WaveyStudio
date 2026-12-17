@@ -2042,11 +2042,21 @@ impl Shell {
     /// pixels wide is saved that way, and without this the only way back is
     /// to find and delete the settings file.
     pub(crate) fn reset_layout(&mut self, cx: &mut Context<Self>) {
+        self.use_layout(layout::Layout::default(), cx);
+    }
+
+    /// wavey: the docks as Roblox Studio arranges them, from the layout
+    /// switcher, kept and undone exactly as Default is.
+    pub(crate) fn roblox_studio_layout(&mut self, cx: &mut Context<Self>) {
+        self.use_layout(layout::Layout::roblox_studio(), cx);
+    }
+
+    fn use_layout(&mut self, fresh: layout::Layout, cx: &mut Context<Self>) {
         self.keep_custom_layout();
         // The toolbars are the user's own work, not an arrangement: they
         // stay, wherever they were.
         let toolbars = std::mem::take(&mut self.layout.bars_mut().toolbars);
-        self.layout = layout::Layout::default();
+        self.layout = fresh;
         self.layout.bars_mut().toolbars = toolbars;
         self.seat_plugin_docks();
         self.output_collapsed = false;

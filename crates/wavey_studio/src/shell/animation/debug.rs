@@ -27,6 +27,7 @@
 //! `select=<part>` (select that part of the bound rig, as a click on it
 //! would), `document=viewport|animation|ui|texture` (switch the central document),
 //! `texture-uv` (the first MeshPart's UV map in the Texture Painter),
+//! `layout=roblox-studio` (the docks as Roblox Studio arranges them),
 //! `texture-unwrap` (Smart UV Unwrap it), `texture-scribble` (paint a
 //! few strokes), `texture-apply` (put the canvas and UVs on the part),
 //! `done` (the auto-rigger's Done), `delete-rig` (delete the auto-rigged or
@@ -386,6 +387,7 @@ impl Shell {
                         None => self.anim.fail("No MeshPart in the place".to_string()),
                     }
                 }
+                "layout" if arg == "roblox-studio" => self.roblox_studio_layout(cx),
                 "texture-unwrap" => self.smart_unwrap(cx),
                 "texture-scribble" => self.scribble(cx),
                 "texture-apply" => self.apply_texture(cx),

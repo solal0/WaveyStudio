@@ -475,6 +475,21 @@ impl Default for Layout {
 }
 
 impl Layout {
+    /// wavey: Roblox Studio's own arrangement: Explorer over Properties on
+    /// the right, the Toolbox on the left, Output along the bottom.
+    pub(crate) fn roblox_studio() -> Layout {
+        let mut layout = Layout::default();
+        layout.apply(
+            Panel::Properties,
+            Landing::NewGroup {
+                edge: Edge::Right,
+                group: 1,
+            },
+        );
+        layout.open(Panel::Toolbox);
+        layout
+    }
+
     pub(crate) fn command_bar_hidden(&self) -> bool {
         self.command_bar_hidden
     }
