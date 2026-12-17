@@ -16,14 +16,11 @@ use crate::tokens;
 
 use super::{give_focus_back, Shell};
 
-/// Whether an instance can be renamed at all. A service cannot: Roblox
-/// creates exactly one of each and scripts reach it by class through
-/// `GetService`, which is the same reason `explorer::reparent` refuses to
-/// let one be dragged somewhere else. A referent that no longer resolves
-/// cannot either, there is nothing left to rename.
-pub(super) fn renameable(dom: &WeakDom, database: &ReflectionDatabase, reference: Ref) -> bool {
-    dom.get(reference)
-        .is_some_and(|instance| !database.is_service(instance.class()))
+/// Whether an instance can be renamed: anything still in the place. A
+/// service can be too (wavey): scripts reach it by class through
+/// `GetService`, which ignores its name.
+pub(super) fn renameable(dom: &WeakDom, _database: &ReflectionDatabase, reference: Ref) -> bool {
+    dom.get(reference).is_some()
 }
 
 /// The row being renamed, and the box holding its pending name.

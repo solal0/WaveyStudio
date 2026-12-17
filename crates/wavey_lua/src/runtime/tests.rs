@@ -671,6 +671,15 @@ fn get_service_creates_a_missing_service() {
 }
 
 #[test]
+fn get_service_finds_a_renamed_service_by_its_class() {
+    let printed = lines(
+        "local rs = game:GetService('ReplicatedStorage') rs.Name = 'Shared' \
+         print(game:GetService('ReplicatedStorage') == rs, game:FindService('ReplicatedStorage').Name)",
+    );
+    assert_eq!(printed, ["true Shared"]);
+}
+
+#[test]
 fn loadstring_and_function_environments_work() {
     let printed = lines(
         "loadstring('print(1 + 1)')() \

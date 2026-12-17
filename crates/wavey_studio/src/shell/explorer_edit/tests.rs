@@ -50,7 +50,7 @@ fn a_service_row_greys_what_it_cannot_do() {
     // common-parent rule.
     assert!(!live.clipboard);
     assert!(!live.group);
-    assert!(!live.rename);
+    assert!(live.rename, "a service renames too");
     // A place whose `Workspace` has been deleted is not a place anything
     // can open again, so Delete is refused for the same reason.
     assert!(!live.delete);
@@ -91,10 +91,10 @@ fn a_row_whose_instance_is_gone_offers_no_delete() {
 }
 
 #[test]
-fn a_service_cannot_be_renamed_but_an_instance_under_it_can() {
+fn a_service_and_an_instance_under_it_can_be_renamed() {
     let (dom, workspace, _, _, loose) = place();
     let database = database();
-    assert!(!renameable(&dom, &database, workspace));
+    assert!(renameable(&dom, &database, workspace));
     assert!(renameable(&dom, &database, loose));
 }
 
