@@ -17,7 +17,7 @@ use crate::command_bar::Feedback;
 
 const PICK_VARIABLE: &str = "RBX_STUDIO_INSERT_FILE";
 /// wavey: Output's source for project imports.
-const SOURCE: &str = "Import";
+pub(super) const SOURCE: &str = "Import";
 
 /// Whether `path` names a model file, binary or XML. GPUI's file chooser has
 /// no extension filter, so a pick is checked here too.
@@ -82,6 +82,20 @@ impl Shell {
     /// the `wavey://` reference to use. A 3D model is also placed in the
     /// scene, from the prefab its import made.
     pub(super) fn import_into_project(&mut self, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
+        self.import_into_project_at(paths, "assets", None, cx);
+    }
+
+    /// [`Shell::import_into_project`] into the project folder `folder`;
+    /// with `repoint`, the place's uses of that Roblox asset id then name
+    /// the first file imported (or the same file already there).
+    pub(super) fn import_into_project_at(
+        &mut self,
+        paths: Vec<PathBuf>,
+        folder: &str,
+        repoint: Option<u64>,
+        cx: &mut Context<Self>,
+    ) {
+        let folder = folder.to_owned();
         let place = self.path.clone();
         let count = paths.len();
         self.output.push(
@@ -103,9 +117,13 @@ impl Shell {
             let mut tell = |p: &wavey_project::import::Progress| {
                 *progress.lock().unwrap_or_else(|e| e.into_inner()) = Some(p.clone());
             };
-            let summary = open.import(&paths, "assets", &mut tell, &cancel)?;
+            let summary = open.import(&paths, &folder, &mut tell, &cancel)?;
             let prefabs = prefabs(open.project(), &summary);
-            Ok::<_, String>((summary, prefabs))
+            let first = summary.imported.first().map(|item| item.guid.clone()).or_else(|| {
+                let (_, existing) = summary.referenced.first()?;
+                Some(open.project().library().get(existing)?.guid)
+            });
+            Ok::<_, String>((summary, prefabs, first))
         });
         // Redraws the strip while the import runs.
         let ticking = job.clone();
@@ -141,8 +159,16 @@ impl Shell {
                     shell.asset_manager.import = None;
                 }
                 match result {
-                    Ok((summary, prefabs)) => {
+                    Ok((summary, prefabs, first)) => {
                         shell.imported_into_project(summary);
+                        if let (Some(id), Some(guid)) = (repoint, first) {
+                            let uri = wavey_assets::project::uri(&guid, None);
+                            let count = shell.repoint_roblox_uses(id, &uri, cx);
+                            shell.output.push(
+                                SOURCE,
+                                Feedback::Output(tn!(count, "wavey-assets-roblox-repointed", count = count, id = id, uri = uri)),
+                            );
+                        }
                         shell.insert_prefabs(prefabs, cx);
                         shell.refresh_project_files(cx);
                     }

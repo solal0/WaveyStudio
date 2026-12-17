@@ -8,6 +8,7 @@
 
 #[cfg(test)]
 mod tests;
+pub(super) mod roblox;
 pub(super) mod view;
 
 use std::collections::BTreeMap;
@@ -62,6 +63,8 @@ pub(crate) struct AssetManager {
     pub(super) query: Option<Entity<InputState>>,
     _query_changed: Option<Subscription>,
     pub(super) place: Vec<AssetRow>,
+    /// wavey: From Roblox…'s id field, while its dialog is open.
+    pub(super) roblox_prompt: Option<Entity<InputState>>,
     lang: usize,
     /// wavey: whether the scene belongs to a project, so the Project tab
     /// shows.

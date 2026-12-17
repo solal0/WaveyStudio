@@ -99,7 +99,7 @@ impl Shell {
                     ),
                 )
         });
-        let actions = Some(()).map(|()| {
+        let actions = Some(
             h_flex()
                 .gap(px(6.))
                 .child(
@@ -107,10 +107,16 @@ impl Shell {
                         .on_click(cx.listener(|shell, _, _, cx| shell.choose_project_import(cx))),
                 )
                 .child(
-                    chrome::button("assets-open-folder", t!("wavey-assets-open-folder"), false)
-                        .on_click(cx.listener(|shell, _, _, cx| shell.open_project_folder(cx))),
+                    chrome::button("assets-import-roblox", t!("wavey-assets-roblox"), false)
+                        .on_click(cx.listener(|shell, _, window, cx| shell.open_roblox_import(window, cx))),
                 )
-        });
+                .when(in_project, |this| {
+                    this.child(
+                        chrome::button("assets-open-folder", t!("wavey-assets-open-folder"), false)
+                            .on_click(cx.listener(|shell, _, _, cx| shell.open_project_folder(cx))),
+                    )
+                }),
+        );
         let filter = (source == Source::Project).then(|| self.asset_filter_menu(cx));
         let query = self.asset_query_text(cx);
         let manager = &self.asset_manager;
@@ -314,7 +320,14 @@ impl Shell {
                     .cloned()
                     .collect();
                 let keys = rows.iter().map(|row| PreviewKey::Id(row.id)).collect();
-                (keys, rows.iter().map(|row| self.place_row(row, cx)).collect())
+                let start = range.start;
+                (
+                    keys,
+                    rows.iter()
+                        .enumerate()
+                        .map(|(i, row)| self.place_row(start + i, row, cx))
+                        .collect(),
+                )
             }
             Source::Project => {
                 let keys = self
@@ -335,8 +348,9 @@ impl Shell {
         rows
     }
 
-    /// A This place row: its preview, name over id, kind and use.
-    fn place_row(&self, row: &AssetRow, cx: &mut Context<Self>) -> AnyElement {
+    /// A This place row: its preview, name over id, kind and use, and its
+    /// menu ("…", or a right-click).
+    fn place_row(&self, index: usize, row: &AssetRow, cx: &mut Context<Self>) -> AnyElement {
                 let id = row.id;
                 let last = tn!(row.users.len(), "assetmanager-instances");
                 // Two lines, name over its id, kind and use, so the list
@@ -354,6 +368,14 @@ impl Shell {
                         tooltip::text(t!("assetmanager-select-users"), window, cx)
                     })
                     .on_click(cx.listener(move |shell, _, _, cx| shell.select_asset_users(id, cx)))
+                    .on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(move |shell, _, _, cx| {
+                            shell.open_menu = Some(MenuId::AssetPlaceRow(index));
+                            shell.menu_nav.cursor = None;
+                            cx.notify();
+                        }),
+                    )
                     .on_drag(
                         crate::shell::asset_drop::DraggedAsset {
                             uri: format!("rbxassetid://{id}"),
@@ -389,8 +411,46 @@ impl Shell {
                                 .text_size(tokens::text_xs()),
                             ),
                     )
+                    .child(self.place_row_menu(index, id, cx))
                     .into_any_element()
             }
+
+    /// The "…" menu of the `index`-th This place row: Select Users, and
+    /// Save into project › one row per folder of the project's `assets/`.
+    fn place_row_menu(&self, index: usize, id: u64, cx: &mut Context<Self>) -> impl IntoElement + 'static {
+        let menu = MenuId::AssetPlaceRow(index);
+        // Read from disk only while this row's menu is open.
+        let folders = if self.open_menu == Some(menu) {
+            super::roblox::asset_folders(wavey_project::Project::find(&self.path).as_deref())
+        } else {
+            Vec::new()
+        };
+        let targets = folders
+            .into_iter()
+            .map(|folder| {
+                menu::item(folder.clone()).on_click(move |shell, cx| {
+                    shell.save_roblox_asset(id, folder.clone(), true, cx)
+                })
+            })
+            .collect();
+        let items = vec![
+            menu::item(t!("assetmanager-select-users"))
+                .on_click(move |shell, cx| shell.select_asset_users(id, cx)),
+            menu::submenu(t!("wavey-assets-save-into-project"), targets),
+        ];
+        menu::dropdown_at(
+            self,
+            menu,
+            chrome::Trigger::new(chrome::icon_button(
+                ("assets-place-more", index),
+                IconName::Ellipsis,
+                t!("assetmanager-more"),
+            )),
+            items,
+            Anchor::TopRight,
+            cx,
+        )
+    }
 
     /// wavey: the Project tab's rows: file name over kind, folder and any
     /// problem, with Copy (its `wavey://` reference) and, for a model,

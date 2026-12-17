@@ -250,14 +250,6 @@ pub(in crate::shell::ugc) fn fetch_cached(key: &Key) -> Result<Vec<u8>, String> 
                 .ok_or_else(|| t!("ugc-local-asset-gone", path = path))
         }
     };
-    if let Some(bytes) = cache.get_id(id) {
-        return Ok(bytes);
-    }
-    let client = wavey_web::Client::new();
-    let bytes = client
-        .asset(id)
-        .map_err(|e| t!("ugc-download-failed", id = id, why = e))?
-        .bytes;
-    let _ = cache.put_id(id, &bytes);
-    Ok(bytes)
+    crate::shell::asset_manager::roblox::fetch_id(id)
+        .map_err(|why| t!("ugc-download-failed", id = id, why = why))
 }

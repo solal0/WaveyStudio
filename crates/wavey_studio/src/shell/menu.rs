@@ -74,6 +74,8 @@ pub(crate) enum MenuId {
     PlaytestsRow(usize),
     /// wavey: the n-th Asset Manager Project row's menu.
     AssetRow(usize),
+    /// wavey: the n-th Asset Manager This place row's menu.
+    AssetPlaceRow(usize),
     InputActionsOverflow,
     SecurityAuditOverflow,
     PrePublishOverflow,
@@ -173,6 +175,7 @@ impl MenuId {
             MenuId::PlaytestsOverflow => "menu-playtests",
             MenuId::PlaytestsRow(_) => "menu-playtests-row",
             MenuId::AssetRow(_) => "menu-asset-row",
+            MenuId::AssetPlaceRow(_) => "menu-asset-place-row",
             MenuId::InputActionsOverflow => "menu-input-actions",
             MenuId::SecurityAuditOverflow => "menu-security-audit",
             MenuId::PrePublishOverflow => "menu-prepublish",
@@ -237,6 +240,7 @@ impl MenuId {
             MenuId::WallyVersion(index)
             | MenuId::PlaytestsRow(index)
             | MenuId::AssetRow(index)
+            | MenuId::AssetPlaceRow(index)
             | MenuId::AnimTransitionFrom(index)
             | MenuId::AnimTransitionTo(index) => ElementId::from((self.id(), index)),
             _ => ElementId::from(self.id()),

@@ -2568,6 +2568,7 @@ impl Render for Shell {
             self.animation_id_prompt_overlay(cx),
             self.save_template_overlay(cx),
             self.project_prompt_dialog(cx),
+            self.roblox_import_dialog(cx),
         ]
         .into_iter()
         .flatten()

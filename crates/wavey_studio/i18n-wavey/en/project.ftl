@@ -10,3 +10,16 @@ wavey-build-action = Building the game
 wavey-import3d-action = Importing a 3D model
 wavey-texture-open-asset-action = Opening a project image
 wavey-texture-save-asset-action = Saving as an asset
+
+wavey-assets-roblox = From Roblox…
+wavey-assets-roblox-title = Import a Roblox asset
+wavey-assets-roblox-describe = Its id, or a link to it. The file is downloaded into the project’s assets folder and gets a waveyasset:// reference.
+wavey-assets-roblox-placeholder = 1818 or rbxassetid://1818
+wavey-assets-roblox-action = Importing a Roblox asset
+wavey-assets-roblox-bad-id = “{ $text }” isn’t an asset id.
+wavey-assets-roblox-downloading = Downloading asset { $id }…
+wavey-assets-roblox-failed = Could not download asset { $id }: { $why }
+wavey-assets-roblox-unknown = Asset { $id } is no image, mesh, sound or model Wavey can keep.
+wavey-assets-roblox-repointed-one = 1 use of rbxassetid://{ $id } now names { $uri }.
+wavey-assets-roblox-repointed-other = { $count } uses of rbxassetid://{ $id } now name { $uri }.
+wavey-assets-save-into-project = Save into project
