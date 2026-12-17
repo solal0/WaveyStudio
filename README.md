@@ -33,8 +33,8 @@ by Roblox Corporation, and "Roblox" is their trademark.
 
 | | |
 |---|---|
-| ![The Roblox Studio Dark theme](docs/screenshots/readme/studio-dark.webp) | ![The script editor with a server script open](docs/screenshots/readme/script-editor.webp) |
-| The built-in Roblox Studio Dark theme, Studio's own colours | The script editor, with luau-lsp behind it |
+| ![The Studio Dark theme](docs/screenshots/readme/studio-dark.webp) | ![The script editor with a server script open](docs/screenshots/readme/script-editor.webp) |
+| The built-in Studio Dark theme, Studio's own colours | The script editor, with luau-lsp behind it |
 | ![Sync with Directory in the Explorer's right-click menu](docs/screenshots/readme/script-sync.webp) | ![Home, with the templates and recent places](docs/screenshots/readme/home.webp) |
 | Script Sync: right-click a folder, Sync with Directory | Home: templates, recent places, no account needed |
 
@@ -63,7 +63,7 @@ what's out of scope on purpose.
 - **Script Sync**, Studio's built-in one. Right-click a folder in the
   Explorer, Sync with Directory, and the scripts stay synced both ways with
   plain `.luau` files on disk. No Rojo or Argon project needed
-- **A Roblox Studio Dark theme**, Studio's own colours read straight from
+- **A Studio Dark theme**, Studio's own colours read straight from
   Studio, next to Default, Light and High contrast
 - **Every Home and Model button from Studio 0.748.** Attachment,
   Constraint and Weld tools you click into the scene, the Geometric and
@@ -236,8 +236,8 @@ assets pulled from the Roblox client. The engineering rules are in
 [GUIDELINES.md](GUIDELINES.md) and [SPECS.md](SPECS.md), and
 [ROADMAP.md](ROADMAP.md) explains what gets decoded and what doesn't. For
 example, I don't try to decode Roblox's proprietary CSG mesh format, and the
-material and lighting behaviour comes from Roblox's decompiled shaders and
-public docs, not from shipping their assets. When a test needs a real file,
+material and lighting behaviour is matched against real Studio captures and
+public docs, not taken from their assets. When a test needs a real file,
 it either downloads one anonymously from Roblox's public CDN, or you point it
 at your own copy with an environment variable. Nothing like that ever gets
 committed here.

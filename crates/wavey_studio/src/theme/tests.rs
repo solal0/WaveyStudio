@@ -9,7 +9,7 @@ use gpui_kit::{rgb, rgba, Rgba, WindowBackgroundAppearance};
 use super::pack::{self, inside, Manifest, ThemePack};
 use super::palette::{self, build};
 use super::{
-    Palette, DEFAULT_ID, HIGH_CONTRAST_ID, LIGHT_ID, ROBLOX_STUDIO_DARK_ID, ROBLOX_STUDIO_LIGHT_ID,
+    Palette, DEFAULT_ID, HIGH_CONTRAST_ID, LIGHT_ID, STUDIO_DARK_ID, STUDIO_LIGHT_ID,
 };
 use crate::accent::contrast;
 
@@ -514,10 +514,10 @@ fn installed_lists_the_built_in_themes_first_then_valid_themes_by_name() {
         ids,
         [
             DEFAULT_ID,
-            ROBLOX_STUDIO_DARK_ID,
-            ROBLOX_STUDIO_LIGHT_ID,
-            super::ROBLOX_STUDIO_RETRO_ID,
-            super::ROBLOX_STUDIO_RETRO_DARK_ID,
+            STUDIO_DARK_ID,
+            STUDIO_LIGHT_ID,
+            super::STUDIO_RETRO_ID,
+            super::STUDIO_RETRO_DARK_ID,
             super::NORD_ID,
             super::SOLARIZED_LIGHT_ID,
             super::GRUVBOX_ID,
@@ -691,8 +691,8 @@ fn the_built_in_themes_keep_three_to_one_for_controls() {
 fn the_built_in_themes_load_in_their_own_mode_and_ship_a_preview() {
     for (id, mode) in [
         (DEFAULT_ID, ThemeMode::Dark),
-        (ROBLOX_STUDIO_DARK_ID, ThemeMode::Dark),
-        (ROBLOX_STUDIO_LIGHT_ID, ThemeMode::Light),
+        (STUDIO_DARK_ID, ThemeMode::Dark),
+        (STUDIO_LIGHT_ID, ThemeMode::Light),
         (HIGH_CONTRAST_ID, ThemeMode::Dark),
         (LIGHT_ID, ThemeMode::Light),
     ] {
@@ -724,8 +724,8 @@ fn the_built_in_themes_cannot_be_shadowed_or_uninstalled() {
     for id in [
         LIGHT_ID,
         HIGH_CONTRAST_ID,
-        ROBLOX_STUDIO_DARK_ID,
-        ROBLOX_STUDIO_LIGHT_ID,
+        STUDIO_DARK_ID,
+        STUDIO_LIGHT_ID,
     ] {
         let dir = theme(&themes, id, Some(r##"{"colors":{"dock":"#FF0000"}}"##));
         assert_eq!(
@@ -745,8 +745,8 @@ fn the_built_in_widgets_paint_their_theme_s_palette() {
     for id in [
         LIGHT_ID,
         HIGH_CONTRAST_ID,
-        ROBLOX_STUDIO_DARK_ID,
-        ROBLOX_STUDIO_LIGHT_ID,
+        STUDIO_DARK_ID,
+        STUDIO_LIGHT_ID,
     ] {
         let pack = ThemePack::embedded(id).unwrap();
         let widgets = serde_json::to_value(&pack.widgets).unwrap();
@@ -814,7 +814,7 @@ fn high_contrast_code_clears_aaa() {
     }
 }
 
-/// Roblox Studio Dark is Studio's own palette, colour for colour. These are
+/// Studio Dark is Studio's own palette, colour for colour. These are
 /// the exact 0-255 RGB values the documented `Settings().Studio.Theme:GetColor`
 /// API returned for Studio 0.748 in dark mode (MainBackground, InputFieldBackground,
 /// Titlebar, MainText/DimmedText/Disabled, MainButton + its Hover, and the
@@ -822,11 +822,11 @@ fn high_contrast_code_clears_aaa() {
 /// anchor that says so.
 #[test]
 fn roblox_studio_dark_is_studios_exact_palette() {
-    let pack = ThemePack::embedded(ROBLOX_STUDIO_DARK_ID).unwrap();
-    assert_eq!(pack.id, ROBLOX_STUDIO_DARK_ID);
+    let pack = ThemePack::embedded(STUDIO_DARK_ID).unwrap();
+    assert_eq!(pack.id, STUDIO_DARK_ID);
     assert_eq!(pack.palette.mode, ThemeMode::Dark);
     assert!(pack.warnings.is_empty(), "{:?}", pack.warnings);
-    assert!(super::is_reserved(ROBLOX_STUDIO_DARK_ID));
+    assert!(super::is_reserved(STUDIO_DARK_ID));
 
     let color = |name: &str| pack.palette.color(name);
     // MainBackground #191A1F — the window, menu bar and every panel.
@@ -881,4 +881,12 @@ fn roblox_studio_dark_is_studios_exact_palette() {
     near(ink("comment"), 0x6A6F81); // ScriptComment
     near(ink("keyword"), 0xEB7973); // ScriptKeyword
     near(ink("number"), 0xF2BA2A); // ScriptNumber
+}
+
+#[test]
+fn an_old_studio_theme_id_reads_as_its_new_name() {
+    assert_eq!(super::current_id("roblox-studio-dark".into()), STUDIO_DARK_ID);
+    assert_eq!(super::current_id("roblox-studio-retro-dark".into()), super::STUDIO_RETRO_DARK_ID);
+    assert_eq!(super::current_id("roblox-nord".into()), "roblox-nord");
+    assert_eq!(super::current_id(DEFAULT_ID.into()), DEFAULT_ID);
 }

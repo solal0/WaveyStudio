@@ -50,10 +50,10 @@ static CARDS: std::sync::LazyLock<[Mini; 10]> = std::sync::LazyLock::new(|| {
         mini(theme::DEFAULT_ID),
         mini(theme::HIGH_CONTRAST_ID),
         mini(theme::LIGHT_ID),
-        mini(theme::ROBLOX_STUDIO_DARK_ID),
-        mini(theme::ROBLOX_STUDIO_LIGHT_ID),
-        mini(theme::ROBLOX_STUDIO_RETRO_ID),
-        mini(theme::ROBLOX_STUDIO_RETRO_DARK_ID),
+        mini(theme::STUDIO_DARK_ID),
+        mini(theme::STUDIO_LIGHT_ID),
+        mini(theme::STUDIO_RETRO_ID),
+        mini(theme::STUDIO_RETRO_DARK_ID),
         mini(theme::NORD_ID),
         mini(theme::SOLARIZED_LIGHT_ID),
         mini(theme::GRUVBOX_ID),
@@ -157,16 +157,16 @@ impl SettingsWindow {
                         (name, t!("settingswindow2-card-contrast"), &CARDS[1])
                     }
                     theme::LIGHT_ID => (name, t!("settingswindow2-card-builtin"), &CARDS[2]),
-                    theme::ROBLOX_STUDIO_DARK_ID => {
+                    theme::STUDIO_DARK_ID => {
                         (name, t!("settingswindow2-card-studio"), &CARDS[3])
                     }
-                    theme::ROBLOX_STUDIO_LIGHT_ID => {
+                    theme::STUDIO_LIGHT_ID => {
                         (name, t!("settingswindow2-card-studio"), &CARDS[4])
                     }
-                    theme::ROBLOX_STUDIO_RETRO_ID => {
+                    theme::STUDIO_RETRO_ID => {
                         (name, t!("settingswindow2-card-studio"), &CARDS[5])
                     }
-                    theme::ROBLOX_STUDIO_RETRO_DARK_ID => {
+                    theme::STUDIO_RETRO_DARK_ID => {
                         (name, t!("settingswindow2-card-studio"), &CARDS[6])
                     }
                     theme::NORD_ID => (name, t!("settingswindow2-card-builtin"), &CARDS[7]),
@@ -363,10 +363,10 @@ pub(in crate::shell::settings_window) fn builtin_name(id: &str) -> Option<&'stat
         theme::DEFAULT_ID => Some(t!("settingswindow2-theme-default")),
         theme::HIGH_CONTRAST_ID => Some(t!("settingswindow2-theme-contrast")),
         theme::LIGHT_ID => Some(t!("settingswindow2-theme-light")),
-        theme::ROBLOX_STUDIO_DARK_ID => Some("Roblox Studio Dark"),
-        theme::ROBLOX_STUDIO_LIGHT_ID => Some("Roblox Studio Light"),
-        theme::ROBLOX_STUDIO_RETRO_ID => Some("Roblox Studio Retro"),
-        theme::ROBLOX_STUDIO_RETRO_DARK_ID => Some("Roblox Studio Retro Dark"),
+        theme::STUDIO_DARK_ID => Some("Studio Dark"),
+        theme::STUDIO_LIGHT_ID => Some("Studio Light"),
+        theme::STUDIO_RETRO_ID => Some("Studio Retro"),
+        theme::STUDIO_RETRO_DARK_ID => Some("Studio Retro Dark"),
         theme::NORD_ID => Some("Nord"),
         theme::SOLARIZED_LIGHT_ID => Some("Solarized Light"),
         theme::GRUVBOX_ID => Some("Gruvbox"),
@@ -385,10 +385,10 @@ mod tests {
             theme::DEFAULT_ID,
             theme::HIGH_CONTRAST_ID,
             theme::LIGHT_ID,
-            theme::ROBLOX_STUDIO_DARK_ID,
-            theme::ROBLOX_STUDIO_LIGHT_ID,
-            theme::ROBLOX_STUDIO_RETRO_ID,
-            theme::ROBLOX_STUDIO_RETRO_DARK_ID,
+            theme::STUDIO_DARK_ID,
+            theme::STUDIO_LIGHT_ID,
+            theme::STUDIO_RETRO_ID,
+            theme::STUDIO_RETRO_DARK_ID,
             theme::NORD_ID,
             theme::SOLARIZED_LIGHT_ID,
             theme::GRUVBOX_ID,

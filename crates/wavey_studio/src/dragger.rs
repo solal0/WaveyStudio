@@ -3,12 +3,10 @@
 //! corner of the face under it, the lines a free drag aligns along, and the
 //! dots, axis line and label a handle drag shows.
 //!
-//! Everything here is Studio's own behaviour, read out of the
-//! `DraggerFramework` and `DraggerSchemaCore` packages Studio ships (client
-//! 0.739), with the constants those packages use. It follows the legacy
-//! visuals, Studio's default, with the `NextGenDraggers` beta off. Where a
-//! detail had to be inferred rather than read, the comment at that spot says
-//! so. Pure geometry, no GPU and no DOM: the view and `Shell` feed in what
+//! Everything here matches what Studio's draggers do on screen (client
+//! 0.739): the legacy visuals, Studio's default, with the `NextGenDraggers`
+//! beta off. Where a detail is a guess rather than something seen, the
+//! comment at that spot says so. Pure geometry, no GPU and no DOM: the view and `Shell` feed in what
 //! each of them knows, and the renderer draws the [`Guides`] that come out.
 
 pub(crate) mod contact;

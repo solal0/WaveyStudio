@@ -102,7 +102,7 @@ impl Appearance {
         };
         Appearance {
             icon_pack: name("icon_pack"),
-            theme: name("theme"),
+            theme: name("theme").map(crate::theme::current_id),
             accent: value.get("accent").and_then(color),
             tools: value
                 .get("tools")

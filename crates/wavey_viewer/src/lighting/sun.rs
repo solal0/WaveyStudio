@@ -44,7 +44,7 @@ pub(crate) fn transmittance(height: f32) -> Vec3 {
 
 /// Direction of the sun in Roblox's own axes, as the only known-good community
 /// reproduction of `Lighting:GetSunDirection()` computes it, Roblox publishes
-/// no formula, so this is reverse-engineered rather than authoritative.
+/// no formula, so this is fitted to what it returns rather than authoritative.
 ///
 /// Checks out at the three angles anyone can name from memory: noon at the
 /// tropic is straight up, 6:00 is on the horizon due +X, 18:00 due -X.

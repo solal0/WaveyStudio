@@ -46,7 +46,7 @@ The workflow and language of Roblox Studio, with the game as your own program. R
 ## Brand Commitments
 
 - Name: Wavey Studio (the editor), Wavey Player (the runtime), Wavey project and `.wavepack` (the formats).
-- The built-in "Roblox Studio Dark" theme follows Studio's own colours. `UX_GUIDELINES.md` sets colours, contrast, spacing and radius.
+- The built-in "Studio Dark" theme follows Studio's own colours. `UX_GUIDELINES.md` sets colours, contrast, spacing and radius.
 
 ## Evidence on Hand
 

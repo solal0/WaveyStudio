@@ -19,8 +19,8 @@ use base64::Engine;
 
 use crate::packs::IconOverlay;
 use crate::theme::{
-    ThemePack, ROBLOX_STUDIO_DARK_ID, ROBLOX_STUDIO_LIGHT_ID, ROBLOX_STUDIO_RETRO_DARK_ID,
-    ROBLOX_STUDIO_RETRO_ID,
+    ThemePack, STUDIO_DARK_ID, STUDIO_LIGHT_ID, STUDIO_RETRO_DARK_ID,
+    STUDIO_RETRO_ID,
 };
 
 /// The built-in themes' own drawings: `<id>/icons` for the Explorer,
@@ -57,9 +57,9 @@ pub(crate) fn for_theme(pack: &ThemePack) -> Option<IconOverlay> {
     static LIGHT: OnceLock<Option<IconOverlay>> = OnceLock::new();
     static CLASSIC: OnceLock<Option<IconOverlay>> = OnceLock::new();
     let studio = match pack.id.as_str() {
-        ROBLOX_STUDIO_DARK_ID => DARK.get_or_init(|| modern("Dark")),
-        ROBLOX_STUDIO_LIGHT_ID => LIGHT.get_or_init(|| modern("Light")),
-        ROBLOX_STUDIO_RETRO_ID | ROBLOX_STUDIO_RETRO_DARK_ID => CLASSIC.get_or_init(classic),
+        STUDIO_DARK_ID => DARK.get_or_init(|| modern("Dark")),
+        STUDIO_LIGHT_ID => LIGHT.get_or_init(|| modern("Light")),
+        STUDIO_RETRO_ID | STUDIO_RETRO_DARK_ID => CLASSIC.get_or_init(classic),
         _ => &None,
     };
     studio.clone().or_else(|| pack.icons.clone()).or_else(|| {

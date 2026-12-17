@@ -7,24 +7,24 @@ use gpui_kit::{rgb, Rgba};
 
 use super::pack::ThemePack;
 use super::palette::{build, parse};
-use super::{Palette, ROBLOX_STUDIO_DARK_ID, ROBLOX_STUDIO_LIGHT_ID};
+use super::{Palette, STUDIO_DARK_ID, STUDIO_LIGHT_ID};
 use crate::accent::contrast;
 
 fn palette_of(json: &str) -> Result<(Palette, Vec<String>), String> {
     build(Some(&parse(json)?), None)
 }
 
-/// Roblox Studio Light is Studio's own light palette: the 0-255 RGB the
+/// Studio Light is Studio's own light palette: the 0-255 RGB the
 /// documented `Settings().Studio.Theme:GetColor` API returned for Studio
 /// 0.749 set to Light (MainBackground, MainText/DimmedText, Titlebar and
 /// Border, Item[Selected], DialogMainButton and its Hover, the status texts,
 /// ViewPortBackground, and the Script* syntax roles).
 #[test]
 fn roblox_studio_light_is_studios_exact_palette() {
-    let pack = ThemePack::embedded(ROBLOX_STUDIO_LIGHT_ID).unwrap();
+    let pack = ThemePack::embedded(STUDIO_LIGHT_ID).unwrap();
     assert_eq!(pack.palette.mode, ThemeMode::Light);
     assert!(pack.warnings.is_empty(), "{:?}", pack.warnings);
-    assert!(super::is_reserved(ROBLOX_STUDIO_LIGHT_ID));
+    assert!(super::is_reserved(STUDIO_LIGHT_ID));
 
     let color = |name: &str| pack.palette.color(name);
     assert_eq!(color("black"), rgb(0xFFFFFF)); // MainBackground
@@ -107,7 +107,7 @@ fn both_studio_themes_carry_studios_measured_sizes() {
         ("radius", 4.),
         ("radius_tile", 4.),
     ];
-    for id in [ROBLOX_STUDIO_DARK_ID, ROBLOX_STUDIO_LIGHT_ID] {
+    for id in [STUDIO_DARK_ID, STUDIO_LIGHT_ID] {
         let pack = ThemePack::embedded(id).unwrap();
         for (name, value) in measured {
             assert_eq!(pack.palette.sizes[name], value, "{id}: {name}");
@@ -160,7 +160,7 @@ fn the_icons_key_takes_colour_or_outline_only() {
 /// ribbon tab on the window, the selected tab on its plate.
 #[test]
 fn the_studio_themes_labels_clear_aa() {
-    for id in [ROBLOX_STUDIO_DARK_ID, ROBLOX_STUDIO_LIGHT_ID] {
+    for id in [STUDIO_DARK_ID, STUDIO_LIGHT_ID] {
         let pack = ThemePack::embedded(id).unwrap();
         let color = |name: &str| pack.palette.color(name);
         for (ink, ground) in [

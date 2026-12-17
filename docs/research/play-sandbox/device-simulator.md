@@ -128,8 +128,8 @@ from outside, not of the probe.
   **Built: stand-in controls in the probe** (`probe/touch.luau`). On a
   client with `TouchEnabled` and no touch preference, the probe draws the
   PlayerModule's dynamic thumbstick and jump button with its sizes,
-  positions and `TouchControlsSheetV2.png` images (taken from the
-  PlayerModule source in the Roblox Client Tracker, May 2026), driven by
+  positions and `TouchControlsSheetV2.png` images (the PlayerModule's
+  layout, May 2026), driven by
   the mouse: press in the stick region and drag to walk, click the jump
   button to jump. They keep Roblox's names (`TouchGui` >
   `TouchControlFrame` > `JumpButton`, `DynamicThumbstickFrame`) so a game

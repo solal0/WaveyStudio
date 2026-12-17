@@ -3,73 +3,73 @@
   "author": "wavey",
   "themes": [
     {
-      "name": "Wavey Studio Roblox Studio Dark",
+      "name": "Wavey Studio Studio Retro Dark",
       "mode": "dark",
-      "radius": 4,
-      "radius.lg": 4,
+      "radius": 0,
+      "radius.lg": 0,
       "colors": {
-        "background": "#191A1F",
-        "foreground": "#BCBEC8",
-        "popover.background": "#282931",
-        "border": "#202227",
-        "muted.background": "#282931",
-        "muted.foreground": "#494D5A",
-        "sidebar.background": "#191A1F",
-        "secondary.foreground": "#6A6F81",
-        "primary.background": "#335FFF",
-        "ring": "#335FFF",
-        "selection.background": "#335FFFB8",
+        "background": "#2E2E2E",
+        "foreground": "#CCCCCC",
+        "popover.background": "#252525",
+        "border": "#1E1E1E",
+        "muted.background": "#252525",
+        "muted.foreground": "#6E6E6E",
+        "sidebar.background": "#252525",
+        "secondary.foreground": "#AAAAAA",
+        "primary.background": "#00A2FF",
+        "ring": "#00A2FF",
+        "selection.background": "#00A2FF66",
         "accent.background": "#FFFFFF1C",
-        "tab_bar.background": "#191A1F",
-        "title_bar.background": "#191A1F",
-        "danger.background": "#E75750",
-        "window.border": "#202227",
-        "input.border": "#282931",
-        "caret": "#FFFFFF",
-        "popover.foreground": "#BCBEC8",
+        "tab_bar.background": "#252525",
+        "title_bar.background": "#353535",
+        "danger.background": "#FF5C5C",
+        "window.border": "#1E1E1E",
+        "input.border": "#252525",
+        "caret": "#00A2FF",
+        "popover.foreground": "#CCCCCC",
         "overlay": "#00000099",
         "accent.foreground": "#FFFFFF",
         "primary.foreground": "#FFFFFF",
-        "primary.hover.background": "#528BFF",
+        "primary.hover.background": "#33B5FF",
         "primary.active.background": "#002DD6",
-        "secondary.background": "#353741",
-        "secondary.hover.background": "#353741",
-        "secondary.active.background": "#272930",
-        "switch.background": "#282931",
-        "sidebar.foreground": "#BCBEC8",
-        "sidebar.border": "#202227",
+        "secondary.background": "#4A4A4A",
+        "secondary.hover.background": "#4A4A4A",
+        "secondary.active.background": "#3C3C3C",
+        "switch.background": "#252525",
+        "sidebar.foreground": "#CCCCCC",
+        "sidebar.border": "#1E1E1E",
         "sidebar.accent.background": "#FFFFFF1C",
         "sidebar.accent.foreground": "#FFFFFF",
-        "sidebar.primary.background": "#335FFF",
+        "sidebar.primary.background": "#00A2FF",
         "sidebar.primary.foreground": "#FFFFFF",
-        "tab.background": "#202227",
-        "tab.foreground": "#6A6F81",
-        "tab.active.background": "#191A1F",
-        "tab.active.foreground": "#BCBEC8",
-        "list.background": "#191A1F",
-        "list.even.background": "#191A1F",
-        "list.head.background": "#191A1F",
-        "list.active.background": "#13235D",
-        "list.active.border": "#335FFF",
-        "table.background": "#191A1F",
-        "table.head.foreground": "#6A6F81",
-        "table.row.border": "#202227",
+        "tab.background": "#353535",
+        "tab.foreground": "#AAAAAA",
+        "tab.active.background": "#2E2E2E",
+        "tab.active.foreground": "#CCCCCC",
+        "list.background": "#252525",
+        "list.even.background": "#252525",
+        "list.head.background": "#252525",
+        "list.active.background": "#20516D",
+        "list.active.border": "#00A2FF",
+        "table.background": "#252525",
+        "table.head.foreground": "#AAAAAA",
+        "table.row.border": "#1E1E1E",
         "danger.foreground": "#FFFFFF",
         "scrollbar.background": "#00000000",
-        "scrollbar.thumb.background": "#353741",
-        "scrollbar.thumb.hover.background": "#494D5A",
-        "title_bar.border": "#202227",
-        "status_bar.background": "#191A1F",
-        "status_bar.border": "#202227",
-        "group_box.background": "#191A1F",
-        "group_box.foreground": "#BCBEC8",
-        "accordion.background": "#191A1F",
-        "tiles.background": "#191A1F",
-        "drop_target.background": "#335FFF33",
-        "drag_border": "#335FFF"
+        "scrollbar.thumb.background": "#4A4A4A",
+        "scrollbar.thumb.hover.background": "#6E6E6E",
+        "title_bar.border": "#1E1E1E",
+        "status_bar.background": "#252525",
+        "status_bar.border": "#1E1E1E",
+        "group_box.background": "#252525",
+        "group_box.foreground": "#CCCCCC",
+        "accordion.background": "#252525",
+        "tiles.background": "#252525",
+        "drop_target.background": "#00A2FF33",
+        "drag_border": "#00A2FF"
       },
       "highlight": {
-        "editor_background": "#202227",
+        "editor_background": "#3C3C3C",
         "syntax": {
           "attribute": {
             "color": "#70A0FF"
@@ -78,7 +78,7 @@
             "color": "#F2BA2A"
           },
           "comment": {
-            "color": "#6A6F81"
+            "color": "#AAAAAA"
           },
           "constant": {
             "color": "#F2BA2A"
@@ -87,7 +87,7 @@
             "color": "#FAE4AA"
           },
           "embedded": {
-            "color": "#BCBEC8"
+            "color": "#CCCCCC"
           },
           "emphasis": {
             "font_style": "italic"
@@ -106,20 +106,20 @@
             "font_style": "normal"
           },
           "link_uri": {
-            "color": "#8FB4FF",
+            "color": "#66B2FF",
             "font_style": "italic"
           },
           "number": {
             "color": "#F2BA2A"
           },
           "operator": {
-            "color": "#BCBEC8"
+            "color": "#CCCCCC"
           },
           "property": {
             "color": "#70A0FF"
           },
           "punctuation": {
-            "color": "#BCBEC8"
+            "color": "#CCCCCC"
           },
           "string": {
             "color": "#8EE9B6"
@@ -150,10 +150,10 @@
             "font_weight": 600
           },
           "type": {
-            "color": "#8FB4FF"
+            "color": "#66B2FF"
           },
           "variable": {
-            "color": "#BCBEC8"
+            "color": "#CCCCCC"
           },
           "variable.special": {
             "color": "#EB7973"

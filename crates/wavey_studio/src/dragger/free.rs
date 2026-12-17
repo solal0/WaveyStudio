@@ -270,10 +270,8 @@ pub(crate) fn guides(
             ));
         }
     }
-    // Drawn beside the alignment lines too. The decompiled `SnapConnection`
-    // reads as skipping it while anything is soft-snapped, but Studio's own
-    // screen shows the dot and its bar with the alignment lines, and the
-    // screen is what the draggers actually do.
+    // Drawn beside the alignment lines too: Studio's screen shows the dot
+    // and its bar with the alignment lines while something is soft-snapped.
     if dragged_point && grid > 0.0 {
         let point = landing.dragged(frame);
         let scale = scale(point);

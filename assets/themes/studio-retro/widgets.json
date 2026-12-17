@@ -3,76 +3,76 @@
   "author": "wavey",
   "themes": [
     {
-      "name": "Wavey Studio Roblox Studio Light",
+      "name": "Wavey Studio Studio Retro",
       "mode": "light",
-      "radius": 4,
-      "radius.lg": 4,
+      "radius": 0,
+      "radius.lg": 0,
       "colors": {
         "background": "#FFFFFF",
-        "foreground": "#000000",
-        "popover.background": "#EFEFF0",
-        "border": "#E6E7EA",
-        "muted.background": "#EFEFF0",
-        "muted.foreground": "#6A6F81",
+        "foreground": "#1B1B1B",
+        "popover.background": "#F2F2F2",
+        "border": "#DBDBDB",
+        "muted.background": "#F2F2F2",
+        "muted.foreground": "#545454",
         "sidebar.background": "#FFFFFF",
-        "secondary.foreground": "#6A6F81",
-        "primary.background": "#335FFF",
-        "ring": "#335FFF",
-        "selection.background": "#D0DAFE",
-        "accent.background": "#335FFF17",
+        "secondary.foreground": "#545454",
+        "primary.background": "#00A2FF",
+        "ring": "#00A2FF",
+        "selection.background": "#00A2FF66",
+        "accent.background": "#00A2FF17",
         "tab_bar.background": "#FFFFFF",
         "title_bar.background": "#FFFFFF",
-        "danger.background": "#DF281F",
-        "window.border": "#E6E7EA",
-        "input.border": "#BCBEC8",
-        "caret": "#000000",
-        "popover.foreground": "#000000",
-        "overlay": "#0000004D",
-        "accent.foreground": "#000000",
+        "danger.background": "#D42F2F",
+        "window.border": "#DBDBDB",
+        "input.border": "#C8C8C8",
+        "caret": "#00A2FF",
+        "popover.foreground": "#1B1B1B",
+        "overlay": "#1B1B1B4D",
+        "accent.foreground": "#1B1B1B",
         "primary.foreground": "#FFFFFF",
-        "primary.hover.background": "#528BFF",
+        "primary.hover.background": "#33B5FF",
         "primary.active.background": "#002DD6",
         "secondary.background": "#FFFFFF",
-        "secondary.hover.background": "#EBF1FF",
+        "secondary.hover.background": "#E5F3FF",
         "secondary.active.background": "#D5D7DD",
-        "switch.background": "#E6E7EA",
-        "sidebar.foreground": "#000000",
-        "sidebar.border": "#E6E7EA",
-        "sidebar.accent.background": "#335FFF17",
-        "sidebar.accent.foreground": "#000000",
-        "sidebar.primary.background": "#335FFF",
+        "switch.background": "#DBDBDB",
+        "sidebar.foreground": "#1B1B1B",
+        "sidebar.border": "#DBDBDB",
+        "sidebar.accent.background": "#00A2FF17",
+        "sidebar.accent.foreground": "#1B1B1B",
+        "sidebar.primary.background": "#00A2FF",
         "sidebar.primary.foreground": "#FFFFFF",
-        "tab.background": "#EEEFF1",
-        "tab.foreground": "#6A6F81",
+        "tab.background": "#FFFFFF",
+        "tab.foreground": "#545454",
         "tab.active.background": "#FFFFFF",
-        "tab.active.foreground": "#000000",
+        "tab.active.foreground": "#1B1B1B",
         "list.background": "#FFFFFF",
         "list.even.background": "#FFFFFF",
         "list.head.background": "#FFFFFF",
-        "list.active.background": "#D0DAFE",
-        "list.active.border": "#335FFF",
+        "list.active.background": "#B2E3FF",
+        "list.active.border": "#00A2FF",
         "table.background": "#FFFFFF",
-        "table.head.foreground": "#6A6F81",
+        "table.head.foreground": "#545454",
         "table.row.border": "#EEEFF1",
         "danger.foreground": "#FFFFFF",
-        "scrollbar.background": "#00000000",
+        "scrollbar.background": "#1B1B1B00",
         "scrollbar.thumb.background": "#D5D7DD",
-        "scrollbar.thumb.hover.background": "#BCBEC8",
-        "title_bar.border": "#E6E7EA",
+        "scrollbar.thumb.hover.background": "#C8C8C8",
+        "title_bar.border": "#DBDBDB",
         "status_bar.background": "#FFFFFF",
-        "status_bar.border": "#E6E7EA",
+        "status_bar.border": "#DBDBDB",
         "group_box.background": "#FFFFFF",
-        "group_box.foreground": "#000000",
+        "group_box.foreground": "#1B1B1B",
         "accordion.background": "#FFFFFF",
         "tiles.background": "#FFFFFF",
-        "drop_target.background": "#335FFF33",
-        "drag_border": "#335FFF"
+        "drop_target.background": "#00A2FF33",
+        "drag_border": "#00A2FF"
       },
       "highlight": {
         "editor_background": "#FFFFFF",
         "syntax": {
           "attribute": {
-            "color": "#6A6F81"
+            "color": "#545454"
           },
           "boolean": {
             "color": "#0C9B5A"
@@ -87,7 +87,7 @@
             "color": "#002DD6"
           },
           "embedded": {
-            "color": "#000000"
+            "color": "#1B1B1B"
           },
           "emphasis": {
             "font_style": "italic"
@@ -116,10 +116,10 @@
             "color": "#976C00"
           },
           "property": {
-            "color": "#6A6F81"
+            "color": "#545454"
           },
           "punctuation": {
-            "color": "#000000"
+            "color": "#1B1B1B"
           },
           "string": {
             "color": "#6E0785"
@@ -153,7 +153,7 @@
             "color": "#830F07"
           },
           "variable": {
-            "color": "#000000"
+            "color": "#1B1B1B"
           },
           "variable.special": {
             "color": "#001B7A"

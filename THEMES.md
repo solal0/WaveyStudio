@@ -6,7 +6,7 @@ a transparent or blurred window, a glow on hover, a background image. The
 editor's own look is itself a theme, **Default** (by @chteau), built in and
 impossible to uninstall. Every other theme is layered over it, so a theme
 only has to name what it changes, the other built-in themes, **Light**,
-**High contrast**, **Roblox Studio Dark** and **Roblox Studio Light**
+**High contrast**, **Studio Dark** and **Studio Light**
 ([`assets/themes/`](assets/themes)), are written that way too.
 
 ## Installing one

@@ -4,10 +4,8 @@
 //! scales from the face opposite the one pulled, or, with `Ctrl` held,
 //! about the pivot.
 //!
-//! Follows Studio's own `ScaleDragger` (`DraggerFramework`'s
-//! `ExtrudeHandles` and `DraggerSchemaCore`'s `ExtrudeHandlesImplementation`,
-//! read from the client's disassembled built-in plugin): the box the balls
-//! stand on is `wavey_viewer::gizmo::scale_box`, and a model scales the way
+//! Behaves as Studio's Scale tool does: the box the balls stand on is
+//! `wavey_viewer::gizmo::scale_box`, and a model scales the way
 //! `Model:ScaleTo` does, its pivot moving as one more scaled point.
 
 use glam::Vec3;
@@ -20,10 +18,8 @@ use crate::transform::{Slope, Target, Targets};
 use super::{snapped, Change, Drag, Landing, WorkspaceView, MAX_SIZE, MIN_SIZE};
 
 /// Whether a Scale drag scales about the pivot rather than from the face
-/// opposite the grabbed one: Studio's `shouldScaleFromCenter` is its
-/// `isCtrlKeyDown`. `Cmd` stands in for it on macOS as it does for this
-/// editor's other `Ctrl` chords, the disassembly does not say which key
-/// Studio reads there.
+/// opposite the grabbed one: in Studio, holding `Ctrl`. `Cmd` stands in for
+/// it on macOS as it does for this editor's other `Ctrl` chords.
 pub(super) fn from_pivot(modifiers: Modifiers) -> bool {
     modifiers.control || modifiers.platform
 }

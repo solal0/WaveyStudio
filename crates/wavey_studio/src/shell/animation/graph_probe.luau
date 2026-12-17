@@ -4,9 +4,8 @@ GraphProbe: settles three Animation Graph behaviours in real Studio.
 Press Play (F5) or Run (F8) and copy every Output line that starts with
 "PROBE". Nothing here uploads anything.
 
-How a graph plays without being published (the Animation Editor's own
-"Create Animate script" template does this, Client Tracker
-AnimationEditor/Resources/ScriptTemplates/Animate):
+How a graph plays without being published (the Animation Editor's
+"Create Animate script" does the same):
   AnimationClipProvider:RegisterAnimationClip(<AnimationGraphDefinition>)
 returns a temporary content id, which goes on an Animation's AnimationId
 and is played through the rig's Animator. The editor warns that this only

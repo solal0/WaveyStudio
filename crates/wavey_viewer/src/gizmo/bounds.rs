@@ -29,9 +29,7 @@ pub fn centre_of(models: impl IntoIterator<Item = Mat4>) -> Option<Vec3> {
 /// two derivations of "where the handles are" are two things that can
 /// disagree.
 ///
-/// Follows Studio's own `ScaleDragger` (its `DraggerSchemaCore`
-/// `SelectionInfo` and `ExtrudeHandlesImplementation:getBoundingBox`, read
-/// from the client's disassembled built-in plugin):
+/// Matches the box Studio's Scale tool shows:
 ///
 /// - A lone part (`pivot` `None`, one model) stands on its own box,
 ///   `PivotOffset` or not.

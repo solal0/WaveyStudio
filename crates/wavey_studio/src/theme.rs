@@ -52,24 +52,33 @@ pub(crate) const LIGHT_ID: &str = "light";
 pub(crate) const HIGH_CONTRAST_ID: &str = "high-contrast";
 /// Roblox Studio's own dark palette, dumped colour for colour from the
 /// documented `Settings().Studio.Theme:GetColor` API (see
-/// `assets/themes/roblox-studio-dark`).
-pub(crate) const ROBLOX_STUDIO_DARK_ID: &str = "roblox-studio-dark";
+/// `assets/themes/studio-dark`).
+pub(crate) const STUDIO_DARK_ID: &str = "studio-dark";
 /// Its light twin, dumped the same way with Studio set to Light.
-pub(crate) const ROBLOX_STUDIO_LIGHT_ID: &str = "roblox-studio-light";
+pub(crate) const STUDIO_LIGHT_ID: &str = "studio-light";
 /// Roblox Studio as it looked around 2020 (white panels, sky-blue accent,
 /// square corners, captioned ribbon).
-pub(crate) const ROBLOX_STUDIO_RETRO_ID: &str = "roblox-studio-retro";
+pub(crate) const STUDIO_RETRO_ID: &str = "studio-retro";
 /// Its dark twin: the classic dark Studio of the same years.
-pub(crate) const ROBLOX_STUDIO_RETRO_DARK_ID: &str = "roblox-studio-retro-dark";
+pub(crate) const STUDIO_RETRO_DARK_ID: &str = "studio-retro-dark";
+
+/// A theme id as an older Wavey saved it: the Studio looks were once
+/// `roblox-studio-*`.
+pub(crate) fn current_id(id: String) -> String {
+    match id.strip_prefix("roblox-").filter(|rest| is_roblox_studio(rest)) {
+        Some(rest) => rest.to_owned(),
+        None => id,
+    }
+}
 
 /// Whether theme `id` is one of the Roblox Studio looks, which lay some
 /// panels out the way Studio does (the Output's rows, for one).
 pub(crate) fn is_roblox_studio(id: &str) -> bool {
     [
-        ROBLOX_STUDIO_DARK_ID,
-        ROBLOX_STUDIO_LIGHT_ID,
-        ROBLOX_STUDIO_RETRO_ID,
-        ROBLOX_STUDIO_RETRO_DARK_ID,
+        STUDIO_DARK_ID,
+        STUDIO_LIGHT_ID,
+        STUDIO_RETRO_ID,
+        STUDIO_RETRO_DARK_ID,
     ]
     .contains(&id)
 }

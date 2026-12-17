@@ -10,7 +10,7 @@
 //! way `InputState`'s own Ctrl+C/V already do for a text field (`wavey_binary`/
 //! `wavey_xml` are file formats, not a clipboard payload, and Roblox's own
 //! Studio clipboard is a private format this project has no reason to
-//! reverse-engineer). It survives a selection change, copy something,
+//! read). It survives a selection change, copy something,
 //! click elsewhere, Paste still pastes what was copied, but not a window
 //! restart, which real Studio's own clipboard doesn't promise either.
 //!

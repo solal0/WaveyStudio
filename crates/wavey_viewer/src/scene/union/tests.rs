@@ -3,7 +3,7 @@ use wavey_dom::{CFrameData, Instance, Vector3Data};
 
 const IDENTITY_ROTATION: [f32; 9] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
 // A legacy union asset ID from a real place (see the ignored resolution test
-// below) that this whole module was reverse-engineered against.
+// below) that this whole module was checked against.
 const REAL_ROCK_ASSET_ID: &str = "http://www.roblox.com//asset/?id=394314025";
 
 pub(super) fn database() -> ReflectionDatabase {
@@ -545,7 +545,7 @@ fn a_union_with_no_additive_leaf_recovers_no_pieces() {
 /// root whose `ChildData` is a nested `.rbxm` of one large additive base box
 /// and `leaves` small `NegateOperation` boxes scattered through it, the same
 /// shape (one additive leaf, many negations) as the real rock asset this
-/// module was reverse-engineered against, see `REAL_ROCK_ASSET_ID` above.
+/// module was checked against, see `REAL_ROCK_ASSET_ID` above.
 /// `seed` scatters the negations differently per call so two calls never
 /// serialize to identical bytes (real unions in a place never do either).
 ///

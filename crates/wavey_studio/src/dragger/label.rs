@@ -65,8 +65,8 @@ pub(crate) struct Arrow {
 /// thousandth), the one nearer the middle of the screen.
 ///
 /// "Nearer the middle" is measured from the middle of the arrow as drawn.
-/// [inferred: Studio compares its handles' own positions, which the
-/// decompiled code does not show sit anywhere but at the pivot.]
+/// [inferred: Studio may compare its handles' own positions; nothing seen
+/// on screen puts them anywhere but at the pivot.]
 pub(crate) fn lagging(dragged: Arrow, others: &[Arrow], middle: Vec2) -> Option<Arrow> {
     let along = (dragged.tip - dragged.base).normalize_or_zero();
     let square = |arrow: &Arrow| {

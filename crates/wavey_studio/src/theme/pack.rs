@@ -22,8 +22,8 @@ use serde::Deserialize;
 
 use super::palette;
 use super::{
-    Palette, DEFAULT_ID, GRUVBOX_ID, HIGH_CONTRAST_ID, LIGHT_ID, NORD_ID, ROBLOX_STUDIO_DARK_ID,
-    ROBLOX_STUDIO_LIGHT_ID, ROBLOX_STUDIO_RETRO_DARK_ID, ROBLOX_STUDIO_RETRO_ID,
+    Palette, DEFAULT_ID, GRUVBOX_ID, HIGH_CONTRAST_ID, LIGHT_ID, NORD_ID, STUDIO_DARK_ID,
+    STUDIO_LIGHT_ID, STUDIO_RETRO_DARK_ID, STUDIO_RETRO_ID,
     SOLARIZED_LIGHT_ID,
 };
 use crate::packs::{is_plain_name, IconOverlay};
@@ -44,28 +44,28 @@ const LIGHT_WIDGETS_JSON: &str = include_str!("../../../../assets/themes/light/w
 /// chooser lists them. Their ids are reserved like Default's.
 const EMBEDDED: [(&str, &str, &str, &str); 9] = [
     (
-        ROBLOX_STUDIO_DARK_ID,
-        include_str!("../../../../assets/themes/roblox-studio-dark/manifest.json"),
-        include_str!("../../../../assets/themes/roblox-studio-dark/theme.json"),
-        include_str!("../../../../assets/themes/roblox-studio-dark/widgets.json"),
+        STUDIO_DARK_ID,
+        include_str!("../../../../assets/themes/studio-dark/manifest.json"),
+        include_str!("../../../../assets/themes/studio-dark/theme.json"),
+        include_str!("../../../../assets/themes/studio-dark/widgets.json"),
     ),
     (
-        ROBLOX_STUDIO_LIGHT_ID,
-        include_str!("../../../../assets/themes/roblox-studio-light/manifest.json"),
-        include_str!("../../../../assets/themes/roblox-studio-light/theme.json"),
-        include_str!("../../../../assets/themes/roblox-studio-light/widgets.json"),
+        STUDIO_LIGHT_ID,
+        include_str!("../../../../assets/themes/studio-light/manifest.json"),
+        include_str!("../../../../assets/themes/studio-light/theme.json"),
+        include_str!("../../../../assets/themes/studio-light/widgets.json"),
     ),
     (
-        ROBLOX_STUDIO_RETRO_ID,
-        include_str!("../../../../assets/themes/roblox-studio-retro/manifest.json"),
-        include_str!("../../../../assets/themes/roblox-studio-retro/theme.json"),
-        include_str!("../../../../assets/themes/roblox-studio-retro/widgets.json"),
+        STUDIO_RETRO_ID,
+        include_str!("../../../../assets/themes/studio-retro/manifest.json"),
+        include_str!("../../../../assets/themes/studio-retro/theme.json"),
+        include_str!("../../../../assets/themes/studio-retro/widgets.json"),
     ),
     (
-        ROBLOX_STUDIO_RETRO_DARK_ID,
-        include_str!("../../../../assets/themes/roblox-studio-retro-dark/manifest.json"),
-        include_str!("../../../../assets/themes/roblox-studio-retro-dark/theme.json"),
-        include_str!("../../../../assets/themes/roblox-studio-retro-dark/widgets.json"),
+        STUDIO_RETRO_DARK_ID,
+        include_str!("../../../../assets/themes/studio-retro-dark/manifest.json"),
+        include_str!("../../../../assets/themes/studio-retro-dark/theme.json"),
+        include_str!("../../../../assets/themes/studio-retro-dark/widgets.json"),
     ),
     (
         NORD_ID,

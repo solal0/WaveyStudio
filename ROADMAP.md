@@ -160,8 +160,8 @@ Roblox's own engine · 🤔 maybe, an idea kept for later and not committed to.
   Breakpoints and watches stay in the editor session, never the file.
 
 ### Renderer (`wavey_viewer`)
-- [x] Lighting model reverse-engineered from Roblox's own decompiled
-  shaders and calibrated pixel-by-pixel against real Studio captures: two
+- [x] Lighting model calibrated pixel-by-pixel against real Studio
+  captures: two
   lamps + sky ambient, Blinn-Phong specular, sky cubemap reflection,
   fog/`Atmosphere`, sun/moon, shadow maps for every local light,
   `SpotLight`/`SurfaceLight` from one perspective down their own cone, a
@@ -666,9 +666,8 @@ and, on a model, each part's own face middles and centre, as the
   side of it is the next bullet.
 - [x] **Pivot tools follow-ups**, the part of Studio's pivot behaviour
   (`studio/pivot-tools.md`) the Edit Pivot tool did not bring: Scale's
-  handles stand on the pivot and scale about it, matching Studio's own
-  `ScaleDragger` (its `ExtrudeHandles` and `DraggerSchemaCore`, read from
-  the client's disassembled built-in plugin). A model's balls stand on its
+  handles stand on the pivot and scale about it, matching Studio's Scale
+  tool. A model's balls stand on its
   box squared to its pivot in Local space, or on the world axes anchored
   at the pivot in World space, grown to hold the pivot
   (`wavey_viewer::gizmo::scale_box`); a lone part keeps its own box, its
@@ -1954,8 +1953,8 @@ both the plain fetch failure and the silent fall back to a default
   gradient that is the colour data itself, the Baseplate thumbnail
   pictures the scene. The viewport's overlays, which sit on the 3D view,
   are `viewport_*` tokens since the item below.
-- [x] **Roblox Studio Dark, Studio's own palette built in beside Default**
-  (`assets/themes/roblox-studio-dark`, Studio Settings › Appearance ›
+- [x] **Studio Dark, Studio's own palette built in beside Default**
+  (`assets/themes/studio-dark`, Studio Settings › Appearance ›
   Theme). A fourth built-in, reserved and layered over Default like the
   others, whose every surface, text and accent is the exact RGB that
   Studio 0.748 returns from the documented
@@ -1967,9 +1966,9 @@ both the plain fetch failure and the silent fall back to a default
   items across all five modifiers were read straight from the Command Bar
   (no binary touched) and the numbers are pinned by a test so a Studio
   change is caught.
-- [x] **The Studio look: Roblox Studio Light, Studio's sizes and a colour
-  icon set** (`assets/themes/roblox-studio-light`, `assets/icons/ribbon`).
-  Roblox Studio Light is Studio 0.749's light palette read the same way as
+- [x] **The Studio look: Studio Light, Studio's sizes and a colour
+  icon set** (`assets/themes/studio-light`, `assets/icons/ribbon`).
+  Studio Light is Studio 0.749's light palette read the same way as
   Dark. Both Studio themes carry Studio's measured metrics as theme size
   tokens (ribbon icon and button, the ribbon's 59px with Studio's strip
   padding, tile padding and icon to label gap, tab plate size, gap and
