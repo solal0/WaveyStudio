@@ -160,7 +160,6 @@ impl Shell {
         }
         cx.notify();
     }
-
 }
 
 /// `name` without the characters a file name cannot hold.

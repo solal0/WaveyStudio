@@ -18,6 +18,8 @@ mod skin;
 mod v1;
 mod v2;
 mod v4;
+// wavey: Smart UV unwrap for the texture painter.
+pub mod unwrap;
 // wavey: the Wavey mesh payload (spec §7.5).
 pub mod wavey;
 

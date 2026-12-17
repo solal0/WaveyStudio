@@ -32,10 +32,12 @@ static STORED: Mutex<VecDeque<(String, Vec<u8>)>> = Mutex::new(VecDeque::new());
 /// Making an image asset is an upload to Roblox, which needs an account;
 /// Wavey keeps none.
 pub(super) fn upload() -> Outcome {
-    Err("upload_image is not available in Wavey Studio: it made each image a Roblox asset \
+    Err(
+        "upload_image is not available in Wavey Studio: it made each image a Roblox asset \
          through Open Cloud, and Wavey keeps no key and never uploads. store_image keeps a \
          local image for this session instead."
-        .to_owned())
+            .to_owned(),
+    )
 }
 
 pub(super) fn store(arguments: &Value) -> Outcome {

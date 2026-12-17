@@ -528,14 +528,35 @@ fn a_backed_image_fills_its_empty_texels_with_what_shows_through() {
         }),
     );
     let red = [1.0, 0.0, 0.0];
+    let mut backings = Backings::default();
     let pixels =
         |key: &AssetRef, images: &HashMap<AssetRef, Arc<Image>>| images[key].pixels.clone();
 
-    let solid = backed(&texture, Backing::Solid, red, &mut images);
-    assert_eq!(pixels(&solid, &images), [0, 0, 0, 255, 255, 247, 191, 255]);
-    let over = backed(&texture, Backing::Color, red, &mut images);
+    // Solid is the image itself, the shader dropping its alpha.
+    let solid = backed(&texture, Backing::Solid, red, &mut images, &mut backings);
+    assert!(Arc::ptr_eq(&images[&solid], &images[&texture]) && is_solid(&solid));
+    assert!(!is_solid(&texture));
+    let over = backed(&texture, Backing::Color, red, &mut images, &mut backings);
     assert_eq!(pixels(&over, &images)[..4], [255, 0, 0, 255]);
-    assert_eq!(backed(&texture, Backing::Image, red, &mut images), texture);
+    assert_eq!(
+        backed(&texture, Backing::Image, red, &mut images, &mut backings),
+        texture
+    );
+
+    // The next resolve starts from a fresh map: the same source is not
+    // composited again, a new one is.
+    let made = images[&over].clone();
+    let mut again = HashMap::from([(texture.clone(), images[&texture].clone())]);
+    backed(&texture, Backing::Color, red, &mut again, &mut backings);
+    assert!(Arc::ptr_eq(&again[&over], &made));
+    let replaced = Arc::new(Image {
+        width: 1,
+        height: 1,
+        pixels: vec![9, 9, 9, 0],
+    });
+    let mut fresh = HashMap::from([(texture.clone(), replaced)]);
+    backed(&texture, Backing::Color, red, &mut fresh, &mut backings);
+    assert_eq!(fresh[&over].pixels, [255, 0, 0, 255]);
 }
 
 /// A script's `EditableMesh` as the VM publishes it.
@@ -620,4 +641,72 @@ fn a_mesh_part_draws_a_scripts_editable_mesh_and_image() {
     assert!(first.as_ref().is_some_and(crate::textures::editable_stale));
     withdraw(mesh);
     withdraw(image);
+}
+
+#[test]
+fn installing_finds_each_entry_by_its_referent_after_one_leaves_the_middle() {
+    let mut dom = WeakDom::new();
+    let workspace = Ref::new(9000);
+    dom.insert(Instance::new(workspace, "Workspace", "Workspace"));
+    dom.set_parent(workspace, None);
+    for id in 1..=3 {
+        let referent = Ref::new(id);
+        let mut instance = Instance::new(referent, "MeshPart", "Rock");
+        let properties = instance.properties_mut();
+        properties.insert(
+            "MeshId".to_string(),
+            Variant::String(format!("rbxassetid://{id}")),
+        );
+        properties.insert("size".to_string(), vector3_variant(1.0, 1.0, 1.0));
+        properties.insert("CFrame".to_string(), cframe_at(0.0, 0.0, 0.0));
+        dom.insert(instance);
+        dom.set_parent(referent, Some(workspace));
+    }
+    let mut plan = planned(&dom);
+    let third = plan
+        .entries
+        .iter()
+        .find(|e| e.referent == Ref::new(3))
+        .unwrap()
+        .clone();
+    plan.install(Ref::new(2), None);
+    plan.install(Ref::new(3), Some(third));
+    assert_eq!(plan.entries.len(), 2, "replaced in place, not appended");
+    for (index, entry) in plan.entries.iter().enumerate() {
+        assert_eq!(plan.slot[&entry.referent], index);
+    }
+    assert!(!plan.slot.contains_key(&Ref::new(2)));
+}
+
+#[test]
+fn a_landing_of_plain_meshes_names_the_parts_it_reaches_and_one_nobody_names_is_refused() {
+    let mut dom = WeakDom::new();
+    let workspace = Ref::new(9000);
+    dom.insert(Instance::new(workspace, "Workspace", "Workspace"));
+    dom.set_parent(workspace, None);
+    for id in 1..=2 {
+        let referent = Ref::new(id);
+        let mut instance = Instance::new(referent, "MeshPart", "Rock");
+        let properties = instance.properties_mut();
+        properties.insert(
+            "MeshId".to_string(),
+            Variant::String("rbxassetid://7".to_string()),
+        );
+        properties.insert("size".to_string(), vector3_variant(1.0, 1.0, 1.0));
+        properties.insert("CFrame".to_string(), cframe_at(0.0, 0.0, 0.0));
+        dom.insert(instance);
+        dom.set_parent(referent, Some(workspace));
+    }
+    let plan = planned(&dom);
+    let landing = plan
+        .landed(&HashSet::from([AssetRef::Id(7)]))
+        .expect("plain");
+    assert_eq!(landing.meshes, vec![AssetRef::Id(7)]);
+    assert!(landing.images.is_empty());
+    let mut parts = landing.parts;
+    parts.sort();
+    assert_eq!(parts, vec![Ref::new(1), Ref::new(2)]);
+    assert!(plan
+        .landed(&HashSet::from([AssetRef::Id(7), AssetRef::Id(8)]))
+        .is_none());
 }

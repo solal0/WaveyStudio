@@ -1,7 +1,6 @@
 //! Recent as icons, the list/icons switch, and the `…` button both views
 //! open the place's menu from.
 
-
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
@@ -146,16 +145,12 @@ impl HomeWindow {
                                     .child(file_name(&place.path)),
                             )
                             .child(
-                                h_flex()
-                                    .min_w_0()
-                                    .gap(px(6.))
-                                    .items_center()
-                                    .child(
-                                        ui::text(11., 15.)
-                                            .truncate()
-                                            .text_color(tokens::text3())
-                                            .child(folder),
-                                    ),
+                                h_flex().min_w_0().gap(px(6.)).items_center().child(
+                                    ui::text(11., 15.)
+                                        .truncate()
+                                        .text_color(tokens::text3())
+                                        .child(folder),
+                                ),
                             )
                             .child(
                                 ui::text(11., 15.)

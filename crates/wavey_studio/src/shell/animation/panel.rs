@@ -349,20 +349,17 @@ impl Shell {
                     ),
             )
             .child(
-                h_flex()
-                    .gap(px(6.))
-                    .child(
-                        wide_button("anim-autorig", t!("animation3-autorig-mesh"), true)
-                            .tooltip(|window, cx| {
-                                crate::shell::tooltip::text(
-                                    t!("animation3-autorig-mesh-tooltip"),
-                                    window,
-                                    cx,
-                                )
-                            })
-                            .on_click(cx.listener(|shell, _, _, cx| shell.choose_autorig(cx))),
-                    )
-
+                h_flex().gap(px(6.)).child(
+                    wide_button("anim-autorig", t!("animation3-autorig-mesh"), true)
+                        .tooltip(|window, cx| {
+                            crate::shell::tooltip::text(
+                                t!("animation3-autorig-mesh-tooltip"),
+                                window,
+                                cx,
+                            )
+                        })
+                        .on_click(cx.listener(|shell, _, _, cx| shell.choose_autorig(cx))),
+                ),
             )
     }
 

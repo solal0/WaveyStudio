@@ -147,6 +147,24 @@ fn no_member(service: &str, key: &str) -> mlua::Error {
 }
 
 fn index(lua: &Lua, service: &'static str, key: &str) -> Result<Value> {
+    // What every Instance has: a plugin that watches, say,
+    // `UserInputService:GetPropertyChangedSignal("MouseBehavior")` must
+    // start. Nothing here changes while editing, so the signals never fire.
+    match key {
+        "Name" | "ClassName" => return Ok(Value::String(lua.create_string(service)?)),
+        "IsA" => {
+            return func(lua, move |_, (_, class): (Value, String)| {
+                Ok(class == service || class == "Instance")
+            });
+        }
+        "Changed" => return signal(lua, service, "Changed"),
+        "GetPropertyChangedSignal" => {
+            return func(lua, move |lua, (_, property): (Value, String)| {
+                signal(lua, service, &format!("Changed:{property}"))
+            });
+        }
+        _ => {}
+    }
     match service {
         "Selection" => selection(lua, key),
         "ChangeHistoryService" => change_history(lua, key),
@@ -504,6 +522,25 @@ mod tests {
         no_errors(&env);
         assert!(!lua.globals().get::<bool>("connected").unwrap());
         assert_eq!(lua.globals().get::<i64>("count").unwrap(), 0);
+    }
+
+    #[test]
+    fn a_stand_in_service_answers_what_every_instance_has() {
+        let (lua, env) = vm(WeakDom::new());
+        run(
+            &lua,
+            "local u = UserInputService
+             u:GetPropertyChangedSignal('MouseBehavior'):Connect(function() end)
+             u.Changed:Connect(function() end)
+             name, isa, other = u.Name, u:IsA('Instance'), u:IsA('Part')",
+        );
+        no_errors(&env);
+        assert_eq!(
+            lua.globals().get::<String>("name").unwrap(),
+            "UserInputService"
+        );
+        assert!(lua.globals().get::<bool>("isa").unwrap());
+        assert!(!lua.globals().get::<bool>("other").unwrap());
     }
 
     fn no_errors(env: &crate::plugin::env::Env) {

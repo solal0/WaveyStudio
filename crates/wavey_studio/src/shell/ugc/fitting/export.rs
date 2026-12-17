@@ -224,8 +224,7 @@ impl FittingWindow {
 
     /// Shows the written item file in the system's file browser.
     pub(super) fn show_file(&mut self, cx: &mut Context<Self>) {
-        if let Some(Job::Ready(ItemSource::File(path))) =
-            self.generated.as_ref().map(|g| &g.upload)
+        if let Some(Job::Ready(ItemSource::File(path))) = self.generated.as_ref().map(|g| &g.upload)
         {
             cx.reveal_path(path);
         }

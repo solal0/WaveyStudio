@@ -71,6 +71,8 @@ pub(super) struct Uploaded {
     levels: u32,
     /// Longest side of mip 0, which is the side a texture cap is measured on.
     side: u32,
+    /// GPU bytes of the whole mip chain.
+    bytes: u64,
 }
 
 impl Uploaded {
@@ -83,13 +85,35 @@ impl Uploaded {
         Uploaded::new(device, queue, image, FORMAT)
     }
 
+    /// [`Uploaded::color`] no larger than `max_side`, see [`Uploaded::within`].
+    pub(super) fn color_within(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        image: &Image,
+        max_side: u32,
+    ) -> Self {
+        Uploaded::within(device, queue, image, FORMAT, max_side)
+    }
+
     pub(super) fn new(
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         image: &Image,
         format: wgpu::TextureFormat,
     ) -> Self {
-        let capped = capped(image, MAX_TEXTURE_SIZE);
+        Uploaded::within(device, queue, image, format, MAX_TEXTURE_SIZE)
+    }
+
+    /// [`Uploaded::new`] no larger than `max_side`: what a texture uploaded
+    /// past a memory budget is held to (see `filemesh::images`).
+    pub(super) fn within(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        image: &Image,
+        format: wgpu::TextureFormat,
+        max_side: u32,
+    ) -> Self {
+        let capped = capped(image, max_side.min(MAX_TEXTURE_SIZE));
         let image = &capped;
         let levels = mip_chain(image);
         let texture = device.create_texture(&wgpu::TextureDescriptor {
@@ -104,6 +128,7 @@ impl Uploaded {
         });
 
         for (level, mip) in levels.iter().enumerate() {
+            staged(device, queue, mip.pixels.len() as u64);
             queue.write_texture(
                 wgpu::TexelCopyTextureInfo {
                     texture: &texture,
@@ -125,7 +150,13 @@ impl Uploaded {
             texture,
             levels: u32::try_from(levels.len()).unwrap_or(1),
             side: image.width.max(image.height),
+            bytes: levels.iter().map(|mip| mip.pixels.len() as u64).sum(),
         }
+    }
+
+    /// GPU bytes of the whole mip chain.
+    pub(super) fn bytes(&self) -> u64 {
+        self.bytes
     }
 
     /// The view a cap of `max_size` asks for: the very same texels, read from the
@@ -367,5 +398,21 @@ mod tests {
             );
             assert!(level.pixels.iter().all(|&byte| byte == 42));
         }
+    }
+}
+
+/// Counts an upload of `bytes` through the queue, and once 256 MB are owed,
+/// submits and waits so wgpu frees the staging copies. Until a submit, every
+/// upload keeps a staging buffer in system memory, at least 64 KB of it on
+/// DX12 however small: a city's thousands of textures, each mip level its own
+/// upload, held gigabytes until the frame after the rebuild.
+pub(super) fn staged(device: &wgpu::Device, queue: &wgpu::Queue, bytes: u64) {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    const OWED: u64 = 256 << 20;
+    static STAGED: AtomicU64 = AtomicU64::new(0);
+    let owed = STAGED.fetch_add(bytes.max(64 << 10), Ordering::Relaxed);
+    if owed >= OWED {
+        STAGED.store(0, Ordering::Relaxed);
+        crate::gpu::release(device, queue);
     }
 }

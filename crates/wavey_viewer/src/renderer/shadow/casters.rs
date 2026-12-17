@@ -7,11 +7,10 @@
 use bytemuck::{Pod, Zeroable};
 use glam::Mat4;
 use wavey_assets::AssetRef;
-use wgpu::util::DeviceExt;
 
 use super::super::cull::Extents;
 pub(super) use super::super::cull::Sphere;
-use super::super::rebuild::take_spare;
+use super::super::rebuild::Spare;
 use super::super::slots::keyed::Keyed;
 use super::super::slots::Roster;
 use crate::scene::{of_part, Part, PartId, Resolved, ResolvedInstance, Scene, ShapeKind};
@@ -42,8 +41,7 @@ pub(super) type ShapeBatches = Keyed<ShapeKind, (), CasterRaw, Sphere, PartId>;
 /// group. A mesh's skin is irrelevant to a depth pass, so the (mesh, skin)
 /// split the colour pass batches by collapses back to one batch per mesh.
 pub(in crate::renderer) struct MeshGeometry {
-    pub(in crate::renderer) vertices: wgpu::Buffer,
-    pub(in crate::renderer) indices: wgpu::Buffer,
+    pub(in crate::renderer) buffers: crate::renderer::geometry::MeshBuffers,
     pub(in crate::renderer) index_count: u32,
 }
 
@@ -88,31 +86,42 @@ pub(super) fn sync_shape(device: &wgpu::Device, batches: &mut ShapeBatches, part
 pub(super) fn mesh_batches(
     device: &wgpu::Device,
     resolved: &Resolved,
-    spare: &mut Vec<(AssetRef, MeshGeometry)>,
+    spare: &mut Spare<AssetRef, MeshGeometry>,
     extents: &mut Extents,
 ) -> MeshBatches {
     let mut batches = Keyed::new("waveyview shadow casters");
-    let mut order: Vec<AssetRef> = Vec::new();
+    // Each mesh's casters in one pass, in first-seen order: a pass per mesh
+    // over every instance was seconds on a city of tens of thousands of each.
+    let mut order: Vec<&AssetRef> = Vec::new();
+    let mut members: std::collections::HashMap<&AssetRef, Vec<&ResolvedInstance>> =
+        std::collections::HashMap::new();
     for instance in resolved.instances.iter().filter(|i| casts(i)) {
-        if !order.contains(&instance.mesh) {
-            order.push(instance.mesh.clone());
-        }
+        members
+            .entry(&instance.mesh)
+            .or_insert_with(|| {
+                order.push(&instance.mesh);
+                Vec::new()
+            })
+            .push(instance);
     }
+    let mut groups = Vec::new();
+    let mut packer = packer(device);
     for reference in order {
-        let Some(geometry) = take_spare(spare, &reference, |_| true)
-            .or_else(|| geometry(device, resolved, &reference))
+        let Some(geometry) = spare
+            .take(reference, |_| true)
+            .or_else(|| geometry(&mut packer, resolved, reference))
         else {
             continue;
         };
         let roster = Roster::from_iter(
-            resolved
-                .instances
+            members[reference]
                 .iter()
-                .filter(|i| casts(i) && i.mesh == reference)
                 .map(|i| (i.referent, raw(i.model), extents.sphere(resolved, i))),
         );
-        batches.add_group(device, reference, geometry, roster);
+        groups.push((reference.clone(), geometry, roster));
     }
+    drop(packer);
+    batches.add_groups(device, groups);
     batches
 }
 
@@ -142,7 +151,7 @@ pub(super) fn sync_mesh(
         )
     });
     batches.sync(device, instance.referent, wanted, |mesh| {
-        geometry(device, resolved, mesh)
+        geometry(&mut packer(device), resolved, mesh)
     })
 }
 
@@ -150,8 +159,19 @@ pub(super) fn sync_mesh(
 /// thing a pass that draws silhouettes rather than surfaces needs of it.
 /// Shared with `renderer::highlight`, which re-draws geometry into a mask for
 /// the same reason this one re-draws it into a depth map.
+/// Where caster meshes go. Writable so a skinned mesh's pose can be
+/// re-uploaded in place (see [`refresh`]) or written by the skinning pass
+/// (see `renderer::skinning`).
+pub(in crate::renderer) fn packer(device: &wgpu::Device) -> crate::renderer::geometry::Packer {
+    crate::renderer::geometry::Packer::new(
+        device,
+        "waveyview shadow geometry",
+        wgpu::BufferUsages::COPY_DST | crate::renderer::skinning::vertex_usage(device),
+    )
+}
+
 pub(in crate::renderer) fn geometry(
-    device: &wgpu::Device,
+    packer: &mut crate::renderer::geometry::Packer,
     resolved: &Resolved,
     mesh: &AssetRef,
 ) -> Option<MeshGeometry> {
@@ -159,21 +179,12 @@ pub(in crate::renderer) fn geometry(
     let positions: Vec<[f32; 3]> = mesh.vertices.iter().map(|vertex| vertex.position).collect();
     let indices = mesh.lod0();
     Some(MeshGeometry {
-        vertices: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("waveyview shadow vertices"),
-            contents: bytemuck::cast_slice(&positions),
-            // Writable so a skinned mesh's pose can be re-uploaded in place
-            // (see [`refresh`]) or written by the skinning pass (see
-            // `renderer::skinning`).
-            usage: wgpu::BufferUsages::VERTEX
-                | wgpu::BufferUsages::COPY_DST
-                | crate::renderer::skinning::vertex_usage(device),
-        }),
-        indices: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("waveyview shadow indices"),
-            contents: bytemuck::cast_slice(indices),
-            usage: wgpu::BufferUsages::INDEX,
-        }),
+        buffers: crate::renderer::geometry::MeshBuffers::new(
+            packer,
+            bytemuck::cast_slice(&positions),
+            indices,
+            mesh.skin.is_some(),
+        ),
         index_count: indices.len() as u32,
     })
 }
@@ -197,9 +208,7 @@ pub(in crate::renderer) fn refresh<T: Pod, S: Copy>(
         };
         let positions: Vec<[f32; 3]> = mesh.vertices.iter().map(|vertex| vertex.position).collect();
         let bytes: &[u8] = bytemuck::cast_slice(&positions);
-        if bytes.len() as u64 == group.extra.vertices.size() {
-            queue.write_buffer(&group.extra.vertices, 0, bytes);
-        }
+        group.extra.buffers.rewrite_vertices(queue, bytes);
     }
 }
 
@@ -211,7 +220,7 @@ pub(in crate::renderer) fn skinning_targets<T: Pod, S: Copy>(
     batches.groups().iter().map(|group| {
         (
             &group.key,
-            &group.extra.vertices,
+            group.extra.buffers.vertex_buffer(),
             crate::renderer::skinning::Layout::POSITIONS,
         )
     })

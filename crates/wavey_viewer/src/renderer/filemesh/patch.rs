@@ -37,7 +37,7 @@ impl FileMeshes {
             // Built ahead of `sync` rather than in its closure: the closure
             // would need `self.images` while `self.opaque` is borrowed.
             let sphere = self.extents.sphere(resolved, instance);
-            let geometry = if self.opaque.groups().iter().any(|group| group.key == key) {
+            let geometry = if self.opaque.has_group(&key) {
                 None
             } else {
                 match self.geometry_for(device, queue, resolved, &key) {
@@ -96,9 +96,7 @@ impl FileMeshes {
             };
             let painted = crate::scene::is_painted_union(&key.mesh);
             let bytes = vertex_bytes(mesh, geometry.skin, painted);
-            if bytes.len() as u64 == geometry.vertices.size() {
-                queue.write_buffer(&geometry.vertices, 0, &bytes);
-            }
+            geometry.buffers.rewrite_vertices(queue, &bytes);
         }
     }
 
@@ -119,7 +117,7 @@ impl FileMeshes {
             .map(|blended| (&blended.key.mesh, &blended.geometry));
         opaque
             .chain(blended)
-            .map(|(key, geometry)| (key, &geometry.vertices, layout(geometry.skin)))
+            .map(|(key, geometry)| (key, geometry.buffers.vertex_buffer(), layout(geometry.skin)))
     }
 
     fn remove_blended(&mut self, referent: Ref) {
@@ -205,7 +203,13 @@ impl FileMeshes {
             max_size: self.texture_max_size,
         };
         let skin = Images::slot(&mut self.images, device, queue, binding, resolved, key)?;
-        Some(build(device, &key.mesh, mesh, skin))
+        Some(build(
+            &mut super::packer(device),
+            &key.mesh,
+            mesh,
+            skin,
+            mesh.skin.is_some(),
+        ))
     }
 }
 

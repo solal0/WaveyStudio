@@ -250,7 +250,7 @@ impl Highlights {
             )
         });
         self.meshes.sync(device, instance.referent, wanted, |mesh| {
-            casters::geometry(device, resolved, mesh)
+            casters::geometry(&mut casters::packer(device), resolved, mesh)
         })
     }
 
@@ -428,7 +428,7 @@ impl Highlights {
                 let Some(mesh) = meshes.get(batch.key) else {
                     continue;
                 };
-                pass.set_vertex_buffer(1, batch.slots.buffer().slice(..));
+                pass.set_vertex_buffer(1, batch.slots.instances());
                 for run in ranges {
                     mesh.draw_range(pass, run.clone());
                 }
@@ -441,9 +441,9 @@ impl Highlights {
             for (position, ranges) in &runs.meshes {
                 let batch = &self.meshes.groups()[*position];
                 let geometry = &batch.extra;
-                pass.set_vertex_buffer(0, geometry.vertices.slice(..));
-                pass.set_vertex_buffer(1, batch.slots.buffer().slice(..));
-                pass.set_index_buffer(geometry.indices.slice(..), wgpu::IndexFormat::Uint32);
+                pass.set_vertex_buffer(0, geometry.buffers.vertex_slice());
+                pass.set_vertex_buffer(1, batch.slots.instances());
+                pass.set_index_buffer(geometry.buffers.index_slice(), wgpu::IndexFormat::Uint32);
                 for run in ranges {
                     pass.draw_indexed(0..geometry.index_count, 0, run.clone());
                 }

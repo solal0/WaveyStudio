@@ -90,9 +90,7 @@ pub(super) fn strip_roblox(menus: &mut Vec<OwnedMenu>) {
 
 pub(super) fn menus_with(templates: &[Template]) -> Vec<OwnedMenu> {
     vec![
-        Menu::new(t!("menubar-file"))
-            .items(file_menu())
-            .owned(),
+        Menu::new(t!("menubar-file")).items(file_menu()).owned(),
         Menu::new(t!("menubar-edit"))
             .items(edit_menu(templates))
             .owned(),
@@ -417,12 +415,10 @@ fn window_menu() -> Vec<MenuItem> {
         ),
         submenu(
             t!("menubar-collaboration"),
-            vec![
-                Some(MenuItem::action(
-                    t!("menubar-playtests"),
-                    MenuTogglePlaytests,
-                )),
-            ],
+            vec![Some(MenuItem::action(
+                t!("menubar-playtests"),
+                MenuTogglePlaytests,
+            ))],
         ),
         submenu(
             t!("menubar-debug"),

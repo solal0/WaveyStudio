@@ -78,6 +78,8 @@ const RETRY_DELAY: Duration = Duration::from_secs(5);
 #[derive(Default)]
 pub(crate) struct Resident {
     images: Table<Arc<Image>>,
+    /// Every image held once, see [`Identical`].
+    identical: Identical,
     meshes: Table<Arc<wavey_mesh::SkinnedMesh>>,
     bytes: Table<Vec<u8>>,
     /// The unions' booleans, which are a function of the asset bytes alone
@@ -137,6 +139,7 @@ impl Resident {
     /// same load. A streaming one answers only from memory, queues whatever
     /// is missing and reports its warnings through [`Resident::poll`]
     /// instead.
+
     pub(crate) fn images(
         &mut self,
         references: &[AssetRef],
@@ -147,9 +150,18 @@ impl Resident {
                 self.images.take(references, Want::Image, fetcher),
                 Vec::new(),
             ),
-            None => self
-                .images
-                .fetch(references, |missing| shared(assets::load_images(missing))),
+            None => {
+                let identical = &mut self.identical;
+                self.images.fetch(references, |missing| {
+                    let mut loaded = shared(assets::load_images(missing));
+                    for (reference, result) in loaded.iter_mut() {
+                        if let Ok(image) = result {
+                            *image = identical.share(reference, image.clone());
+                        }
+                    }
+                    loaded
+                })
+            }
         }
     }
 
@@ -237,6 +249,7 @@ impl Resident {
         for landed in fetcher.drain() {
             let landed = match landed {
                 Landed::Image(reference, result) => {
+                    let result = result.map(|image| self.identical.share(&reference, image));
                     self.images.land(reference, result, Want::Image)
                 }
                 Landed::Mesh(reference, result) => self.meshes.land(reference, result, Want::Mesh),
@@ -334,6 +347,90 @@ impl Resident {
 /// `None` tried and failed. A reference still in flight is absent.
 pub(crate) type Answered = HashMap<AssetRef, Option<Arc<Image>>>;
 
+/// Decoded images by what they hold. An image identical to one already
+/// resident is answered with that one, so it is kept in memory and uploaded
+/// to the GPU once (`renderer::filemesh::images`) however many references
+/// name it: an imported map's models each embed their own copy of the
+/// textures they share, thousands of times over. A script's editable image
+/// is left out, a canvas painted every frame would fill this with versions.
+///
+/// It also counts the bytes those images hold, which is what decoding scales
+/// the next ones down by (see `assets::side_cap`).
+#[derive(Default)]
+struct Identical {
+    images: HashMap<(u32, u32, u64), Vec<std::sync::Weak<Image>>>,
+    /// The bytes of the images in `images`, as of the last prune.
+    held: u64,
+    shared: u32,
+}
+
+impl Identical {
+    fn share(&mut self, reference: &AssetRef, image: Arc<Image>) -> Arc<Image> {
+        if crate::textures::editable_of(reference).is_some() {
+            return image;
+        }
+        let alike = self
+            .images
+            .entry((image.width, image.height, fingerprint(&image.pixels)))
+            .or_default();
+        alike.retain(|held| held.strong_count() > 0);
+        if let Some(held) = alike
+            .iter()
+            .filter_map(std::sync::Weak::upgrade)
+            .find(|held| held.pixels == image.pixels)
+        {
+            release(image.pixels.len() as u64); // the copy is dropped
+            return held;
+        }
+        alike.push(Arc::downgrade(&image));
+        self.held += image.pixels.len() as u64;
+        self.shared += 1;
+        // Recounted now and then rather than on every drop, which nothing
+        // here sees: dropped images only leave the count on the next prune.
+        if self.shared % 1024 == 0 {
+            self.prune();
+        }
+        image
+    }
+
+    /// Forgets dropped images and recounts what the rest hold.
+    fn prune(&mut self) {
+        self.images.retain(|_, alike| {
+            alike.retain(|held| held.strong_count() > 0);
+            !alike.is_empty()
+        });
+        let held: u64 = self
+            .images
+            .values()
+            .flatten()
+            .filter_map(std::sync::Weak::upgrade)
+            .map(|held| held.pixels.len() as u64)
+            .sum();
+        release(self.held.saturating_sub(held));
+        self.held = held;
+    }
+}
+
+/// Takes `bytes` of dropped images off `assets::IMAGE_BYTES_HELD`.
+fn release(bytes: u64) {
+    use std::sync::atomic::Ordering::Relaxed;
+    let _ = crate::assets::IMAGE_BYTES_HELD
+        .try_update(Relaxed, Relaxed, |held| Some(held.saturating_sub(bytes)));
+}
+
+/// A hash of a few thousand bytes spread over `pixels`: cheap enough for
+/// every image that lands, and images it matches are compared in full.
+fn fingerprint(pixels: &[u8]) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    pixels.len().hash(&mut hasher);
+    let step = (pixels.len() / 4096).max(1);
+    for i in (0..pixels.len()).step_by(step) {
+        pixels[i].hash(&mut hasher);
+    }
+    hasher.finish()
+}
+
 fn shared<T>(keyed: Keyed<T>) -> Keyed<Arc<T>> {
     keyed
         .into_iter()
@@ -348,18 +445,20 @@ struct Table<T> {
     /// Handed to the background pool and not yet answered. This is what
     /// coalesces: a second scene, edit or tick naming the same reference
     /// finds it here and queues nothing.
-    in_flight: Vec<AssetRef>,
+    in_flight: HashSet<AssetRef>,
     /// Failures already reported to the caller. A remembered failure is
     /// answered as absent for the rest of the session, and saying so once is
     /// the whole of what the Output dock needs.
-    warned: Vec<AssetRef>,
+    warned: HashSet<AssetRef>,
     /// References to answer as absent *without* requesting, exactly once
     /// more, see [`Table::forget`].
-    skipped: Vec<AssetRef>,
+    skipped: HashSet<AssetRef>,
     /// Transient failures to ask about again, and the moment each is due.
     /// Kept out of `entries` meanwhile, so the reference reads as still
     /// coming rather than as failed.
     retry: Vec<(AssetRef, Want, Instant)>,
+    /// The editable generation [`Table::drop_stale_editables`] last swept at.
+    swept: Option<u64>,
     /// How often each reference has already been asked again this load,
     /// against [`RETRIES`].
     retried: HashMap<AssetRef, u32>,
@@ -369,10 +468,11 @@ impl<T> Default for Table<T> {
     fn default() -> Self {
         Table {
             entries: HashMap::new(),
-            in_flight: Vec::new(),
-            warned: Vec::new(),
-            skipped: Vec::new(),
+            in_flight: HashSet::new(),
+            warned: HashSet::new(),
+            skipped: HashSet::new(),
             retry: Vec::new(),
+            swept: None,
             retried: HashMap::new(),
         }
     }
@@ -455,23 +555,20 @@ impl<T: Clone> Table<T> {
                 Some(Err(_)) => {}
                 // Already waiting out a retry, see [`Table::land`].
                 None if self.retry.iter().any(|(held, ..)| *held == reference) => {}
-                None => match self.skipped.iter().position(|held| *held == reference) {
-                    Some(at) => {
-                        self.skipped.remove(at);
+                None => {
+                    if !self.skipped.remove(&reference) {
+                        self.request(reference, want, fetcher);
                     }
-                    None => self.request(reference, want, fetcher),
-                },
+                }
             }
         }
         found
     }
 
     fn request(&mut self, reference: AssetRef, want: Want, fetcher: &Fetcher) {
-        if self.in_flight.contains(&reference) {
-            return;
+        if self.in_flight.insert(reference.clone()) {
+            fetcher.request(want, reference);
         }
-        self.in_flight.push(reference.clone());
-        fetcher.request(want, reference);
     }
 
     /// Files one finished request, reporting its warning the first time only.
@@ -486,7 +583,7 @@ impl<T: Clone> Table<T> {
         result: Result<T, Failure>,
         want: Want,
     ) -> Option<(AssetRef, Option<String>)> {
-        self.in_flight.retain(|held| *held != reference);
+        self.in_flight.remove(&reference);
 
         if matches!(&result, Err(failure) if failure.transient) {
             let used = self.retried.entry(reference.clone()).or_insert(0);
@@ -499,8 +596,9 @@ impl<T: Clone> Table<T> {
         }
 
         let warning = match &result {
-            Err(failure) if !failure.warning.is_empty() && !self.warned.contains(&reference) => {
-                self.warned.push(reference.clone());
+            Err(failure)
+                if !failure.warning.is_empty() && self.warned.insert(reference.clone()) =>
+            {
                 Some(failure.warning.clone())
             }
             _ => None,
@@ -534,17 +632,22 @@ impl<T: Clone> Table<T> {
     /// Drops what a script's editable object decoded to at a version it has
     /// since left, so a canvas painted every frame does not pile up copies.
     fn drop_stale_editables(&mut self) {
+        // Staleness only changes when some editable does; a patch batch of
+        // thousands of parts asked this per part over every entry.
+        let generation = wavey_dom::editable::generation();
+        if self.swept == Some(generation) {
+            return;
+        }
+        self.swept = Some(generation);
         self.entries
             .retain(|reference, _| !crate::textures::editable_stale(reference));
     }
 
     fn forget(&mut self, reference: &AssetRef) {
         self.entries.remove(reference);
-        self.warned.retain(|held| held != reference);
+        self.warned.remove(reference);
         self.retry.retain(|(held, ..)| held != reference);
-        if !self.skipped.contains(reference) {
-            self.skipped.push(reference.clone());
-        }
+        self.skipped.insert(reference.clone());
     }
 }
 

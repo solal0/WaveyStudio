@@ -17,9 +17,7 @@ impl ArgonDiffWindow {
     /// serial changes), or the fixed presence diff.
     pub(super) fn nodes(&mut self, cx: &App) -> Rc<Vec<DiffNode>> {
         match &self.provider {
-            super::Provider::Shared(nodes, _) => {
-                return nodes.clone()
-            }
+            super::Provider::Shared(nodes, _) => return nodes.clone(),
             super::Provider::Merge(session) => return session.borrow().nodes.clone(),
             super::Provider::Argon => {}
         }

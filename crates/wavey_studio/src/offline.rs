@@ -21,9 +21,7 @@ pub(crate) fn blocked() -> bool {
 /// a Roblox asset (`shell::import3d`).
 pub(crate) fn needs_roblox(action: &dyn Action) -> bool {
     let any = action.as_any();
-    any.is::<MenuImportModel>()
-        || any.is::<MenuInsertMesh>()
-        || any.is::<MenuImportImage>()
+    any.is::<MenuImportModel>() || any.is::<MenuInsertMesh>() || any.is::<MenuImportImage>()
 }
 
 /// The MCP tools that only call Roblox: refused at once offline, with

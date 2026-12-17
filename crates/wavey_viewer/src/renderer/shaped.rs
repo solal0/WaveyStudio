@@ -67,7 +67,7 @@ impl Shaped {
                 continue;
             }
 
-            pass.set_vertex_buffer(1, batch.slots.buffer().slice(..));
+            pass.set_vertex_buffer(1, batch.slots.instances());
             for run in runs {
                 mesh.draw_range(pass, run);
             }

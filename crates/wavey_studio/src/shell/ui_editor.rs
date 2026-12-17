@@ -353,7 +353,9 @@ impl Shell {
         match self.document {
             Document::Scripts => vec![Panel::Viewport],
             // The 3D view is part of this document's own layout.
-            Document::Animation => [Panel::Viewport].into_iter().chain(SCRIPT_TOOLS).collect(),
+            Document::Animation | Document::Texture => {
+                [Panel::Viewport].into_iter().chain(SCRIPT_TOOLS).collect()
+            }
             _ => SCRIPT_TOOLS.to_vec(),
         }
     }

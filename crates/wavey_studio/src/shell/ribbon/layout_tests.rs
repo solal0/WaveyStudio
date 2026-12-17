@@ -112,10 +112,7 @@ fn the_tabs_are_studios_in_studios_order() {
 
 #[test]
 fn every_command_is_on_some_tab() {
-    let shown: HashSet<Item> = Tab::ALL
-        .into_iter()
-        .flat_map(tab_items)
-        .collect();
+    let shown: HashSet<Item> = Tab::ALL.into_iter().flat_map(tab_items).collect();
     for item in every_ribbon_command() {
         assert!(shown.contains(&item), "{item:?} has no tab");
     }

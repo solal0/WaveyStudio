@@ -161,4 +161,3 @@ fn every_flag_the_parser_accepts_appears_in_the_usage_text() {
         );
     }
 }
-

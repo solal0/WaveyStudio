@@ -34,6 +34,17 @@ use super::Headless;
 /// never held back by it: the last one is what completes the picture.
 const SWAP_INTERVAL: Duration = Duration::from_millis(100);
 
+/// How many times its own cost a swap-in waits before the next. A rebuild is
+/// whole-scene, so on a streamed city (60k parts, thousands of meshes still
+/// landing) it outgrows [`SWAP_INTERVAL`] and a fixed gap would leave the
+/// thread rebuilding nearly all the time; this holds it to a fifth.
+const SWAP_SPACING: u32 = 4;
+
+/// The wait before the next swap-in, after one that cost `cost`.
+fn swap_gap(cost: Duration) -> Duration {
+    SWAP_INTERVAL.max(cost * SWAP_SPACING)
+}
+
 impl Headless {
     /// Collects everything the background pool has finished, and folds it into
     /// the picture once a swap-in is due. `true` when the frame changed.
@@ -48,7 +59,7 @@ impl Headless {
         // holding it back would leave the last assets out of the picture for
         // another tenth of a second for no reason.
         let last = self.resident.in_flight() == 0;
-        if !last && self.swapped.elapsed() < SWAP_INTERVAL {
+        if !last && self.swapped.elapsed() < swap_gap(self.swap_cost) {
             return false;
         }
 
@@ -63,11 +74,15 @@ impl Headless {
             return false;
         }
 
+        let began = Instant::now();
+        if !self.swap_in_place(&landed) {
+            let warnings = self.loaded.resolve(&mut self.resident);
+            self.warnings.extend(warnings);
+            self.offscreen.reload(self.loaded.world(), &self.view);
+            self.uploaded_material_layers = self.loaded.scene().materials().layers();
+        }
         self.swapped = Instant::now();
-        let warnings = self.loaded.resolve(&mut self.resident);
-        self.warnings.extend(warnings);
-        self.offscreen.reload(self.loaded.world(), &self.view);
-        self.uploaded_material_layers = self.loaded.scene().materials().layers();
+        self.swap_cost = self.swapped - began;
         self.meshes_changed = true;
         true
     }
@@ -80,6 +95,24 @@ impl Headless {
     /// are all in the on-disk cache, without evicting that cache and measuring
     /// a download instead of the path under test. Nothing in the editor calls
     /// this, and nothing should.
+    /// Swaps a landing of plain file meshes and their images into the
+    /// picture part by part, the way an edit patches (see
+    /// `Loaded::resolve_landed`); `false` when it takes the whole rebuild
+    /// instead, which also mends whatever part of it went in before a
+    /// refusal. A city streaming in lands assets every few frames, and a
+    /// whole rebuild for each held its frame up for a third of a second.
+    fn swap_in_place(&mut self, landed: &[AssetRef]) -> bool {
+        let Some(synced) = self.loaded.resolve_landed(&mut self.resident, landed) else {
+            return false;
+        };
+        let resolved = self.loaded.scene().resolved_file_meshes();
+        self.offscreen.with_renderer(|renderer, device, queue| {
+            synced.iter().all(|(referent, sync)| {
+                renderer.sync_part(device, queue, resolved, *referent, sync)
+            })
+        })
+    }
+
     #[doc(hidden)]
     pub fn forget_asset(&mut self, reference: &str) {
         let Ok(reference) = AssetRef::parse(reference) else {
@@ -106,5 +139,16 @@ impl Headless {
     /// should tick.
     pub fn swap_assets(&mut self) -> bool {
         self.take_landed_assets()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_costly_swap_in_waits_longer_for_the_next() {
+        assert_eq!(swap_gap(Duration::from_millis(5)), SWAP_INTERVAL);
+        assert_eq!(swap_gap(Duration::from_millis(500)), Duration::from_secs(2));
     }
 }

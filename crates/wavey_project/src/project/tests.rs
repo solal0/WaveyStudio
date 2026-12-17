@@ -226,3 +226,10 @@ fn not_a_project() {
     assert!(Project::find(dir.path()).is_none());
     let _ = AtomicBool::new(false);
 }
+
+#[test]
+fn work_on_every_core_comes_back_in_order() {
+    let items: Vec<usize> = (0..1000).collect();
+    let doubled = super::on_every_core(&items, |i| i * 2);
+    assert_eq!(doubled, items.iter().map(|i| i * 2).collect::<Vec<_>>());
+}

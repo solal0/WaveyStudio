@@ -78,6 +78,10 @@ pub(super) struct Entry {
 #[derive(Default)]
 pub(crate) struct Plan {
     entries: Vec<Entry>,
+    /// Where each referent's entry sits in `entries`: a streamed tile
+    /// installs thousands, and finding each by a walk of the whole plan
+    /// was most of what patching them in cost.
+    slot: HashMap<Ref, usize>,
     /// Rest and current frames of every part a skinned mesh could bind to.
     pub(crate) poses: skinned::Poses,
     /// Mesh parts whose model's parts changed since their rig was bound:
@@ -279,19 +283,61 @@ impl Plan {
     /// out of reach, so a single-instance edit that changes what an instance
     /// draws has to leave the plan saying so, or the next landing would
     /// resolve the `MeshId` the file was opened with.
+    /// Which of `landed` are the meshes and which the images of which
+    /// entries, when every entry they reach is a plain mesh [`land`] can
+    /// resolve on its own and each of them is some entry's mesh or image.
+    /// `None` sends the landing through a whole [`resolve`]: clothing,
+    /// makeup, a wrap, a `SurfaceAppearance` or an invisible entry is
+    /// worked out across entries, and an asset no entry names is someone
+    /// else's.
+    pub(super) fn landed(&self, landed: &HashSet<AssetRef>) -> Option<Landing> {
+        let mut reached = HashSet::new();
+        let mut landing = Landing::default();
+        for entry in &self.entries {
+            let mesh = landed.contains(&entry.mesh);
+            let texture = entry
+                .texture
+                .as_ref()
+                .filter(|texture| landed.contains(*texture));
+            if !mesh && texture.is_none() {
+                continue;
+            }
+            let plain = entry.dressing.is_none()
+                && entry.makeup.is_empty()
+                && entry.wrap.is_none()
+                && entry.appearance.is_none()
+                && entry.alpha > 0.0;
+            if !plain {
+                return None;
+            }
+            if mesh && reached.insert(entry.mesh.clone()) {
+                landing.meshes.push(entry.mesh.clone());
+            }
+            if let Some(texture) = texture.filter(|texture| reached.insert((*texture).clone())) {
+                landing.images.push(texture.clone());
+            }
+            landing.parts.push(entry.referent);
+        }
+        (reached.len() == landed.len()).then_some(landing)
+    }
+
     pub(super) fn install(&mut self, referent: Ref, entry: Option<Entry>) {
-        let at = self
-            .entries
-            .iter()
-            .position(|held| held.referent == referent);
+        let at = self.slot.get(&referent).copied();
         match (at, entry) {
             // In place: the plan's order is the order `resolve` builds
             // instances in, which is the order the renderer batches them in.
             (Some(at), Some(entry)) => self.entries[at] = entry,
             (Some(at), None) => {
                 self.entries.remove(at);
+                self.slot.remove(&referent);
+                for (index, entry) in self.entries.iter().enumerate().skip(at) {
+                    self.slot.insert(entry.referent, index);
+                }
             }
-            (None, Some(entry)) => self.entries.push(entry),
+            (None, Some(entry)) => {
+                self.slot.insert(referent, self.entries.len());
+                self.entries.push(entry);
+            }
             (None, None) => {}
         }
     }
@@ -311,13 +357,10 @@ impl Plan {
 }
 
 fn dedup<'a>(refs: impl Iterator<Item = &'a AssetRef>) -> Vec<AssetRef> {
-    let mut seen = Vec::new();
-    for reference in refs {
-        if !seen.contains(reference) {
-            seen.push(reference.clone());
-        }
-    }
-    seen
+    let mut seen = HashSet::new();
+    refs.filter(|reference| seen.insert(*reference))
+        .cloned()
+        .collect()
 }
 
 /// Walks a DOM for every `MeshPart` and every `SpecialMesh` FileMesh child of
@@ -335,6 +378,11 @@ pub(crate) fn plan(dom: &WeakDom, database: &ReflectionDatabase, materials: &mut
         .collect::<Vec<_>>();
     let poses = skinned::Poses::plan(dom, database, &entries);
     Plan {
+        slot: entries
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| (entry.referent, index))
+            .collect(),
         entries,
         poses,
         ..Plan::default()
@@ -358,10 +406,72 @@ pub(crate) fn plan_under(
         .collect::<Vec<_>>();
     let poses = skinned::Poses::plan(dom, database, &entries);
     Plan {
+        slot: entries
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| (entry.referent, index))
+            .collect(),
         entries,
         poses,
         ..Plan::default()
     }
+}
+
+/// What [`Plan::landed`] sorted a landing into.
+#[derive(Default)]
+pub(crate) struct Landing {
+    pub(crate) meshes: Vec<AssetRef>,
+    pub(crate) images: Vec<AssetRef>,
+    /// Every part an entry of which draws one of them.
+    pub(crate) parts: Vec<Ref>,
+}
+
+/// Adds `meshes` and `images` to `resolved` and works out the instance of
+/// each of `parts` the way [`resolve`] would, the ones whose mesh is in by
+/// now. `None`, with `resolved` untouched, when one of them is skinned:
+/// a rig is bound across the plan.
+pub(super) fn land(
+    plan: &Plan,
+    resolved: &mut Resolved,
+    backings: &mut Backings,
+    parts: &[Ref],
+    meshes: HashMap<AssetRef, Arc<wavey_mesh::SkinnedMesh>>,
+    images: HashMap<AssetRef, Arc<Image>>,
+) -> Option<Vec<ResolvedInstance>> {
+    let entries: Vec<&Entry> = parts
+        .iter()
+        .filter_map(|part| plan.slot.get(part).map(|&index| &plan.entries[index]))
+        .collect();
+    let skinned = entries.iter().any(|entry| {
+        resolved.rigs.contains_key(&entry.referent)
+            || meshes
+                .get(&entry.mesh)
+                .or_else(|| resolved.meshes.get(&entry.mesh))
+                .is_some_and(|mesh| mesh.skin.is_some())
+    });
+    if skinned {
+        return None;
+    }
+    resolved.meshes.extend(meshes);
+    resolved.images.extend(images);
+    let mut landed = Vec::new();
+    for entry in entries {
+        if let Some(texture) = entry
+            .texture
+            .as_ref()
+            .filter(|t| resolved.images.contains_key(*t))
+        {
+            backed(
+                texture,
+                entry.backing,
+                entry.color,
+                &mut resolved.images,
+                backings,
+            );
+        }
+        landed.extend(entry.patched(resolved));
+    }
+    Some(landed)
 }
 
 /// Resolves a plan against downloaded assets.
@@ -373,6 +483,17 @@ pub(crate) fn resolve(
     meshes: HashMap<AssetRef, Arc<wavey_mesh::SkinnedMesh>>,
     images: HashMap<AssetRef, Arc<Image>>,
 ) -> (Resolved, HashSet<Ref>) {
+    resolve_reusing(plan, meshes, images, &mut Backings::default())
+}
+
+/// [`resolve`], keeping what it composites in `backings` for the next one.
+pub(crate) fn resolve_reusing(
+    plan: &Plan,
+    meshes: HashMap<AssetRef, Arc<wavey_mesh::SkinnedMesh>>,
+    images: HashMap<AssetRef, Arc<Image>>,
+    backings: &mut Backings,
+) -> (Resolved, HashSet<Ref>) {
+    backings.0.retain(|_, (held, _)| held.strong_count() > 0);
     let mut instances = Vec::new();
     let mut appearances: Vec<Appearance> = Vec::new();
     let mut hidden = HashSet::new();
@@ -400,7 +521,13 @@ pub(crate) fn resolve(
             .filter(|reference| images.contains_key(reference));
         let (mut mesh_key, mut color) = (entry.mesh.clone(), entry.color_for(texture.is_some()));
         if let Some(reference) = texture.clone() {
-            texture = Some(backed(&reference, entry.backing, entry.color, &mut images));
+            texture = Some(backed(
+                &reference,
+                entry.backing,
+                entry.color,
+                &mut images,
+                backings,
+            ));
         }
         if let Some(dressed) = dressed.get(&entry.referent) {
             let (key, derived) = &dressed.mesh;
@@ -687,6 +814,12 @@ fn is_r15_body_part(dom: &WeakDom, database: &ReflectionDatabase, part: Ref) -> 
             })
 }
 
+/// Whether `texture` is a [`Backing::Solid`] one, whose image is drawn with
+/// its alpha ignored.
+pub(crate) fn is_solid(texture: &AssetRef) -> bool {
+    matches!(texture, AssetRef::Thumb(name) if name.starts_with("solid/"))
+}
+
 /// What [`backed`] keeps `texture` under for `backing`.
 fn backed_key(texture: &AssetRef, backing: Backing, color: [f32; 3]) -> AssetRef {
     match backing {
@@ -699,15 +832,39 @@ fn backed_key(texture: &AssetRef, backing: Backing, color: [f32; 3]) -> AssetRef
 /// `texture` with what shows through it filled in, opaque: the key it is
 /// kept under (the image itself where it has no see-through texel, or where
 /// its alpha is kept).
+/// What [`backed`] made of each texture, kept from one resolve to the next:
+/// every landing resolves the whole scene again, and re-checking and
+/// re-compositing a city's thousands of see-through textures each time took
+/// seconds and gigabytes. An entry stands while its source is the same image.
+#[derive(Default)]
+pub(crate) struct Backings(HashMap<AssetRef, (std::sync::Weak<Image>, Arc<Image>)>);
+
 fn backed(
     texture: &AssetRef,
     backing: Backing,
     color: [f32; 3],
     images: &mut HashMap<AssetRef, Arc<Image>>,
+    backings: &mut Backings,
 ) -> AssetRef {
     let key = backed_key(texture, backing, color);
     if !images.contains_key(&key) {
         let source = images[texture].clone();
+        // The image itself, its alpha dropped by the shader instead (see
+        // [`is_solid`]): a copy of every see-through texture a city's opaque
+        // parts wear took gigabytes.
+        if backing == Backing::Solid {
+            images.insert(key.clone(), source);
+            return key;
+        }
+        let made = backings.0.get(&key).filter(|(held, _)| {
+            held.upgrade()
+                .is_some_and(|held| Arc::ptr_eq(&held, &source))
+        });
+        if let Some((_, made)) = made {
+            images.insert(key.clone(), made.clone());
+            return key;
+        }
+        let held = Arc::downgrade(&source);
         let image = if source
             .pixels
             .as_chunks::<4>()
@@ -724,10 +881,7 @@ fn backed(
                 .0
                 .iter()
                 .flat_map(|p| {
-                    let a = match backing {
-                        Backing::Solid => 1.0,
-                        _ => f32::from(p[3]) / 255.0,
-                    };
+                    let a = f32::from(p[3]) / 255.0;
                     let mix = |i: usize| (f32::from(p[i]) * a + under[i] * (1.0 - a)).round() as u8;
                     [mix(0), mix(1), mix(2), u8::MAX]
                 })
@@ -738,6 +892,7 @@ fn backed(
                 pixels,
             })
         };
+        backings.0.insert(key.clone(), (held, image.clone()));
         images.insert(key.clone(), image);
     }
     key

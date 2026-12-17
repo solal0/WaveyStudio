@@ -147,41 +147,40 @@ impl Shell {
             Some(_) => summary(&state.findings),
         };
         let rules_open = self.prepublish.rules_open;
-        let header =
-            h_flex()
-                .w_full()
-                .flex_none()
-                .gap_2()
-                .px_2()
-                .py_1()
-                .border_b_1()
-                .border_color(tokens::border())
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
-                        .text_size(tokens::text_xs())
-                        .text_color(tokens::text2())
-                        .child(status),
-                )
-                .child(header_button(
-                    "prepublish-rules",
-                    if rules_open {
-                        t!("misc7-prepublish-hide-rules")
-                    } else {
-                        t!("misc7-prepublish-rules")
-                    },
-                    cx.listener(|shell, _, _, cx| {
-                        shell.prepublish.rules_open = !shell.prepublish.rules_open;
-                        cx.notify();
-                    }),
-                ))
-                .child(header_button(
-                    "prepublish-rerun",
-                    t!("misc7-prepublish-check-now"),
-                    cx.listener(|shell, _, _, cx| shell.recheck_prepublish(cx)),
-                ));
+        let header = h_flex()
+            .w_full()
+            .flex_none()
+            .gap_2()
+            .px_2()
+            .py_1()
+            .border_b_1()
+            .border_color(tokens::border())
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .text_size(tokens::text_xs())
+                    .text_color(tokens::text2())
+                    .child(status),
+            )
+            .child(header_button(
+                "prepublish-rules",
+                if rules_open {
+                    t!("misc7-prepublish-hide-rules")
+                } else {
+                    t!("misc7-prepublish-rules")
+                },
+                cx.listener(|shell, _, _, cx| {
+                    shell.prepublish.rules_open = !shell.prepublish.rules_open;
+                    cx.notify();
+                }),
+            ))
+            .child(header_button(
+                "prepublish-rerun",
+                t!("misc7-prepublish-check-now"),
+                cx.listener(|shell, _, _, cx| shell.recheck_prepublish(cx)),
+            ));
 
         let mut list = v_flex().w_full();
         if rules_open {

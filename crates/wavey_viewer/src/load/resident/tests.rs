@@ -476,3 +476,20 @@ fn a_permanent_failure_is_still_never_retried() {
     assert_eq!(warnings, vec!["asset 3: odd".to_string()]);
     assert_eq!(source.resolved.load(Ordering::Relaxed), 1);
 }
+
+#[test]
+fn identical_images_are_held_once() {
+    let mut identical = Identical::default();
+    let image = |value: u8| {
+        Arc::new(Image {
+            width: 2,
+            height: 2,
+            pixels: vec![value; 16],
+        })
+    };
+    let first = identical.share(&AssetRef::Id(1), image(7));
+    let copy = identical.share(&AssetRef::Id(2), image(7));
+    let other = identical.share(&AssetRef::Id(3), image(8));
+    assert!(Arc::ptr_eq(&first, &copy));
+    assert!(!Arc::ptr_eq(&first, &other));
+}

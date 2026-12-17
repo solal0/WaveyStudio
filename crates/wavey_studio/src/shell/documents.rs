@@ -17,6 +17,7 @@ impl Document {
             Document::Scripts => "scripts",
             Document::UiEditor => "ui_editor",
             Document::Animation => "animation",
+            Document::Texture => "texture",
         }
     }
 

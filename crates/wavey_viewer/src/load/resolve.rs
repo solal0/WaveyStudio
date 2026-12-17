@@ -32,6 +32,52 @@ impl Loaded {
     /// Returns the warnings of assets that failed for good. Cheap to call
     /// with nothing new: the joins are a walk over plans that are already in
     /// memory, with no decode, no DOM and no network anywhere in them.
+    /// [`Loaded::resolve`] for a landing of plain file meshes and their
+    /// images alone: only the parts they reach are resolved again (see
+    /// `Scene::land_in_place`), each handed back as the edit that draws it
+    /// now. `None`, with nothing changed, when the landing takes the whole
+    /// pass: an asset something besides a file mesh also names (a decal, a
+    /// material, a union, an effect, a GUI image), a part that wears a
+    /// decal, or anything `Scene::land_in_place` refuses.
+    pub(crate) fn resolve_landed(
+        &mut self,
+        resident: &mut Resident,
+        landed: &[AssetRef],
+    ) -> Option<Vec<(wavey_dom::Ref, crate::scene::PartSync)>> {
+        let landed: std::collections::HashSet<AssetRef> = landed.iter().cloned().collect();
+        let scene = &self.scene;
+        let mut elsewhere = self
+            .decor_plan
+            .references()
+            .into_iter()
+            .chain(scene.material_assets())
+            .chain(
+                scene
+                    .union_assets()
+                    .into_iter()
+                    .map(|(_, reference)| reference),
+            )
+            .chain(scene.hidden_surface_assets())
+            .chain(scene.particle_emitters().iter().map(|e| e.texture.clone()))
+            .chain(scene.beams().iter().map(|beam| beam.texture.clone()))
+            .chain(scene.trails().iter().map(|trail| trail.texture.clone()))
+            .chain(scene.adornment_images())
+            .chain(scene.gui_assets());
+        if elsewhere.any(|reference| landed.contains(&reference)) {
+            return None;
+        }
+        let landing = self.scene.file_mesh_landing(&landed)?;
+        if self.decor_plan.decorates(&landing.parts) {
+            return None;
+        }
+        let (meshes, _) = resident.meshes(&landing.meshes);
+        let images = match self.toggles.textures {
+            true => resident.images(&landing.images).0,
+            false => std::collections::HashMap::new(),
+        };
+        self.scene.land_in_place(&landing, meshes, images)
+    }
+
     pub(crate) fn resolve(&mut self, resident: &mut Resident) -> Vec<String> {
         let mut warnings = Vec::new();
         self.wanted.clear();
@@ -292,7 +338,7 @@ impl Loaded {
     fn want(&mut self, references: &[AssetRef]) {
         for reference in references {
             if !self.wanted.contains(reference) {
-                self.wanted.push(reference.clone());
+                self.wanted.insert(reference.clone());
             }
         }
     }

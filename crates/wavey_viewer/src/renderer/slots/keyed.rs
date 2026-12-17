@@ -9,7 +9,12 @@ use std::collections::HashMap;
 use bytemuck::Pod;
 use wavey_dom::Ref;
 
+use wgpu::util::DeviceExt;
+
 use super::{Roster, Slots};
+
+/// The most bytes of records [`Keyed::add_groups`] puts in one buffer.
+const SHARED_BYTES: usize = 64 << 20;
 
 /// One batch: its key, whatever else drawing it needs (a file mesh's
 /// geometry; nothing for a unit shape), and its instances.
@@ -28,14 +33,20 @@ pub(in crate::renderer) struct Keyed<K, G, T: Pod, S: Copy, Id = Ref> {
     /// Which group, and which slot in it, holds each instance's record, by
     /// whatever identifies one to this pass (see [`Roster`]'s own `Id`).
     index: HashMap<Id, (usize, u32)>,
+    /// Which group each key is, so an instance finds its batch without a
+    /// walk over all of them (a city has tens of thousands of meshes).
+    positions: HashMap<K, usize>,
     label: &'static str,
 }
 
-impl<K: PartialEq, G, T: Pod, S: Copy, Id: Copy + Eq + std::hash::Hash> Keyed<K, G, T, S, Id> {
+impl<K: Eq + std::hash::Hash + Clone, G, T: Pod, S: Copy, Id: Copy + Eq + std::hash::Hash>
+    Keyed<K, G, T, S, Id>
+{
     pub(in crate::renderer) fn new(label: &'static str) -> Self {
         Keyed {
             groups: Vec::new(),
             index: HashMap::new(),
+            positions: HashMap::new(),
             label,
         }
     }
@@ -49,15 +60,67 @@ impl<K: PartialEq, G, T: Pod, S: Copy, Id: Copy + Eq + std::hash::Hash> Keyed<K,
         extra: G,
         roster: Roster<T, S, Id>,
     ) {
+        let slots = Slots::new(device, self.label, roster);
+        self.push_group(key, extra, slots);
+    }
+
+    /// Whether a batch keyed `key` exists.
+    /// [`Keyed::add_group`] for many batches at once, their records
+    /// uploaded together in as few buffers as fit (see [`Slots::shared`]).
+    pub(in crate::renderer) fn add_groups(
+        &mut self,
+        device: &wgpu::Device,
+        groups: Vec<(K, G, Roster<T, S, Id>)>,
+    ) {
+        // A batch with no records is a buffer of its own, as one built alone.
+        let (empty, mut filled): (Vec<_>, Vec<_>) = groups
+            .into_iter()
+            .partition(|(_, _, roster)| roster.len() == 0);
+        let per_buffer = (SHARED_BYTES / std::mem::size_of::<T>().max(1)).max(1);
+        while !filled.is_empty() {
+            let (mut taken, mut records) = (0, 0);
+            while taken < filled.len()
+                && (taken == 0 || records + filled[taken].2.len() <= per_buffer)
+            {
+                records += filled[taken].2.len();
+                taken += 1;
+            }
+            let rest = filled.split_off(taken);
+            let raw: Vec<T> = filled
+                .iter()
+                .flat_map(|(_, _, roster)| roster.raw().iter().copied())
+                .collect();
+            let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some(self.label),
+                contents: bytemuck::cast_slice(&raw),
+                usage: super::USAGE,
+            });
+            let (heads, rosters): (Vec<_>, Vec<_>) = filled
+                .into_iter()
+                .map(|(key, extra, roster)| ((key, extra), roster))
+                .unzip();
+            let shared = Slots::shared(&buffer, self.label, rosters);
+            for ((key, extra), slots) in heads.into_iter().zip(shared) {
+                self.push_group(key, extra, slots);
+            }
+            filled = rest;
+        }
+        for (key, extra, roster) in empty {
+            self.add_group(device, key, extra, roster);
+        }
+    }
+
+    fn push_group(&mut self, key: K, extra: G, slots: Slots<T, S, Id>) {
         let position = self.groups.len();
-        for (offset, &id) in roster.ids().iter().enumerate() {
+        self.positions.entry(key.clone()).or_insert(position);
+        for (offset, &id) in slots.ids().iter().enumerate() {
             self.index.insert(id, (position, offset as u32));
         }
-        self.groups.push(Group {
-            key,
-            extra,
-            slots: Slots::new(device, self.label, roster),
-        });
+        self.groups.push(Group { key, extra, slots });
+    }
+
+    pub(in crate::renderer) fn has_group(&self, key: &K) -> bool {
+        self.positions.contains_key(key)
     }
 
     pub(in crate::renderer) fn groups(&self) -> &[Group<K, G, T, S, Id>] {
@@ -136,7 +199,7 @@ impl<K: PartialEq, G, T: Pod, S: Copy, Id: Copy + Eq + std::hash::Hash> Keyed<K,
         (key, raw, side): (K, T, S),
         extra: impl FnOnce(&K) -> Option<G>,
     ) -> bool {
-        let position = match self.groups.iter().position(|group| group.key == key) {
+        let position = match self.positions.get(&key).copied() {
             Some(position) => position,
             None => {
                 let Some(extra) = extra(&key) else {

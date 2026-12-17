@@ -43,15 +43,19 @@ fn mini_of(palette: &theme::Palette) -> Mini {
     }
 }
 
-/// Default, High contrast, Light and the two Studio themes; parsed once
+/// Every built-in theme, in the order the cards list them; parsed once
 /// rather than every frame.
-static CARDS: std::sync::LazyLock<[Mini; 5]> = std::sync::LazyLock::new(|| {
+static CARDS: std::sync::LazyLock<[Mini; 9]> = std::sync::LazyLock::new(|| {
     [
         mini(theme::DEFAULT_ID),
         mini(theme::HIGH_CONTRAST_ID),
         mini(theme::LIGHT_ID),
         mini(theme::ROBLOX_STUDIO_DARK_ID),
         mini(theme::ROBLOX_STUDIO_LIGHT_ID),
+        mini(theme::ROBLOX_STUDIO_RETRO_ID),
+        mini(theme::LAGOON_ID),
+        mini(theme::SUNSET_PAPER_ID),
+        mini(theme::NEON_TERMINAL_ID),
     ]
 });
 
@@ -157,6 +161,14 @@ impl SettingsWindow {
                     }
                     theme::ROBLOX_STUDIO_LIGHT_ID => {
                         (name, t!("settingswindow2-card-studio"), &CARDS[4])
+                    }
+                    theme::ROBLOX_STUDIO_RETRO_ID => {
+                        (name, t!("settingswindow2-card-studio"), &CARDS[5])
+                    }
+                    theme::LAGOON_ID => (name, t!("settingswindow2-card-builtin"), &CARDS[6]),
+                    theme::SUNSET_PAPER_ID => (name, t!("settingswindow2-card-builtin"), &CARDS[7]),
+                    theme::NEON_TERMINAL_ID => {
+                        (name, t!("settingswindow2-card-builtin"), &CARDS[8])
                     }
                     _ => (name, t!("settingswindow2-card-builtin"), &CARDS[0]),
                 });
@@ -349,6 +361,10 @@ pub(in crate::shell::settings_window) fn builtin_name(id: &str) -> Option<&'stat
         theme::LIGHT_ID => Some(t!("settingswindow2-theme-light")),
         theme::ROBLOX_STUDIO_DARK_ID => Some("Roblox Studio Dark"),
         theme::ROBLOX_STUDIO_LIGHT_ID => Some("Roblox Studio Light"),
+        theme::ROBLOX_STUDIO_RETRO_ID => Some("Roblox Studio Retro"),
+        theme::LAGOON_ID => Some("Lagoon"),
+        theme::SUNSET_PAPER_ID => Some("Sunset Paper"),
+        theme::NEON_TERMINAL_ID => Some("Neon Terminal"),
         _ => None,
     }
 }
@@ -366,6 +382,10 @@ mod tests {
             theme::LIGHT_ID,
             theme::ROBLOX_STUDIO_DARK_ID,
             theme::ROBLOX_STUDIO_LIGHT_ID,
+            theme::ROBLOX_STUDIO_RETRO_ID,
+            theme::LAGOON_ID,
+            theme::SUNSET_PAPER_ID,
+            theme::NEON_TERMINAL_ID,
         ];
         for (index, id) in ids.into_iter().enumerate() {
             let palette = theme::ThemePack::embedded(id).unwrap().palette;

@@ -106,6 +106,7 @@ impl Shell {
             Document::UiEditor => Kind::UiDesigning,
             Document::Scripts => Kind::Scripting,
             Document::Animation => Kind::Animating,
+            Document::Texture => Kind::Building,
         }
     }
 
@@ -114,6 +115,7 @@ impl Shell {
         match self.document {
             Document::Viewport => t!("misc5-discord-viewport").into(),
             Document::UiEditor => t!("misc5-discord-ui-editor").into(),
+            Document::Texture => t!("wavey-texture-discord").into(),
             Document::Animation => t!(
                 "misc5-discord-animation-editor",
                 name = self.anim.editor.clip.name

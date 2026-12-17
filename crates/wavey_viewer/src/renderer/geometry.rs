@@ -133,3 +133,189 @@ fn from_data(data: MeshData) -> (Vec<Vertex>, Vec<u16>) {
 
     (vertices, indices)
 }
+
+/// A buffer a [`Packer`] hands out before it uploads it.
+type Shared = std::sync::Arc<std::sync::OnceLock<wgpu::Buffer>>;
+
+fn ready(buffer: wgpu::Buffer) -> Shared {
+    std::sync::Arc::new(std::sync::OnceLock::from(buffer))
+}
+
+/// One mesh's vertex and index data on the GPU. An unrigged mesh shares a
+/// buffer with the other meshes its [`Packer`] took, vertices then indices:
+/// DX12 gives every buffer (and the staging copy behind each upload) at
+/// least 64 KB, so a streamed city's thousands of small meshes in buffers of
+/// their own took more video memory than the card had. A rigged mesh keeps
+/// its vertices alone, the buffer the skinning pass writes whole (see
+/// `renderer::skinning`).
+pub(in crate::renderer) struct MeshBuffers {
+    vertices: Shared,
+    vertex_offset: u64,
+    vertex_bytes: u64,
+    indices: Shared,
+    index_offset: u64,
+}
+
+/// Gathers the meshes of one rebuild into a few large buffers, each
+/// uploaded once when full or when the packer is dropped.
+pub(in crate::renderer) struct Packer {
+    device: wgpu::Device,
+    label: &'static str,
+    usage: wgpu::BufferUsages,
+    pending: Vec<u8>,
+    chunk: Shared,
+}
+
+/// The bytes a chunk is uploaded at; a bigger mesh is a chunk of its own.
+const CHUNK_BYTES: usize = 8 << 20;
+
+impl Packer {
+    /// `usage` goes on top of what drawing needs.
+    pub(in crate::renderer) fn new(
+        device: &wgpu::Device,
+        label: &'static str,
+        usage: wgpu::BufferUsages,
+    ) -> Self {
+        Packer {
+            device: device.clone(),
+            label,
+            usage,
+            pending: Vec::new(),
+            chunk: Shared::default(),
+        }
+    }
+
+    fn upload(&self, contents: &[u8], usage: wgpu::BufferUsages) -> wgpu::Buffer {
+        self.device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some(self.label),
+                contents,
+                usage: usage | self.usage,
+            })
+    }
+
+    fn flush(&mut self) {
+        if self.pending.is_empty() {
+            return;
+        }
+        let buffer = self.upload(
+            &self.pending,
+            wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::INDEX,
+        );
+        let _ = self.chunk.set(buffer);
+        self.pending.clear();
+        self.chunk = Shared::default();
+    }
+}
+
+impl Drop for Packer {
+    fn drop(&mut self) {
+        self.flush();
+    }
+}
+
+impl MeshBuffers {
+    /// Takes `vertices` and `indices` into `packer`, apart unless `rigged`.
+    /// Not drawable until the packer flushes, which its drop does.
+    pub(in crate::renderer) fn new(
+        packer: &mut Packer,
+        vertices: &[u8],
+        indices: &[u32],
+        rigged: bool,
+    ) -> Self {
+        let indices: &[u8] = bytemuck::cast_slice(indices);
+        let vertex_bytes = vertices.len() as u64;
+        if rigged {
+            return MeshBuffers {
+                vertices: ready(packer.upload(vertices, wgpu::BufferUsages::VERTEX)),
+                vertex_offset: 0,
+                vertex_bytes,
+                indices: ready(packer.upload(indices, wgpu::BufferUsages::INDEX)),
+                index_offset: 0,
+            };
+        }
+        if packer.pending.len() + vertices.len() + indices.len() > CHUNK_BYTES {
+            packer.flush();
+        }
+        // Vertex sizes are whole floats and indices u32, so every offset
+        // stays 4-aligned, as vertex and index bindings need.
+        let vertex_offset = packer.pending.len() as u64;
+        packer.pending.extend_from_slice(vertices);
+        packer.pending.extend_from_slice(indices);
+        MeshBuffers {
+            vertices: packer.chunk.clone(),
+            vertex_offset,
+            vertex_bytes,
+            indices: packer.chunk.clone(),
+            index_offset: vertex_offset + vertex_bytes,
+        }
+    }
+
+    /// Buffers made elsewhere, the indices shared with another mesh's.
+    pub(in crate::renderer) fn separate(vertices: wgpu::Buffer, indices: wgpu::Buffer) -> Self {
+        MeshBuffers {
+            vertex_offset: 0,
+            vertex_bytes: vertices.size(),
+            vertices: ready(vertices),
+            indices: ready(indices),
+            index_offset: 0,
+        }
+    }
+
+    fn buffer(shared: &Shared) -> &wgpu::Buffer {
+        shared
+            .get()
+            .expect("a mesh is drawn after its packer flushed")
+    }
+
+    pub(in crate::renderer) fn vertex_slice(&self) -> wgpu::BufferSlice<'_> {
+        Self::buffer(&self.vertices)
+            .slice(self.vertex_offset..self.vertex_offset + self.vertex_bytes)
+    }
+
+    pub(in crate::renderer) fn index_slice(&self) -> wgpu::BufferSlice<'_> {
+        Self::buffer(&self.indices).slice(self.index_offset..)
+    }
+
+    /// The buffer the vertices sit in, for the skinning pass: only a rigged
+    /// mesh's is its alone, which is the only kind that pass writes.
+    pub(in crate::renderer) fn vertex_buffer(&self) -> &wgpu::Buffer {
+        Self::buffer(&self.vertices)
+    }
+
+    /// Re-uploads the vertices in place, when `bytes` is as long as they are.
+    pub(in crate::renderer) fn rewrite_vertices(&self, queue: &wgpu::Queue, bytes: &[u8]) {
+        if bytes.len() as u64 == self.vertex_bytes {
+            queue.write_buffer(Self::buffer(&self.vertices), self.vertex_offset, bytes);
+        }
+    }
+}
+
+#[cfg(test)]
+mod mesh_buffer_tests {
+    use super::{MeshBuffers, Packer};
+
+    #[test]
+    fn unrigged_meshes_share_a_chunk_back_to_back_and_rigged_ones_stand_apart() {
+        let (device, _queue) = wgpu::Device::noop(&wgpu::DeviceDescriptor::default());
+        let vertices = [0u8; 36 * 3];
+        let mut packer = Packer::new(&device, "t", wgpu::BufferUsages::empty());
+        let first = MeshBuffers::new(&mut packer, &vertices, &[0, 1, 2], false);
+        let second = MeshBuffers::new(&mut packer, &vertices, &[0, 1, 2], false);
+        let rigged = MeshBuffers::new(&mut packer, &vertices, &[0, 1, 2], true);
+        assert!(first.vertices.get().is_none(), "uploaded on flush");
+        drop(packer);
+        assert_eq!(first.vertex_buffer(), second.vertex_buffer());
+        assert_eq!(
+            (
+                first.index_offset,
+                second.vertex_offset,
+                second.index_offset
+            ),
+            (108, 120, 228)
+        );
+        assert_eq!(first.vertex_buffer().size(), 240);
+        assert_ne!(rigged.vertex_buffer(), first.vertex_buffer());
+        assert_eq!(rigged.vertex_buffer().size(), 108);
+    }
+}

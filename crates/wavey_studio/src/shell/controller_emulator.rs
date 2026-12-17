@@ -79,7 +79,6 @@ impl Shell {
             shell.update(cx, |shell, _| shell.controller_window = opened);
         });
     }
-
 }
 
 /// Closing the window unplugs the pad from Play (local) too.

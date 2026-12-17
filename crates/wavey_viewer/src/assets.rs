@@ -404,11 +404,106 @@ pub(crate) fn image(reference: &AssetRef, asset: &wavey_assets::Asset) -> Result
     let decoded = decode_image(asset).map_err(|err| Failure::resolving(reference, &err))?;
 
     let (width, height) = decoded.dimensions();
-    Ok(Image {
-        width,
-        height,
-        pixels: decoded.into_raw(),
-    })
+    let image = within(
+        Image {
+            width,
+            height,
+            pixels: decoded.into_raw(),
+        },
+        side_cap(),
+    );
+    IMAGE_BYTES_HELD.fetch_add(
+        image.pixels.len() as u64,
+        std::sync::atomic::Ordering::Relaxed,
+    );
+    Ok(image)
+}
+
+/// The bytes of decoded images the viewer holds: counted as each is decoded,
+/// recounted by `load::resident` from what it keeps.
+pub(crate) static IMAGE_BYTES_HELD: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
+
+/// The longest side an image is decoded at, from the bytes of images already
+/// held and the memory the machine has left: a streamed city decodes tens of
+/// thousands of textures, and at full size they took more RAM than the
+/// machine had. Full size while there is room, the first images a world
+/// streams in being the nearest, smaller and smaller after.
+fn side_cap() -> u32 {
+    const GB: u64 = 1 << 30;
+    let held = IMAGE_BYTES_HELD.load(std::sync::atomic::Ordering::Relaxed);
+    let by_held = match held {
+        h if h < 3 * GB / 2 => u32::MAX,
+        h if h < 9 * GB / 4 => 512,
+        h if h < 3 * GB => 256,
+        _ => 128,
+    };
+    // Only a machine nearly out of memory: above that a texture decodes the
+    // same however busy the machine is, so the same place draws the same.
+    let by_free = match free_memory().unwrap_or(u64::MAX) {
+        f if f >= 3 * GB => u32::MAX,
+        f if f >= 2 * GB => 512,
+        f if f >= 3 * GB / 2 => 256,
+        _ => 128,
+    };
+    let cap = by_held.min(by_free);
+    static SAID: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if cap != u32::MAX && !SAID.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        eprintln!("waveyview: memory is short, textures now decode at {cap} px and smaller");
+    }
+    cap
+}
+
+#[cfg(windows)]
+fn free_memory() -> Option<u64> {
+    use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    let mut status = MEMORYSTATUSEX {
+        dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
+        ..unsafe { std::mem::zeroed() }
+    };
+    // SAFETY: `status` is a valid MEMORYSTATUSEX with its length set.
+    (unsafe { GlobalMemoryStatusEx(&mut status) } != 0).then_some(status.ullAvailPhys)
+}
+
+#[cfg(not(windows))]
+fn free_memory() -> Option<u64> {
+    None
+}
+
+/// `image` halved (each pixel the mean of the 2x2 it covers) until its
+/// longest side is at most `cap`.
+fn within(mut image: Image, cap: u32) -> Image {
+    while image.width.max(image.height) > cap.max(1) {
+        let (w, h) = ((image.width / 2).max(1), (image.height / 2).max(1));
+        let at = |x: u32, y: u32| {
+            let (x, y) = (x.min(image.width - 1), y.min(image.height - 1));
+            (y * image.width + x) as usize * 4
+        };
+        let mut pixels = Vec::with_capacity(w as usize * h as usize * 4);
+        for y in 0..h {
+            for x in 0..w {
+                let corners = [
+                    at(2 * x, 2 * y),
+                    at(2 * x + 1, 2 * y),
+                    at(2 * x, 2 * y + 1),
+                    at(2 * x + 1, 2 * y + 1),
+                ];
+                for channel in 0..4 {
+                    let sum: u32 = corners
+                        .iter()
+                        .map(|&i| u32::from(image.pixels[i + channel]))
+                        .sum();
+                    pixels.push(((sum + 2) / 4) as u8);
+                }
+            }
+        }
+        image = Image {
+            width: w,
+            height: h,
+            pixels,
+        };
+    }
+    image
 }
 
 /// The image a `Decal`/`Texture` model asset wraps, if `asset` is one: the
@@ -776,5 +871,40 @@ pub(crate) mod tests {
     fn load_with_returns_nothing_for_an_empty_reference_list() {
         let results = load_with::<u32>("things", &[], |_resolver, _reference| Ok(0));
         assert!(results.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod within_tests {
+    use super::{within, Image};
+
+    #[test]
+    fn an_image_past_the_cap_is_halved_by_averaging() {
+        let image = Image {
+            width: 4,
+            height: 2,
+            pixels: [[0, 0, 0, 255], [4, 8, 12, 255]].repeat(4).concat(),
+        };
+        let half = within(image, 2);
+        assert_eq!((half.width, half.height), (2, 1));
+        assert_eq!(half.pixels, [2, 4, 6, 255, 2, 4, 6, 255]);
+        let odd = within(
+            Image {
+                width: 3,
+                height: 1,
+                pixels: vec![9; 12],
+            },
+            1,
+        );
+        assert_eq!((odd.width, odd.height, odd.pixels), (1, 1, vec![9; 4]));
+        let kept = within(
+            Image {
+                width: 2,
+                height: 2,
+                pixels: vec![1; 16],
+            },
+            u32::MAX,
+        );
+        assert_eq!(kept.width, 2);
     }
 }

@@ -559,13 +559,11 @@ impl Shell {
             }
         }
     }
-
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    
 
     fn names(path: &[&str]) -> Vec<String> {
         path.iter().map(|s| s.to_string()).collect()

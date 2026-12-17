@@ -247,6 +247,31 @@ pub(super) fn take_spare<K: PartialEq, G>(
     Some(spare.swap_remove(position).1)
 }
 
+/// A previous scene's uploads by key, for [`take_spare`]'s rule where the keys
+/// can be hashed: a city's tens of thousands of mesh batches looked up in a
+/// list cost a whole-scene rebuild seconds.
+pub(super) struct Spare<K, G>(HashMap<K, Vec<G>>);
+
+impl<K: std::hash::Hash + Eq, G> FromIterator<(K, G)> for Spare<K, G> {
+    fn from_iter<I: IntoIterator<Item = (K, G)>>(entries: I) -> Self {
+        let mut by_key: HashMap<K, Vec<G>> = HashMap::new();
+        for (key, payload) in entries {
+            by_key.entry(key).or_default().push(payload);
+        }
+        Spare(by_key)
+    }
+}
+
+impl<K: std::hash::Hash + Eq, G> Spare<K, G> {
+    /// The first entry keyed `key` that `fits`, given out once, as
+    /// [`take_spare`] does.
+    pub(super) fn take(&mut self, key: &K, fits: impl Fn(&G) -> bool) -> Option<G> {
+        let entries = self.0.get_mut(key)?;
+        let position = entries.iter().position(fits)?;
+        Some(entries.remove(position))
+    }
+}
+
 /// Whichever of `wanted` a pass never tried to download, in first-seen order
 /// and without duplicates, `tried` holding every reference it did, whether
 /// the download succeeded or not. A failed asset stays failed for the life
@@ -290,6 +315,16 @@ mod tests {
         );
         assert_eq!(take_spare(&mut spare, &"a", |payload| *payload == 2), None);
         assert_eq!(spare, vec![("a", 1)]);
+    }
+
+    #[test]
+    fn a_hashed_spare_hands_out_as_the_list_does() {
+        let mut spare: Spare<&str, i32> = [("a", 1), ("b", 2), ("a", 3)].into_iter().collect();
+        assert_eq!(spare.take(&"a", |payload| *payload == 3), Some(3));
+        assert_eq!(spare.take(&"a", |_| true), Some(1));
+        assert_eq!(spare.take(&"a", |_| true), None);
+        assert_eq!(spare.take(&"c", |_| true), None);
+        assert_eq!(spare.take(&"b", |_| true), Some(2));
     }
 
     #[test]

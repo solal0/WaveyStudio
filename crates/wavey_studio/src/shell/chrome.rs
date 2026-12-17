@@ -56,7 +56,7 @@ impl<E: ParentElement> ScrollbarY for E {}
 /// of this frame. GPUI paints an SVG as a mask, so this renders as a white
 /// silhouette of the logo rather than with its own fills, which is what
 /// the frame shows anyway.
-const LOGO: &[u8] = include_bytes!("../../../../assets/icons/brand/rbxnative-logo.svg");
+const LOGO: &[u8] = include_bytes!("../../../../assets/icons/brand/wavey-logo.svg");
 
 /// The logo at `height`, keeping its 23.8 x 17 shape.
 pub(crate) fn logo(height: f32) -> Icon {
@@ -75,14 +75,17 @@ pub(crate) enum Document {
     UiEditor,
     /// The dope sheet and the Animation Graph, see `shell::animation`.
     Animation,
+    /// wavey: the texture painter, see `shell::texture_paint`.
+    Texture,
 }
 
 impl Document {
-    pub(super) const ALL: [Document; 4] = [
+    pub(super) const ALL: [Document; 5] = [
         Document::Viewport,
         Document::Scripts,
         Document::UiEditor,
         Document::Animation,
+        Document::Texture,
     ];
 
     /// The tab's title: the place's own name on its tab, since that tab
@@ -102,6 +105,7 @@ impl Document {
             Document::Scripts => t!("misc4-document-scripts"),
             Document::UiEditor => t!("misc4-document-ui-editor"),
             Document::Animation => t!("misc4-document-animation"),
+            Document::Texture => t!("wavey-texture-document"),
         }
     }
 
@@ -111,6 +115,7 @@ impl Document {
             Document::Scripts => IconName::Code,
             Document::UiEditor => IconName::LayoutDashboard,
             Document::Animation => IconName::Film,
+            Document::Texture => IconName::Paintbrush,
         }
     }
 }

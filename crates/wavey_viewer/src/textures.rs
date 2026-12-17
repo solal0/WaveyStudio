@@ -139,6 +139,14 @@ impl Plan {
     /// builds and draws its decal batches in, a moved part that jumped to the
     /// end of the plan would redraw the scene's translucent decals in a
     /// different order than a build from the same DOM would.
+    /// Whether any of `parts` wears a planned face.
+    pub(crate) fn decorates(&self, parts: &[Ref]) -> bool {
+        let parts: std::collections::HashSet<&Ref> = parts.iter().collect();
+        self.faces
+            .iter()
+            .any(|planned| parts.contains(&planned.part))
+    }
+
     pub(crate) fn replace_faces(&mut self, part: Ref, faces: Vec<(AssetRef, FaceInstance)>) {
         let at = self
             .faces

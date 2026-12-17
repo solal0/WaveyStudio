@@ -6,6 +6,8 @@ mod pieces;
 use std::collections::HashMap;
 use std::ops::Range;
 
+use wavey_assets::AssetRef;
+
 use wavey_dom::{Ref, WeakDom};
 use wavey_reflection::ReflectionDatabase;
 
@@ -368,6 +370,56 @@ impl Scene {
 
     /// Where `referent`'s own box sits in `parts`, and how many recovered
     /// pieces stand under it.
+    /// Folds a landing of plain file meshes and their images into what is
+    /// resolved and resolves again just the parts they reach, what
+    /// [`Scene::resolve_file_meshes`] does for them over the whole plan,
+    /// each handed back as the edit that draws it now. `None`, with nothing
+    /// changed, when the landing needs that whole pass (see
+    /// `filemesh::Plan::landed` and `filemesh::land`) or reaches a part
+    /// drawn as a union's pieces.
+    pub(crate) fn land_in_place(
+        &mut self,
+        landing: &super::filemesh::Landing,
+        meshes: HashMap<AssetRef, std::sync::Arc<wavey_mesh::SkinnedMesh>>,
+        images: HashMap<AssetRef, std::sync::Arc<crate::assets::Image>>,
+    ) -> Option<Vec<(Ref, PartSync)>> {
+        let whole = |referent: &Ref| matches!(self.standing_of(*referent), (Some(_), 0));
+        if !landing.parts.iter().all(whole) {
+            return None;
+        }
+        let instances = super::filemesh::land(
+            &self.file_mesh_plan,
+            &mut self.resolved_file_meshes,
+            &mut self.backings,
+            &landing.parts,
+            meshes,
+            images,
+        )?;
+        let mut synced = Vec::with_capacity(instances.len());
+        for instance in instances {
+            let referent = instance.referent;
+            let Some(at) = self.standing_of(referent).0 else {
+                continue;
+            };
+            let part = &mut self.parts[at];
+            part.suppressed = true;
+            let (placement, isolated_out) = (part.placement(), part.isolated_out);
+            let index = self.place_instance(super::ResolvedInstance {
+                isolated_out,
+                ..instance
+            });
+            let drawn = Drawn::Mesh { index, placement };
+            synced.push((
+                referent,
+                PartSync {
+                    drawn,
+                    dropped: 0..0,
+                },
+            ));
+        }
+        Some(synced)
+    }
+
     fn standing_of(&self, referent: Ref) -> (Option<usize>, u32) {
         match self.standing.get(&referent) {
             Some(standing) => (standing.whole, standing.pieces),

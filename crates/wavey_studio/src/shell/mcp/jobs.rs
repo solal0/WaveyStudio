@@ -58,8 +58,7 @@ pub(in crate::shell) struct Jobs {
     pub(super) acks: HashMap<u64, Result<String, String>>,
 }
 
-impl Jobs {
-}
+impl Jobs {}
 
 /// What start_stop_play does from `phase`.
 #[derive(Debug, PartialEq, Eq)]

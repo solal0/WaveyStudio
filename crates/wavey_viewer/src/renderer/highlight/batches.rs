@@ -61,7 +61,8 @@ pub(super) fn mesh_batches(
         }
     }
     for reference in order {
-        let Some(geometry) = casters::geometry(device, resolved, &reference) else {
+        let Some(geometry) = casters::geometry(&mut casters::packer(device), resolved, &reference)
+        else {
             continue;
         };
         let roster = Roster::from_iter(

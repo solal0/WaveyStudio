@@ -106,7 +106,10 @@ fn a_search_that_needs_an_account_answers_why() {
         let answer = search(json!({ "scope": scope }));
         assert_eq!(answer["status"], "error");
         assert!(
-            answer["error"].as_str().unwrap().contains("unavailable in Wavey Studio"),
+            answer["error"]
+                .as_str()
+                .unwrap()
+                .contains("unavailable in Wavey Studio"),
             "{answer}"
         );
     }

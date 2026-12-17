@@ -27,8 +27,7 @@ pub(super) enum Step {
     Posed(u64),
 }
 
-impl Step {
-}
+impl Step {}
 
 /// `(width, height)` with the longest side brought down to `MAX_SIDE`.
 pub(super) fn scaled_size(width: u32, height: u32) -> (u32, u32) {

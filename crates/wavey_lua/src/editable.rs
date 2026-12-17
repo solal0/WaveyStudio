@@ -84,10 +84,9 @@ pub(crate) fn editable_ref(data: &AnyUserData) -> Option<Ref> {
 /// A handle on the editable `referent`, if it is still there.
 fn handle(lua: &Lua, referent: Ref) -> Result<Option<AnyUserData>> {
     Ok(Some(match editable::get(referent) {
-        Some(Editable::Image(pixels)) => lua.create_userdata(LuaEditableImage {
-            referent,
-            pixels,
-        })?,
+        Some(Editable::Image(pixels)) => {
+            lua.create_userdata(LuaEditableImage { referent, pixels })?
+        }
         Some(Editable::Mesh(mesh)) => mesh::handle(lua, referent, mesh)?,
         None => return Ok(None),
     }))

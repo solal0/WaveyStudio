@@ -131,8 +131,7 @@ fn tile(glyph: Glyph) -> Option<Arc<RenderImage>> {
             .entry(glyph)
             .or_insert_with(|| {
                 if glyph == Glyph::Logo {
-                    let svg =
-                        include_bytes!("../../../../../assets/icons/brand/rbxnative-logo.svg");
+                    let svg = include_bytes!("../../../../../assets/icons/brand/wavey-logo.svg");
                     return crate::class_icons::rasterize_at(svg, 64);
                 }
                 let svg = format!("{OPEN}{}</svg>", body(glyph));

@@ -25,7 +25,10 @@
 //! Rotate-tool drag writes it, then run one editor frame, which reads it back
 //! as a key; an auto-rigged T-pose arm lies along X, so it bends about Z),
 //! `select=<part>` (select that part of the bound rig, as a click on it
-//! would), `document=viewport|animation|ui` (switch the central document),
+//! would), `document=viewport|animation|ui|texture` (switch the central document),
+//! `texture-uv` (the first MeshPart's UV map in the Texture Painter),
+//! `texture-unwrap` (Smart UV Unwrap it), `texture-scribble` (paint a
+//! few strokes), `texture-apply` (put the canvas and UVs on the part),
 //! `done` (the auto-rigger's Done), `delete-rig` (delete the auto-rigged or
 //! bound rig's `Model`, as the Delete key does on its Explorer row),
 //! `write=<path>` (File › Save As to that path), `menu=import|export` (open
@@ -355,10 +358,37 @@ impl Shell {
                     let document = match arg {
                         "animation" => Document::Animation,
                         "ui" => Document::UiEditor,
+                        "texture" => Document::Texture,
                         _ => Document::Viewport,
                     };
                     self.set_document(document, cx);
                 }
+                // The first MeshPart in the tree, selected and its UV map
+                // opened in the Texture Painter.
+                "texture-uv" => {
+                    let mut pending = self.dom.root_refs().to_vec();
+                    let mut found = None;
+                    while let Some(next) = pending.pop() {
+                        let Some(instance) = self.dom.get(next) else {
+                            continue;
+                        };
+                        if instance.class() == "MeshPart" {
+                            found = Some(next);
+                            break;
+                        }
+                        pending.extend(instance.children().iter().rev());
+                    }
+                    match found {
+                        Some(part) => {
+                            self.reselect(vec![part], cx);
+                            self.open_uv_map(true, cx);
+                        }
+                        None => self.anim.fail("No MeshPart in the place".to_string()),
+                    }
+                }
+                "texture-unwrap" => self.smart_unwrap(cx),
+                "texture-scribble" => self.scribble(cx),
+                "texture-apply" => self.apply_texture(cx),
                 // The auto-rigger's Done: the rig stays, the session ends.
                 "done" => self.finish_autorig(cx),
                 "delete-rig" => {

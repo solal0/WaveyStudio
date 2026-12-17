@@ -76,7 +76,6 @@ pub(in crate::shell) enum Item {
     PluginTools,
 }
 
-
 /// Home's own extras, the ones Studio doesn't have.
 const HOME_MORE: &[Item] = &[
     Item::Dock(Panel::Layers),
@@ -163,21 +162,12 @@ pub(in crate::shell) fn groups(tab: Tab) -> Vec<Vec<Item>> {
                 Dock(Panel::Layers),
                 Dock(Panel::Loren),
             ],
-            vec![
-                Dock(Panel::PrePublish),
-                Dock(Panel::SecurityAudit),
-            ],
+            vec![Dock(Panel::PrePublish), Dock(Panel::SecurityAudit)],
         ],
         Tab::Avatar => vec![
             vec![Tools, Snap],
             vec![AvatarSettings],
-            vec![
-                Character,
-                Setup,
-                Accessory,
-                UgcValidation,
-                FacePreview,
-            ],
+            vec![Character, Setup, Accessory, UgcValidation, FacePreview],
             vec![ClipEditor],
         ],
         Tab::Ui => vec![vec![Gui], vec![StyleEditor, PseudoLoc]],

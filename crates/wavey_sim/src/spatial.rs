@@ -57,6 +57,11 @@ struct Built {
     class: String,
     keys: Vec<Option<wavey_dom::Variant>>,
     entry: Option<Entry>,
+    /// Its mesh is still being decomposed: the entry is its box for now,
+    /// read again once the pieces are in (see [`Spatial::provisional`]).
+    provisional: bool,
+    /// What tells when they are, until [`Spatial::remember`] files it.
+    pending: Option<crate::physics::mesh::Pending>,
 }
 
 #[derive(Default)]
@@ -77,6 +82,10 @@ pub struct Spatial {
     /// Roots of subtrees with parts that came or went.
     moved: Vec<Ref>,
     structural: bool,
+    /// Parts whose entry is their box while their mesh decomposes in the
+    /// background, and the `mesh::finished` count they were last checked at.
+    provisional: Vec<(Ref, crate::physics::mesh::Pending)>,
+    provisional_seen: u64,
 }
 
 /// Whether `r` is under Workspace.
@@ -141,6 +150,18 @@ impl Spatial {
     pub fn refresh(&mut self, dom: &WeakDom, db: &ReflectionDatabase, moved: HashSet<Ref>) {
         let log = self.journal.log(dom);
         self.classify(dom, db, log);
+        let finished = crate::physics::mesh::finished();
+        if finished != self.provisional_seen {
+            self.provisional_seen = finished;
+            let (touched, slots) = (&mut self.touched, &self.slots);
+            self.provisional.retain(|(part, pending)| {
+                let waiting = pending.waiting();
+                if !waiting && slots.contains_key(part) {
+                    touched.insert(*part);
+                }
+                waiting
+            });
+        }
         self.touched
             .extend(moved.into_iter().filter(|r| self.slots.contains_key(r)));
         if self.built
@@ -208,9 +229,11 @@ impl Spatial {
         if touched.is_empty() && came_or_went.is_empty() {
             return true;
         }
-        // A few parts moved in place: their leaves move in the tree. Many,
-        // or parts that came or went (slots shift), and it is built again.
-        let in_place = came_or_went.is_empty() && touched.len() * 8 < self.entries.len();
+        // The slots whose entry changed, came or went: their leaves are put
+        // right in the tree one by one, a streamed tile's parts arriving
+        // every frame or two. Past a quarter of the entries it is built
+        // again instead, which keeps it balanced.
+        let mut dirty: HashSet<usize> = HashSet::new();
         for root in came_or_went {
             let placed = in_workspace(dom, root);
             let subtree = if dom.get(root).is_some() {
@@ -226,11 +249,18 @@ impl Spatial {
                             touched.insert(r);
                         } else {
                             let built = self.read(db, instance, None);
+                            if built.entry.is_some() {
+                                dirty.insert(self.entries.len());
+                            }
                             self.place(r, built);
                         }
                     }
                     _ => {
                         touched.remove(&r);
+                        // `take_out` moves the last entry into the slot.
+                        if let Some(&slot) = self.slots.get(&r) {
+                            dirty.extend([slot, self.entries.len() - 1]);
+                        }
                         self.take_out(r);
                     }
                 }
@@ -245,15 +275,23 @@ impl Spatial {
             let Some(entry) = &built.entry else {
                 return false;
             };
-            let slot = self.slots[&referent];
-            if in_place {
-                self.tree
-                    .insert(entry.shape.compute_aabb(&entry.pose), slot as u32);
-            }
+            let Some(&slot) = self.slots.get(&referent) else {
+                return false;
+            };
             self.entries[slot] = entry.clone();
-            self.built_from.insert(referent, built);
+            dirty.insert(slot);
+            self.remember(referent, built);
         }
-        if !in_place {
+        if dirty.len() * 4 < self.entries.len() {
+            for slot in dirty {
+                match self.entries.get(slot) {
+                    Some(entry) => self
+                        .tree
+                        .insert(entry.shape.compute_aabb(&entry.pose), slot as u32),
+                    None => self.tree.remove(slot as u32),
+                }
+            }
+        } else {
             self.index();
         }
         true
@@ -263,6 +301,7 @@ impl Spatial {
     /// shape properties stayed the same.
     fn rebuild(&mut self, dom: &WeakDom, db: &ReflectionDatabase) {
         let mut previous = std::mem::take(&mut self.built_from);
+        self.provisional.clear();
         self.entries.clear();
         self.slots.clear();
         if let Some(workspace) = dom
@@ -292,6 +331,15 @@ impl Spatial {
         if let Some(entry) = &built.entry {
             self.slots.insert(part, self.entries.len());
             self.entries.push(entry.clone());
+        }
+        self.remember(part, built);
+    }
+
+    /// Files what `part`'s entry was built from, and keeps an eye on it if
+    /// that entry is a box standing in for a mesh still decomposing.
+    fn remember(&mut self, part: Ref, mut built: Built) {
+        if let Some(pending) = built.pending.take() {
+            self.provisional.push((part, pending));
         }
         self.built_from.insert(part, built);
     }
@@ -323,7 +371,8 @@ impl Spatial {
         let properties = instance.properties();
         let class = instance.class();
         let same = |old: &Built| {
-            old.class == class
+            !old.provisional
+                && old.class == class
                 && old
                     .keys
                     .iter()
@@ -332,22 +381,28 @@ impl Spatial {
         };
         let mut built = match previous {
             Some(old) if same(&old) => old,
-            _ => Built {
-                class: class.to_owned(),
-                keys: SHAPE_KEYS
-                    .iter()
-                    .map(|k| properties.get(*k).cloned())
-                    .collect(),
-                entry: PartData::read(db, instance).map(|part| Entry {
-                    referent: part.referent,
-                    shape: part.shape_collider().shape,
-                    pose: pose_of(&part.cframe),
-                    size: [part.size.x, part.size.y, part.size.z].map(Real::from),
-                    can_query: part.can_query,
-                    can_collide: part.can_collide,
-                    group: part.collision_group,
-                }),
-            },
+            _ => {
+                let data = PartData::read(db, instance);
+                let pending = data.as_ref().and_then(crate::physics::mesh::pending);
+                Built {
+                    provisional: pending.is_some(),
+                    pending,
+                    class: class.to_owned(),
+                    keys: SHAPE_KEYS
+                        .iter()
+                        .map(|k| properties.get(*k).cloned())
+                        .collect(),
+                    entry: data.map(|part| Entry {
+                        referent: part.referent,
+                        shape: part.shape_collider().shape,
+                        pose: pose_of(&part.cframe),
+                        size: [part.size.x, part.size.y, part.size.z].map(Real::from),
+                        can_query: part.can_query,
+                        can_collide: part.can_collide,
+                        group: part.collision_group,
+                    }),
+                }
+            }
         };
         if let Some(entry) = &mut built.entry {
             if let Some(Variant::CFrame(cf)) = properties.get("CFrame") {

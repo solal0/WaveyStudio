@@ -60,6 +60,9 @@ const FACE_ANCHORED: u32 = 1 << 10;
 /// With [`FACE_ANCHORED`], for a ball or a cylinder: the face is picked by
 /// the normal's main axis and pushed out onto the round side.
 const FACE_CURVED: u32 = 1 << 11;
+/// Set in `material_kind` for a mesh whose image is drawn with its alpha
+/// ignored (`scene::is_solid_texture`), above the surfaces' bits.
+const IMAGE_OPAQUE: u32 = 1 << 30;
 /// Where `material_kind` keeps a block's packed `scene::Part::surfaces`
 /// (three bits a face), above everything else.
 const SURFACES_SHIFT: u32 = 12;
@@ -124,6 +127,14 @@ impl InstanceRaw {
             studs_per_tile: material.studs_per_tile,
             material_kind: material.kind as u32 | (material.alpha as u32) << VARIANT_ALPHA_SHIFT,
         }
+    }
+
+    /// This instance's image drawn with its alpha ignored, see [`IMAGE_OPAQUE`].
+    pub(super) fn with_opaque_image(mut self, opaque: bool) -> Self {
+        if opaque {
+            self.material_kind |= IMAGE_OPAQUE;
+        }
+        self
     }
 
     /// Where the instance sits in world space, which is what the translucent pass
@@ -212,6 +223,8 @@ mod tests {
             assert!(shader.contains("const FACE_CURVED: u32 = 0x800u;"));
             assert!(shader.contains("const SURFACES_SHIFT: u32 = 12u;"));
         }
+        assert!(FILEMESH_SHADER.contains("const IMAGE_OPAQUE: u32 = 0x40000000u;"));
+        assert_eq!(IMAGE_OPAQUE, 0x4000_0000);
         assert_eq!(
             (FACE_ANCHORED, FACE_CURVED, SURFACES_SHIFT),
             (0x400, 0x800, 12)

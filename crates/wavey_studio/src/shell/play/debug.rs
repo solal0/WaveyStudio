@@ -48,11 +48,9 @@ impl PlayDebug {
     fn id_of(&self, script: Ref) -> Option<&DebugScript> {
         self.scripts.iter().find(|s| s.script == script)
     }
-
 }
 
 impl Shell {
-
     pub(in crate::shell) fn play_debug_end(&mut self, cx: &mut Context<Self>) {
         let scripts: Vec<Ref> = self.play.debug.scripts.iter().map(|s| s.script).collect();
         self.play.debug = PlayDebug::default();
@@ -135,5 +133,4 @@ impl Shell {
             );
         }
     }
-
 }

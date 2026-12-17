@@ -168,7 +168,7 @@ impl Shadows {
         let mesh_batches = casters::mesh_batches(
             device,
             scene.resolved_file_meshes(),
-            &mut Vec::new(),
+            &mut std::iter::empty().collect(),
             &mut extents,
         );
 
@@ -246,14 +246,15 @@ impl Shadows {
     pub(super) fn rebuild(&mut self, device: &wgpu::Device, scene: &Scene) {
         self.point_state = None;
         self.shape_batches = casters::shape_batches(device, scene);
-        let mut spare: Vec<(wavey_assets::AssetRef, casters::MeshGeometry)> = std::mem::replace(
-            &mut self.mesh_batches,
-            Keyed::new("waveyview shadow casters"),
-        )
-        .into_groups()
-        .into_iter()
-        .map(|group| (group.key, group.extra))
-        .collect();
+        let mut spare: super::rebuild::Spare<wavey_assets::AssetRef, casters::MeshGeometry> =
+            std::mem::replace(
+                &mut self.mesh_batches,
+                Keyed::new("waveyview shadow casters"),
+            )
+            .into_groups()
+            .into_iter()
+            .map(|group| (group.key, group.extra))
+            .collect();
         self.mesh_batches = casters::mesh_batches(
             device,
             scene.resolved_file_meshes(),
@@ -540,7 +541,7 @@ impl Shadows {
             if runs.is_empty() {
                 continue;
             }
-            pass.set_vertex_buffer(1, batch.slots.buffer().slice(..));
+            pass.set_vertex_buffer(1, batch.slots.instances());
             for run in runs {
                 mesh.draw_range(pass, run);
             }
@@ -562,9 +563,9 @@ impl Shadows {
                 continue;
             }
             let geometry = &batch.extra;
-            pass.set_vertex_buffer(0, geometry.vertices.slice(..));
-            pass.set_vertex_buffer(1, batch.slots.buffer().slice(..));
-            pass.set_index_buffer(geometry.indices.slice(..), wgpu::IndexFormat::Uint32);
+            pass.set_vertex_buffer(0, geometry.buffers.vertex_slice());
+            pass.set_vertex_buffer(1, batch.slots.instances());
+            pass.set_index_buffer(geometry.buffers.index_slice(), wgpu::IndexFormat::Uint32);
             for run in runs {
                 super::submitted::count(geometry.index_count, run.clone());
                 pass.draw_indexed(0..geometry.index_count, 0, run);

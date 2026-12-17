@@ -10,9 +10,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::*;
 use wavey_autorig::Joint;
 
-use super::super::widgets::{
-    keyed_button, label, picker, section, wide_button, xyz_row,
-};
+use super::super::widgets::{keyed_button, label, picker, section, wide_button, xyz_row};
 use super::{number, resync, Shell};
 use crate::shell::menu::{self, MenuId};
 

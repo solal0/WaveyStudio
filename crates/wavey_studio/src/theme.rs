@@ -56,6 +56,13 @@ pub(crate) const HIGH_CONTRAST_ID: &str = "high-contrast";
 pub(crate) const ROBLOX_STUDIO_DARK_ID: &str = "roblox-studio-dark";
 /// Its light twin, dumped the same way with Studio set to Light.
 pub(crate) const ROBLOX_STUDIO_LIGHT_ID: &str = "roblox-studio-light";
+/// Roblox Studio as it looked around 2020 (white panels, sky-blue accent,
+/// square corners, captioned ribbon).
+pub(crate) const ROBLOX_STUDIO_RETRO_ID: &str = "roblox-studio-retro";
+/// Wavey's own themes, each with its own colours, shapes and density.
+pub(crate) const LAGOON_ID: &str = "lagoon";
+pub(crate) const SUNSET_PAPER_ID: &str = "sunset-paper";
+pub(crate) const NEON_TERMINAL_ID: &str = "neon-terminal";
 
 /// Everything a theme decides, resolved: every token has a value, every
 /// `@reference` has been followed, every path points inside the theme.

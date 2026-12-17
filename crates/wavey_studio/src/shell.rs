@@ -85,6 +85,7 @@ mod rig;
 mod roving;
 mod script_sync;
 mod solid_modeling;
+mod texture_paint;
 mod texture_tile;
 
 pub(crate) use chrome::panel_topbar;
@@ -463,6 +464,7 @@ pub(crate) struct Shell {
     ui: ui_editor::UiEditor,
     /// The Animation Editor document's own state; see `shell::animation`.
     anim: animation::Animation,
+    paint: texture_paint::Paint,
     /// Why the last Union, Intersect, Negate or Separate failed, over the 3D
     /// view; see `shell::solid_modeling`.
     solid_toast: Option<animation::toast::Toast>,
@@ -1128,6 +1130,7 @@ impl Shell {
             style_scroll: ScrollHandle::new(),
             ui,
             anim: animation::Animation::new(cx).with_seams(anim_sheet_height, anim_names_width),
+            paint: texture_paint::Paint::default(),
             solid_toast: None,
             quality: selector,
             dom,

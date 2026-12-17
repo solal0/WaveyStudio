@@ -45,7 +45,10 @@ fn the_rows_that_need_roblox_are_the_imports() {
         .collect();
     assert!(!cloud.is_empty());
     for label in &cloud {
-        assert!(label.contains("Import") || label.contains("Mesh"), "{label}");
+        assert!(
+            label.contains("Import") || label.contains("Mesh"),
+            "{label}"
+        );
     }
     for label in ["File: Save to File", "Edit: Undo", "Home: Terrain"] {
         assert!(!find(&commands, label).needs_roblox, "{label}");

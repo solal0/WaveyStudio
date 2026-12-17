@@ -90,7 +90,7 @@ fn logo() -> Option<&'static image::RgbaImage> {
     const SIDE: u32 = 512;
     static LOGO: OnceLock<Option<image::RgbaImage>> = OnceLock::new();
     LOGO.get_or_init(|| {
-        let mark = include_str!("../../../../../assets/icons/brand/rbxnative-logo.svg");
+        let mark = include_str!("../../../../../assets/icons/brand/wavey-logo.svg");
         let paths = &mark[mark.find("<path")?..mark.rfind("</g>")?];
         // The app icon's (packaging/flatpak) mark placement, less its 4 px
         // margin.

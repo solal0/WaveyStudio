@@ -273,8 +273,8 @@ impl TerrainGpu {
             .filter(|c| visible(c.center, radius))
             .filter_map(|c| c.caster.as_ref())
         {
-            pass.set_vertex_buffer(0, caster.vertices.slice(..));
-            pass.set_index_buffer(caster.indices.slice(..), wgpu::IndexFormat::Uint32);
+            pass.set_vertex_buffer(0, caster.buffers.vertex_slice());
+            pass.set_index_buffer(caster.buffers.index_slice(), wgpu::IndexFormat::Uint32);
             super::submitted::count(caster.index_count, 0..1);
             pass.draw_indexed(0..caster.index_count, 0, 0..1);
         }
@@ -391,13 +391,15 @@ fn upload(device: &wgpu::Device, key: ChunkKey, mesh: &ChunkMesh) -> ChunkGpu {
     });
     // The same triangles, positions only; the index buffer is shared.
     let caster = solid.as_ref().map(|solid| MeshGeometry {
-        vertices: buffer(
-            device,
-            "waveyview terrain caster vertices",
-            &surface.positions,
-            wgpu::BufferUsages::VERTEX,
+        buffers: super::geometry::MeshBuffers::separate(
+            buffer(
+                device,
+                "waveyview terrain caster vertices",
+                &surface.positions,
+                wgpu::BufferUsages::VERTEX,
+            ),
+            solid.indices.clone(),
         ),
-        indices: solid.indices.clone(),
         index_count: solid.index_count,
     });
     let water = (!mesh.water.is_empty()).then(|| {

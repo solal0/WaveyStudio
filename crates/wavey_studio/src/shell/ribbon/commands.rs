@@ -177,7 +177,6 @@ pub(in crate::shell) enum RibbonCommand {
 }
 
 impl RibbonCommand {
-
     pub(in crate::shell) fn run(self, shell: &mut Shell, cx: &mut Context<Shell>) {
         match self {
             RibbonCommand::Insert(item) => match item.shape {

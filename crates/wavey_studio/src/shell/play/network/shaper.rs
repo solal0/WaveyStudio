@@ -25,7 +25,6 @@ impl Shell {
     pub(super) fn network_push(&mut self, _conditions: &NetConditions) -> Option<String> {
         None
     }
-
 }
 
 /// Why this platform has no Network Simulator, for the tile's tooltip.

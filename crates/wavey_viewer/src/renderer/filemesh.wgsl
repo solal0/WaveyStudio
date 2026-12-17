@@ -99,7 +99,9 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     // texels show at this moment and its alpha how strongly (see
     // `force_field_window`), in the part's own colour, the image's own
     // colour and alpha never reach the frame.
-    var alpha = sample.a * in.color.a;
+    // A solid mesh's image keeps its colour where it is see-through.
+    let image_alpha = select(sample.a, 1.0, (in.material.y & IMAGE_OPAQUE) != 0u);
+    var alpha = image_alpha * in.color.a;
     if input.kind == KIND_FORCE_FIELD {
         input.albedo = in.color.rgb;
         input.pattern = force_field_window(sample.r, uniforms.viewport.z) * sample.a;

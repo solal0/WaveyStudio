@@ -16,7 +16,6 @@ use crate::tokens;
 
 const WIDTH: f32 = 340.;
 
-
 /// What the presets do in Local Run, under the list.
 fn footnote() -> String {
     crate::i18n::text(key!("play2-net-footnote-local")).to_owned()

@@ -158,7 +158,7 @@ impl DecalRaw {
 
 /// What a face is drawn on: a unit shape, or a real mesh by
 /// [`crate::textures::MeshFace::key`].
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Shape {
     Unit(ShapeKind),
     Mesh(u64),
@@ -471,7 +471,7 @@ impl Textured {
             }
             let (image, shape) = group.key;
             pass.set_bind_group(1, &self.images[image], &[]);
-            pass.set_vertex_buffer(1, group.slots.buffer().slice(..));
+            pass.set_vertex_buffer(1, group.slots.instances());
             match shape {
                 Shape::Unit(kind) => {
                     if let Some(mesh) = meshes.get(kind) {

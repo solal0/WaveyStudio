@@ -364,7 +364,12 @@ fn into_project(place: &Path, path: &Path, name: &str) -> Result<WeakDom, String
                 .iter()
                 .chain(&summary.skipped)
                 .map(|(_, why)| why.clone())
-                .chain(summary.imported.iter().flat_map(|item| item.messages.clone()))
+                .chain(
+                    summary
+                        .imported
+                        .iter()
+                        .flat_map(|item| item.messages.clone()),
+                )
                 .collect::<Vec<_>>()
                 .join(" ");
             return Err(t!("waveyproject-import-failed", error = why));

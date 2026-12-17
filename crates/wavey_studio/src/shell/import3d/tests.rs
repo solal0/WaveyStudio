@@ -87,7 +87,6 @@ fn meshes_land_alone_or_in_a_model() {
     assert!(place_meshes(&mut dom, &WeakDom::new(), "none", workspace).is_none());
 }
 
-
 /// In a Wavey project a model file is imported locally: its meshes become
 /// `wavey://` assets, and importing the same file again reuses them.
 #[test]

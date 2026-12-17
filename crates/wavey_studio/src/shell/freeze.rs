@@ -34,7 +34,9 @@ impl Shell {
             .selected_all()
             .iter()
             .copied()
-            .filter(|&target| freeze::route(&self.dom, &self.database, target) == Some(Route::Local))
+            .filter(|&target| {
+                freeze::route(&self.dom, &self.database, target) == Some(Route::Local)
+            })
             .collect();
         if !local.is_empty() {
             self.freeze_in_place(&local, cx);
@@ -93,4 +95,3 @@ pub(super) fn read_model(model: &[u8]) -> Result<WeakDom, String> {
         wavey_binary::deserialize(model).map_err(|err| err.to_string())
     }
 }
-

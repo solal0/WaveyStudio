@@ -6,10 +6,12 @@
 //! world never waits on the network. A part whose geometry isn't available
 //! collides as its `Size` box.
 
-use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
 use rapier3d::parry::transformation::vhacd::VHACDParameters;
 use rapier3d::prelude::*;
@@ -23,6 +25,9 @@ pub(crate) struct Geometry {
     id: u64,
     vertices: Vec<[f32; 3]>,
     triangles: Vec<[u32; 3]>,
+    /// The vertices' box, worked out once: every part's box collider and
+    /// mass centre fit it, and a city's parts asked for it per part.
+    extent: ([f32; 3], [f32; 3]),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -48,11 +53,62 @@ type ShapeKey = (u64, [u32; 3], Fidelity);
 
 thread_local! {
     static REGISTERED: RefCell<HashMap<Ref, Arc<Geometry>>> = RefCell::default();
-    static ASSETS: RefCell<HashMap<String, Option<Arc<Geometry>>>> = RefCell::default();
-    static SHAPES: RefCell<HashMap<ShapeKey, SharedShape>> = RefCell::default();
-    static PIECES: RefCell<HashMap<(u64, Fidelity), Arc<Pieces>>> = RefCell::default();
-    static NEXT_ID: Cell<u64> = const { Cell::new(1) };
 }
+
+type Cache<K, V> = LazyLock<Mutex<HashMap<K, V>>>;
+
+// Shared by every thread's physics: a Local Run's server and each client
+// build the same streamed city, and one load, decomposition and shape of a
+// mesh serves them all. Geometry ids are unique across threads, see `NEXT_ID`.
+static ASSETS: Cache<String, Option<Arc<Geometry>>> = LazyLock::new(Default::default);
+static SHAPES: Cache<ShapeKey, SharedShape> = LazyLock::new(Default::default);
+static PIECES: Cache<(u64, Fidelity), Arc<Pieces>> = LazyLock::new(Default::default);
+/// Decompositions handed to [`POOL`] and not back yet.
+static PENDING: LazyLock<Mutex<HashSet<(u64, Fidelity)>>> = LazyLock::new(Default::default);
+static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+/// Moves each time [`POOL`] finishes a decomposition, see [`finished`].
+static FINISHED: AtomicU64 = AtomicU64::new(0);
+
+/// A count that moves whenever a background decomposition is done: what
+/// still collides or answers queries as its box need not be looked at
+/// again until it has moved.
+pub(crate) fn finished() -> u64 {
+    FINISHED.load(Ordering::Acquire)
+}
+
+/// A poisoned cache still holds good entries: a panicking script thread must
+/// not take every other thread's physics down with it.
+fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+type Job = ((u64, Fidelity), Arc<Geometry>);
+
+/// Workers that decompose in the background for every thread's physics, so
+/// a streamed city's new buildings never stall a step. Each result goes in
+/// [`PIECES`] before it leaves [`PENDING`], so whoever sees it gone finds it.
+static POOL: LazyLock<Mutex<Sender<Job>>> = LazyLock::new(|| {
+    let (jobs, queue) = std::sync::mpsc::channel::<Job>();
+    let queue = Arc::new(Mutex::new(queue));
+    let workers =
+        std::thread::available_parallelism().map_or(2, |n| n.get().saturating_sub(2).max(1));
+    for index in 0..workers {
+        let queue = queue.clone();
+        let _ = std::thread::Builder::new()
+            .name(format!("wavey decompose {index}"))
+            .spawn(move || loop {
+                let job = locked(&queue).recv().ok();
+                let Some((key, geometry)) = job else {
+                    break;
+                };
+                let pieces = Arc::new(decompose(&geometry, key.1));
+                locked(&PIECES).insert(key, pieces);
+                locked(&PENDING).remove(&key);
+                FINISHED.fetch_add(1, Ordering::Release);
+            });
+    }
+    Mutex::new(jobs)
+});
 
 /// A mesh's convex decomposition in its own space: each piece's hull
 /// vertices and triangles.
@@ -65,12 +121,8 @@ pub(crate) fn register(part: Ref, vertices: Vec<[f32; 3]>, triangles: Vec<[u32; 
 
 /// Remembers one geometry for all of `parts`, decomposed once.
 pub(crate) fn share(parts: &[Ref], vertices: Vec<[f32; 3]>, triangles: Vec<[u32; 3]>) {
-    let id = NEXT_ID.with(|next| next.replace(next.get() + 1));
-    let geometry = Arc::new(Geometry {
-        id,
-        vertices,
-        triangles,
-    });
+    let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+    let geometry = Arc::new(Geometry::new(id, vertices, triangles));
     REGISTERED.with(|all| {
         let mut all = all.borrow_mut();
         for part in parts {
@@ -108,6 +160,23 @@ pub(crate) fn mass_centre(part: &PartData) -> Vector {
 }
 
 impl Geometry {
+    fn new(id: u64, vertices: Vec<[f32; 3]>, triangles: Vec<[u32; 3]>) -> Geometry {
+        let mut min = [f32::INFINITY; 3];
+        let mut max = [f32::NEG_INFINITY; 3];
+        for v in &vertices {
+            for axis in 0..3 {
+                min[axis] = min[axis].min(v[axis]);
+                max[axis] = max[axis].max(v[axis]);
+            }
+        }
+        Geometry {
+            id,
+            vertices,
+            triangles,
+            extent: (min, max),
+        }
+    }
+
     /// Volume, centroid and bounding-box extent in the mesh's own space,
     /// by the divergence theorem over its triangles.
     pub(crate) fn mass(&self) -> (f64, [f64; 3], [f64; 3]) {
@@ -137,21 +206,23 @@ impl Geometry {
 }
 
 fn asset_geometry(mesh_id: &str) -> Option<Arc<Geometry>> {
-    if let Some(known) = ASSETS.with(|all| all.borrow().get(mesh_id).cloned()) {
+    if let Some(known) = locked(&ASSETS).get(mesh_id).cloned() {
         return known;
     }
     let loaded = load_asset(mesh_id);
-    ASSETS.with(|all| all.borrow_mut().insert(mesh_id.to_owned(), loaded.clone()));
+    locked(&ASSETS).insert(mesh_id.to_owned(), loaded.clone());
     loaded
 }
 
 fn load_asset(mesh_id: &str) -> Option<Arc<Geometry>> {
-    let cache = AssetCache::new(None).ok()?;
+    // Opened only for what a project does not hold: a streamed city's
+    // project meshes never need it.
+    let cache = || AssetCache::new(None).ok();
     let bytes = match AssetRef::parse(mesh_id).ok()? {
         // wavey: a Game Build's own copy first (D-24).
-        AssetRef::Id(id) => wavey_assets::project::roblox_id(id).or_else(|| cache.get_id(id))?,
+        AssetRef::Id(id) => wavey_assets::project::roblox_id(id).or_else(|| cache()?.get_id(id))?,
         AssetRef::Native(path) => {
-            wavey_assets::project::roblox_native(&path).or_else(|| cache.get_native(&path))?
+            wavey_assets::project::roblox_native(&path).or_else(|| cache()?.get_native(&path))?
         }
         // wavey: a project mesh, from the mounted project or pack.
         AssetRef::Wavey { guid, key } => {
@@ -162,11 +233,56 @@ fn load_asset(mesh_id: &str) -> Option<Arc<Geometry>> {
     let mesh = wavey_mesh::parse(&bytes).ok()?;
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     mesh_id.hash(&mut hasher);
-    Some(Arc::new(Geometry {
-        id: hasher.finish() | (1 << 63),
-        vertices: mesh.vertices.iter().map(|v| v.position).collect(),
-        triangles: mesh.indices.as_chunks::<3>().0.to_vec(),
-    }))
+    Some(Arc::new(Geometry::new(
+        hasher.finish() | (1 << 63),
+        mesh.vertices.iter().map(|v| v.position).collect(),
+        mesh.indices.as_chunks::<3>().0.to_vec(),
+    )))
+}
+
+/// Reads and parses, on every core at once, each mesh asset `parts` name
+/// that no earlier part did: a streamed tile names hundreds, and one file
+/// at a time they held a physics step up as long as decomposing did.
+fn load_ahead(parts: &[PartData]) {
+    let mut seen = std::collections::HashSet::new();
+    let wanted: Vec<&str> = parts
+        .iter()
+        .filter(|part| matches!(part.shape, super::part::Shape::Mesh) && !part.mesh_id.is_empty())
+        .map(|part| part.mesh_id.as_str())
+        .filter(|id| seen.insert(*id))
+        .filter(|id| !locked(&ASSETS).contains_key(*id))
+        .collect();
+    if wanted.len() < 2 {
+        return;
+    }
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let workers = std::thread::available_parallelism()
+        .map_or(4, |n| n.get())
+        .min(wanted.len());
+    let loaded: Vec<(&str, Option<Arc<Geometry>>)> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..workers)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut out = Vec::new();
+                    while let Some(id) =
+                        wanted.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+                    {
+                        out.push((*id, load_asset(id)));
+                    }
+                    out
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .filter_map(|h| h.join().ok())
+            .flatten()
+            .collect()
+    });
+    let mut all = locked(&ASSETS);
+    for (id, geometry) in loaded {
+        all.insert(id.to_owned(), geometry);
+    }
 }
 
 fn geometry_of(part: &PartData) -> Option<Arc<Geometry>> {
@@ -176,15 +292,7 @@ fn geometry_of(part: &PartData) -> Option<Arc<Geometry>> {
 }
 
 fn bounds(geometry: &Geometry) -> ([f32; 3], [f32; 3]) {
-    let mut min = [f32::INFINITY; 3];
-    let mut max = [f32::NEG_INFINITY; 3];
-    for v in &geometry.vertices {
-        for axis in 0..3 {
-            min[axis] = min[axis].min(v[axis]);
-            max[axis] = max[axis].max(v[axis]);
-        }
-    }
-    (min, max)
+    geometry.extent
 }
 
 fn scale_of(geometry: &Geometry, size: [f32; 3]) -> [f32; 3] {
@@ -267,6 +375,141 @@ fn build(geometry: &Geometry, size: [f32; 3], fidelity: Fidelity) -> SharedShape
     shape.unwrap_or_else(|| cuboid(size))
 }
 
+/// Decomposes, on every core at once, each mesh `parts` will need pieces of
+/// and no earlier part did, so building their colliders right after finds
+/// them all done. A streamed city brings thousands of new meshes, and one at a
+/// time on the physics thread they were nine tenths of its load time. Each
+/// result is what [`pieces`] would have worked out itself: only sooner.
+///
+/// Anchored parts' meshes go to [`POOL`] instead and are not waited for:
+/// until one is back those parts collide as their box (see [`pending`]),
+/// which a fixed part's mass never depends on. A mesh some loose part
+/// needs is still decomposed here, its mass centre comes from the pieces.
+pub(crate) fn decompose_ahead(parts: &[PartData]) {
+    load_ahead(parts);
+    let mut wanted: Vec<(Arc<Geometry>, Fidelity)> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut loose = std::collections::HashSet::new();
+    for part in parts.iter().filter(|part| !part.anchored) {
+        if let Some(geometry) = geometry_of(part) {
+            loose.insert((geometry.id, Fidelity::from_name(&part.fidelity)));
+        }
+    }
+    for part in parts {
+        if !matches!(part.shape, super::part::Shape::Mesh) {
+            continue;
+        }
+        let fidelity = Fidelity::from_name(&part.fidelity);
+        if !matches!(fidelity, Fidelity::Default | Fidelity::Precise) {
+            continue;
+        }
+        let Some(geometry) = geometry_of(part) else {
+            continue;
+        };
+        let key = (geometry.id, fidelity);
+        let known = locked(&PIECES).contains_key(&key) || locked(&PENDING).contains(&key);
+        if !known && !geometry.triangles.is_empty() && seen.insert(key) {
+            wanted.push((geometry, fidelity));
+        }
+    }
+    let (now, later): (Vec<_>, Vec<_>) = wanted
+        .into_iter()
+        .partition(|(geometry, fidelity)| loose.contains(&(geometry.id, *fidelity)));
+    let triangles: usize = later
+        .iter()
+        .map(|(geometry, _)| geometry.triangles.len())
+        .sum();
+    if later.len() > NOW_AT_MOST || triangles > NOW_TRIANGLES {
+        let pool = locked(&POOL);
+        for (geometry, fidelity) in later {
+            let key = (geometry.id, fidelity);
+            // Another thread may have just sent the same mesh.
+            if locked(&PENDING).insert(key) && pool.send((key, geometry)).is_err() {
+                locked(&PENDING).remove(&key);
+            }
+        }
+    } else {
+        decompose_now(later);
+    }
+    decompose_now(now);
+}
+
+/// The most new anchored meshes, and their most triangles, one build still
+/// decomposes on the spot: a script's mesh or two collide exactly from the
+/// first step, as they always did, while a streamed tile's dozens no longer
+/// hold a step up.
+const NOW_AT_MOST: usize = 2;
+const NOW_TRIANGLES: usize = 2_000;
+
+/// A part drawn with its box for now because its mesh is still being
+/// decomposed (see [`decompose_ahead`]): what to build once it is back.
+pub(crate) struct Pending {
+    geometry: Arc<Geometry>,
+    size: [f32; 3],
+    fidelity: Fidelity,
+}
+
+impl Pending {
+    /// Whether its decomposition is still running.
+    pub(crate) fn waiting(&self) -> bool {
+        locked(&PENDING).contains(&(self.geometry.id, self.fidelity))
+    }
+
+    /// The part's real shape, once its decomposition is back.
+    pub(crate) fn ready(&self) -> Option<SharedShape> {
+        let key = (self.geometry.id, self.fidelity);
+        let waiting = locked(&PENDING).contains(&key);
+        (!waiting).then(|| shape(&self.geometry, self.size, self.fidelity))
+    }
+}
+
+/// Whether `part`'s collider is its box until its decomposition is back.
+pub(crate) fn pending(part: &PartData) -> Option<Pending> {
+    if !matches!(part.shape, super::part::Shape::Mesh) {
+        return None;
+    }
+    let fidelity = Fidelity::from_name(&part.fidelity);
+    let geometry = geometry_of(part)?;
+    let waiting = locked(&PENDING).contains(&(geometry.id, fidelity));
+    waiting.then(|| Pending {
+        geometry,
+        size: [part.size.x, part.size.y, part.size.z],
+        fidelity,
+    })
+}
+
+/// Decomposes `wanted` on every core at once and caches the results.
+fn decompose_now(wanted: Vec<(Arc<Geometry>, Fidelity)>) {
+    if wanted.len() < 2 {
+        return;
+    }
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let workers = std::thread::available_parallelism()
+        .map_or(4, |n| n.get())
+        .min(wanted.len());
+    let done: Vec<Vec<((u64, Fidelity), Pieces)>> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..workers)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut out = Vec::new();
+                    loop {
+                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        let Some((geometry, fidelity)) = wanted.get(i) else {
+                            break out;
+                        };
+                        out.push(((geometry.id, *fidelity), decompose(geometry, *fidelity)));
+                    }
+                })
+            })
+            .collect();
+        handles.into_iter().filter_map(|h| h.join().ok()).collect()
+    });
+    let mut all = locked(&PIECES);
+    for (key, pieces) in done.into_iter().flatten() {
+        all.insert(key, Arc::new(pieces));
+    }
+}
+
 /// The mesh's decomposition, worked out once per mesh and fidelity in the
 /// mesh's own space and scaled to each part's size after: a convex piece
 /// stays convex under a scale, and a map of one rock at a hundred sizes
@@ -274,9 +517,16 @@ fn build(geometry: &Geometry, size: [f32; 3], fidelity: Fidelity) -> SharedShape
 /// here). Like Roblox, whose collision geometry belongs to the mesh.
 fn pieces(geometry: &Geometry, fidelity: Fidelity) -> Arc<Pieces> {
     let key = (geometry.id, fidelity);
-    if let Some(found) = PIECES.with(|all| all.borrow().get(&key).cloned()) {
+    if let Some(found) = locked(&PIECES).get(&key).cloned() {
         return found;
     }
+    let pieces = Arc::new(decompose(geometry, fidelity));
+    locked(&PIECES).insert(key, pieces.clone());
+    pieces
+}
+
+/// [`pieces`] worked out, uncached: pure, so any thread may run it.
+fn decompose(geometry: &Geometry, fidelity: Fidelity) -> Pieces {
     let points: Vec<Vector> = geometry
         .vertices
         .iter()
@@ -297,25 +547,33 @@ fn pieces(geometry: &Geometry, fidelity: Fidelity) -> Arc<Pieces> {
         }
     };
     // parry's own `convex_decomposition_with_params`, minus its panic when
-    // no piece survives (a degenerate mesh).
-    let decomposed = rapier3d::parry::transformation::vhacd::VHACD::decompose(
-        &params,
-        &points,
-        &geometry.triangles,
-        true,
-    );
-    let pieces = Arc::new(decomposed.compute_exact_convex_hulls(&points, &geometry.triangles));
-    PIECES.with(|all| all.borrow_mut().insert(key, pieces.clone()));
-    pieces
+    // no piece survives (a degenerate mesh). Its convex hull also panics on
+    // some real meshes ("exiting an unfinished work", seen on an imported city
+    // model) and that panic aborted Studio from inside a Luau call: no pieces
+    // instead, which falls back to the part's box like a degenerate mesh.
+    std::panic::catch_unwind(|| {
+        rapier3d::parry::transformation::vhacd::VHACD::decompose(
+            &params,
+            &points,
+            &geometry.triangles,
+            true,
+        )
+        .compute_exact_convex_hulls(&points, &geometry.triangles)
+    })
+    .unwrap_or_default()
 }
 
 fn shape(geometry: &Geometry, size: [f32; 3], fidelity: Fidelity) -> SharedShape {
+    // Its box for now, and not cached: the real shape replaces it.
+    if locked(&PENDING).contains(&(geometry.id, fidelity)) {
+        return bounding_box(geometry, size);
+    }
     let key = (geometry.id, size.map(f32::to_bits), fidelity);
-    if let Some(found) = SHAPES.with(|all| all.borrow().get(&key).cloned()) {
+    if let Some(found) = locked(&SHAPES).get(&key).cloned() {
         return found;
     }
     let built = build(geometry, size, fidelity);
-    SHAPES.with(|all| all.borrow_mut().insert(key, built.clone()));
+    locked(&SHAPES).insert(key, built.clone());
     built
 }
 
@@ -358,6 +616,44 @@ mod tests {
         }
     }
 
+    #[test]
+    fn many_new_anchored_meshes_decompose_in_the_background_and_collide_as_boxes_meanwhile() {
+        let db = wavey_reflection::ReflectionDatabase::shared();
+        let mut dom = crate::conformance::bare_place();
+        let workspace = dom
+            .root_refs()
+            .iter()
+            .copied()
+            .find(|r| dom.get(*r).is_some_and(|i| i.class() == "Workspace"))
+            .unwrap();
+        let parts: Vec<PartData> = (0..=NOW_AT_MOST)
+            .map(|index| {
+                let part = dom.new_instance("MeshPart", &format!("P{index}"), Some(workspace));
+                let _ = dom.set_property(part, "Anchored", wavey_dom::Variant::Bool(true));
+                let cubes = two_cubes();
+                register(part, cubes.vertices, cubes.triangles);
+                PartData::read(db, dom.get(part).unwrap()).unwrap()
+            })
+            .collect();
+        decompose_ahead(&parts);
+        let waiting: Vec<Pending> = parts.iter().filter_map(pending).collect();
+        assert_eq!(waiting.len(), parts.len(), "none decomposed on the spot");
+        let meanwhile = collider(&parts[0]).build();
+        let boxed = meanwhile.shape().as_compound().map(|c| c.shapes());
+        assert!(
+            boxed.is_some_and(|s| s.len() == 1 && s[0].1.as_cuboid().is_some()),
+            "a box meanwhile"
+        );
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        while waiting.iter().any(|w| w.ready().is_none()) && std::time::Instant::now() < deadline {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let shape = waiting[0].ready().expect("back from the background");
+        let pieces = shape.as_compound().map_or(0, |c| c.shapes().len());
+        assert_eq!(pieces, decompose(&two_cubes(), Fidelity::Default).len());
+        assert!(pending(&parts[0]).is_none());
+    }
+
     fn two_cubes() -> Geometry {
         let mut vertices = Vec::new();
         let mut triangles = Vec::new();
@@ -373,11 +669,7 @@ mod tests {
             &mut vertices,
             &mut triangles,
         );
-        Geometry {
-            id: u64::MAX,
-            vertices,
-            triangles,
-        }
+        Geometry::new(u64::MAX, vertices, triangles)
     }
 
     fn hits(shape: &SharedShape, x: Real) -> bool {
@@ -410,12 +702,43 @@ mod tests {
     }
 
     #[test]
+    fn meshes_decomposed_ahead_are_the_ones_colliders_use() {
+        let db = wavey_reflection::ReflectionDatabase::shared();
+        let mut dom = crate::conformance::bare_place();
+        let workspace = dom
+            .root_refs()
+            .iter()
+            .copied()
+            .find(|r| dom.get(*r).is_some_and(|i| i.class() == "Workspace"))
+            .unwrap();
+        let parts: Vec<PartData> = ["A", "B"]
+            .map(|name| {
+                let part = dom.new_instance("MeshPart", name, Some(workspace));
+                let cubes = two_cubes();
+                register(part, cubes.vertices, cubes.triangles);
+                PartData::read(db, dom.get(part).unwrap()).unwrap()
+            })
+            .into();
+        decompose_ahead(&parts);
+        for part in &parts {
+            let geometry = geometry_of(part).unwrap();
+            let ahead = locked(&PIECES)
+                .get(&(geometry.id, Fidelity::Default))
+                .cloned();
+            assert_eq!(
+                ahead.unwrap().len(),
+                decompose(&geometry, Fidelity::Default).len()
+            );
+        }
+    }
+
+    #[test]
     fn a_flat_mesh_that_decomposes_to_nothing_falls_back_to_its_box() {
-        let geometry = Geometry {
-            id: 0,
-            vertices: vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0]],
-            triangles: vec![[0, 1, 2]],
-        };
+        let geometry = Geometry::new(
+            0,
+            vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0]],
+            vec![[0, 1, 2]],
+        );
         let shape = build(&geometry, [2.0, 1.0, 1.0], Fidelity::Default);
         assert!(shape.as_cuboid().is_some() || shape.as_compound().is_some());
     }

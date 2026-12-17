@@ -44,7 +44,8 @@ pub(crate) use beam::Curve;
 pub(crate) use bounds::{of_box, of_part, Bounds};
 pub(crate) use filemesh::skinned::key as skinned_mesh_key;
 pub(crate) use filemesh::{
-    fit_of as file_mesh_fit, AlphaMode, Appearance, Resolved, ResolvedInstance,
+    fit_of as file_mesh_fit, is_solid as is_solid_texture, AlphaMode, Appearance, Resolved,
+    ResolvedInstance,
 };
 pub(crate) use gui::gui_image_placeholder;
 pub(crate) use gui::{
@@ -257,6 +258,8 @@ pub(crate) struct Scene {
     /// mesh/texture data has to live, `Renderer::new`'s signature has no room
     /// for a third, network-dependent argument.
     resolved_file_meshes: filemesh::Resolved,
+    /// What resolving composited for see-through textures, see [`filemesh::Backings`].
+    backings: filemesh::Backings,
     /// The `HiddenSurfaceRemovalAsset`s that have arrived, read, by asset:
     /// kept here rather than in the plan, which an edit rebuilds.
     hidden_surfaces: HashMap<AssetRef, Arc<filemesh::Hsr>>,
@@ -344,6 +347,7 @@ impl Scene {
             materials,
             file_mesh_plan,
             resolved_file_meshes: filemesh::Resolved::default(),
+            backings: filemesh::Backings::default(),
             hidden_surfaces: HashMap::new(),
             emitters: Vec::new(),
             beams: Vec::new(),
@@ -676,6 +680,15 @@ impl Scene {
             .collect()
     }
 
+    /// `landed` sorted into the file meshes and images it brings and the
+    /// parts they reach, see `filemesh::Plan::landed`.
+    pub(crate) fn file_mesh_landing(
+        &self,
+        landed: &HashSet<AssetRef>,
+    ) -> Option<filemesh::Landing> {
+        self.file_mesh_plan.landed(landed)
+    }
+
     /// Every mesh and texture asset a caller needs to download before calling
     /// [`Scene::resolve_file_meshes`].
     pub(crate) fn file_mesh_assets(&mut self) -> (Vec<AssetRef>, Vec<AssetRef>) {
@@ -741,7 +754,8 @@ impl Scene {
             .surfaces
             .clone_from(&self.hidden_surfaces);
         self.resolve_viewport_meshes(&meshes, &images);
-        let (mut resolved, hidden) = filemesh::resolve(&self.file_mesh_plan, meshes, images);
+        let (mut resolved, hidden) =
+            filemesh::resolve_reusing(&self.file_mesh_plan, meshes, images, &mut self.backings);
         resolved.skins_on_gpu = self.resolved_file_meshes.skins_on_gpu;
         for part in &mut self.parts {
             if hidden.contains(&part.referent()) {

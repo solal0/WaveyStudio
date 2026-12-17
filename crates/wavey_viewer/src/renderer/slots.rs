@@ -112,6 +112,10 @@ impl<T: Copy, S: Copy, Id: Copy> Roster<T, S, Id> {
 pub(super) struct Slots<T: Pod, S: Copy = (), Id = Ref> {
     roster: Roster<T, S, Id>,
     buffer: wgpu::Buffer,
+    /// Where this batch's records start in `buffer`, in instances: a scene
+    /// build puts every batch of a pass in one buffer (see
+    /// [`Slots::shared`]), since DX12 gives each buffer at least 64 KB.
+    base: u32,
     /// In instances, not bytes.
     capacity: usize,
     label: &'static str,
@@ -136,13 +140,46 @@ impl<T: Pod, S: Copy, Id: Copy> Slots<T, S, Id> {
             capacity: roster.len(),
             roster,
             buffer,
+            base: 0,
             label,
             dirty: None,
         }
     }
 
-    pub(super) fn buffer(&self) -> &wgpu::Buffer {
-        &self.buffer
+    /// Batches whose records already sit in `buffer`, back to back from
+    /// instance 0 in `rosters`' order: one upload for a whole scene's
+    /// batches. A batch that outgrows its share moves to a buffer of its
+    /// own, as [`Slots::push`] always reallocates.
+    pub(super) fn shared(
+        buffer: &wgpu::Buffer,
+        label: &'static str,
+        rosters: impl IntoIterator<Item = Roster<T, S, Id>>,
+    ) -> Vec<Self> {
+        let mut base = 0;
+        rosters
+            .into_iter()
+            .map(|roster| {
+                let slots = Slots {
+                    capacity: roster.len(),
+                    buffer: buffer.clone(),
+                    base,
+                    label,
+                    dirty: None,
+                    roster,
+                };
+                base += slots.capacity as u32;
+                slots
+            })
+            .collect()
+    }
+
+    /// This batch's records, instance 0 first.
+    pub(super) fn instances(&self) -> wgpu::BufferSlice<'_> {
+        self.buffer.slice(stride_of::<T>(self.base)..)
+    }
+
+    pub(super) fn ids(&self) -> &[Id] {
+        self.roster.ids()
     }
 
     pub(super) fn count(&self) -> u32 {
@@ -170,6 +207,7 @@ impl<T: Pod, S: Copy, Id: Copy> Slots<T, S, Id> {
                 usage: USAGE,
                 mapped_at_creation: false,
             });
+            self.base = 0;
             self.dirty = Some((0, offset));
         } else {
             self.mark(offset, offset);
@@ -198,7 +236,7 @@ impl<T: Pod, S: Copy, Id: Copy> Slots<T, S, Id> {
         };
         queue.write_buffer(
             &self.buffer,
-            stride_of::<T>(span.start as u32),
+            stride_of::<T>(self.base + span.start as u32),
             bytemuck::cast_slice(&self.roster.raw()[span]),
         );
     }
@@ -235,6 +273,23 @@ mod tests {
 
     fn roster(referents: impl IntoIterator<Item = u32>) -> Roster<u32, ()> {
         Roster::from_iter(referents.into_iter().map(|id| (Ref::new(id), id * 10, ())))
+    }
+
+    #[test]
+    fn shared_batches_start_where_the_last_ended_and_move_out_to_grow() {
+        let (device, _queue) = wgpu::Device::noop(&wgpu::DeviceDescriptor::default());
+        let buffer = device.create_buffer(&wgpu::BufferDescriptor {
+            label: None,
+            size: 64,
+            usage: USAGE,
+            mapped_at_creation: false,
+        });
+        let mut shared = Slots::shared(&buffer, "t", [roster([1, 2]), roster([3])]);
+        assert_eq!((shared[0].base, shared[1].base), (0, 2));
+        assert_eq!(shared[1].buffer, buffer);
+        shared[1].push(&device, Ref::new(4), 40, ());
+        assert_ne!(shared[1].buffer, buffer);
+        assert_eq!((shared[1].base, shared[1].dirty), (0, Some((0, 1))));
     }
 
     fn ids(roster: &Roster<u32, ()>) -> Vec<u32> {

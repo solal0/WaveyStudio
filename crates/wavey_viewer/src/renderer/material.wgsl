@@ -37,6 +37,8 @@ const VARIANT_ALPHA_MASK: u32 = 0x3u;
 const FACE_ANCHORED: u32 = 0x400u;
 const FACE_CURVED: u32 = 0x800u;
 const SURFACES_SHIFT: u32 = 12u;
+// A file mesh whose image is drawn with its alpha ignored (`renderer::instance`).
+const IMAGE_OPAQUE: u32 = 0x40000000u;
 const VARIANT_ALPHA_OVERLAY: u32 = 1u;
 const VARIANT_ALPHA_TRANSPARENCY: u32 = 2u;
 const VARIANT_ALPHA_TINT_MASK: u32 = 3u;

@@ -179,10 +179,7 @@ pub(crate) fn handle(lua: &Lua, referent: Ref, mesh: Arc<dyn MeshSource>) -> Res
         .into_any()
         .downcast::<SharedMesh>()
         .map_err(|_| mlua::Error::runtime("not an EditableMesh"))?;
-    lua.create_userdata(LuaEditableMesh {
-        referent,
-        mesh,
-    })
+    lua.create_userdata(LuaEditableMesh { referent, mesh })
 }
 
 pub(crate) fn new_mesh(lua: &Lua, data: MeshData) -> LuaEditableMesh {

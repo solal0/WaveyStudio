@@ -182,7 +182,8 @@ mod tests {
 
     #[test]
     fn an_old_live_setting_reads_as_kept() {
-        let old: Settings = serde_json::from_str(r#"{"data": "live", "live_confirmed": true}"#).unwrap();
+        let old: Settings =
+            serde_json::from_str(r#"{"data": "live", "live_confirmed": true}"#).unwrap();
         assert_eq!(old.data, DataMode::Kept);
         let old: Settings = serde_json::from_str(r#"{"data": "kept"}"#).unwrap();
         assert_eq!(old.data, DataMode::Kept);

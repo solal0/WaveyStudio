@@ -246,6 +246,13 @@ impl TreeState {
         cx.notify();
     }
 
+    /// rbx-native addition: each shown row's id, and whether it is expanded.
+    pub fn rows(&self) -> impl Iterator<Item = (&SharedString, bool)> {
+        self.entries
+            .iter()
+            .map(|entry| (&entry.item.id, entry.is_expanded()))
+    }
+
     /// rbx-native addition: the row the keyboard acts on.
     pub fn focused_index(&self) -> Option<usize> {
         self.focused_ix.or(self.selected_ix)

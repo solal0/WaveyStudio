@@ -8,7 +8,6 @@ use crate::device_sim::{self, Os};
 use crate::workspace_view::device::KeyTap;
 
 impl Shell {
-
     /// Tells the running client where the keyboard cover is, `height` tall
     /// over a `screen`-sized client (0 while it is down), when that changed.
     pub(super) fn device_keyboard_to_client(&mut self, screen: (u32, u32), height: u32) {

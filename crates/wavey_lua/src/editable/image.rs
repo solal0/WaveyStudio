@@ -67,18 +67,12 @@ pub(crate) fn from_rgba(
         version: 0,
     }));
     let referent = publish(lua, Editable::Image(pixels.clone()));
-    let image = LuaEditableImage {
-        referent,
-        pixels,
-    };
+    let image = LuaEditableImage { referent, pixels };
     Ok(Some(image))
 }
 
 /// `AssetService:CreateEditableImage`.
-pub(crate) fn create(
-    lua: &Lua,
-    options: Option<Table>,
-) -> Result<Option<LuaEditableImage>> {
+pub(crate) fn create(lua: &Lua, options: Option<Table>) -> Result<Option<LuaEditableImage>> {
     let size: Value = match &options {
         Some(options) => options.get("Size")?,
         None => Value::Nil,

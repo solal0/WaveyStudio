@@ -264,7 +264,10 @@ fn an_insert_it_cannot_do_answers_studios_error() {
     mock(|_, _| (401, Vec::new()));
     let refused = err(json!({ "assetId": "1818" }));
     let said = refused["error"].as_str().unwrap();
-    assert!(said.contains("1818") && said.contains("isn't public"), "{refused}");
+    assert!(
+        said.contains("1818") && said.contains("isn't public"),
+        "{refused}"
+    );
 }
 
 #[test]

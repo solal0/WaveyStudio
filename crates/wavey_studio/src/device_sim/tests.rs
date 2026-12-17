@@ -258,4 +258,3 @@ fn keyboard_layouts_round_trip_and_cycle() {
     }
     assert_eq!(KeyboardLayout::from_key("dvorak"), None);
 }
-

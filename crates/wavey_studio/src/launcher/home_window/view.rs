@@ -11,7 +11,6 @@ mod recovered;
 mod sidebar;
 mod templates;
 
-
 use chrono::{Datelike, Local, TimeZone};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;

@@ -14,7 +14,7 @@ use super::MeshData;
 // (AlternatingSupports, BridgeStyleSupports, NoSupports), matching it verbatim
 // is more useful here than a shorter name clippy would prefer.
 #[allow(clippy::enum_variant_names)]
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TrussStyle {
     #[default]
     AlternatingSupports,
@@ -25,7 +25,7 @@ pub enum TrussStyle {
 /// Which real local axis a truss's long axis ends up on. [`truss`] always
 /// bakes it as X; [`oriented`] rotates that onto whichever axis
 /// `scene::shape` finds to be the part's largest `size` dimension.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TrussAxis {
     X,
     Y,

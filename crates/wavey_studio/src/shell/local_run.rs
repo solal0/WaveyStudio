@@ -78,6 +78,10 @@ struct Running {
     /// Purchase prompts waiting for the test purchase dialog, the shown
     /// one first.
     prompts: std::collections::VecDeque<wavey_lua::server::PurchasePrompt>,
+    /// When the Explorer first fell behind the run's DOM and when it last
+    /// did, while structural changes land under rows it does not show (see
+    /// `Shell::explorer_shows`): it is rebuilt once they go quiet.
+    explorer_owed: Option<(Instant, Instant)>,
     /// Who Play (local) plays as, for a teleport's restart.
     player: Option<avatars::Player>,
     /// `wavey_dom::editable::generation` as of the last frame shown.
@@ -613,6 +617,9 @@ fn dedupe(changes: Vec<Change>) -> Vec<Change> {
         .collect()
 }
 
+const EXPLORER_QUIET: Duration = Duration::from_secs(3);
+const EXPLORER_STALEST: Duration = Duration::from_secs(30);
+
 fn structural(changes: &[Change]) -> bool {
     changes.iter().any(|change| match change {
         Change::Property { name, .. } => name == "Name",
@@ -1030,6 +1037,7 @@ impl Shell {
             joining: playing,
             sound: sound::Mixer::new(),
             prompts: std::collections::VecDeque::new(),
+            explorer_owed: None,
             editables: wavey_dom::editable::generation(),
             player: kept,
             pad: None,
@@ -1849,8 +1857,17 @@ impl Shell {
                 .update(cx, |viewport, _| viewport.apply_changes(snapshots, sent));
             self.properties.dom_changed(&changes);
             if structural(&changes) {
-                self.rebuild_explorer(cx);
+                if self.explorer_shows(&changes, cx) {
+                    self.rebuild_explorer(cx);
+                    self.owe_explorer(None);
+                } else {
+                    self.owe_explorer(Some(Instant::now()));
+                }
             }
+        }
+        if self.explorer_due() {
+            self.rebuild_explorer(cx);
+            self.owe_explorer(None);
         }
         if let Some(run) = self.play.live.local.running.as_mut() {
             run.session.set_render_time(render_started.elapsed());
@@ -1859,6 +1876,50 @@ impl Shell {
     }
 
     /// The running Local Run session, for the MicroProfiler dock.
+    /// Whether `changes` reach a row the Explorer shows: something added to
+    /// or taken from an expanded row, or a shown row renamed, removed or
+    /// recast. A streamed world lands thousands of parts a second under
+    /// collapsed folders, and rebuilding the whole tree for each batch held
+    /// every frame up by a quarter of a second.
+    fn explorer_shows(&self, changes: &[Change], cx: &Context<Self>) -> bool {
+        let tree = self.tree.read(cx);
+        let rows: HashMap<&SharedString, bool> = tree.rows().collect();
+        let shown = |r: &Ref| rows.contains_key(&crate::explorer::item_id(*r));
+        // `None` is nowhere: a new instance's first parenting comes from it,
+        // and a shown row taken out to it is caught by `shown` itself.
+        let open = |r: &Option<Ref>| {
+            r.is_some_and(|r| rows.get(&crate::explorer::item_id(r)) == Some(&true))
+        };
+        changes.iter().any(|change| match change {
+            Change::Property { referent, name } => name == "Name" && shown(referent),
+            Change::Parent { referent, old, new } => open(old) || open(new) || shown(referent),
+            Change::Added(referent) => open(&self.dom.parent(*referent)),
+            Change::Removed(referent) | Change::Class(referent) => shown(referent),
+        })
+    }
+
+    /// Notes the Explorer fell behind at `at`, or caught up with `None`.
+    fn owe_explorer(&mut self, at: Option<Instant>) {
+        if let Some(run) = self.play.live.local.running.as_mut() {
+            run.explorer_owed = at.map(|at| (run.explorer_owed.map_or(at, |(first, _)| first), at));
+        }
+    }
+
+    /// Whether the Explorer has been behind long enough to rebuild it: no
+    /// structural change for three seconds, or half a minute of them.
+    fn explorer_due(&self) -> bool {
+        let owed = self
+            .play
+            .live
+            .local
+            .running
+            .as_ref()
+            .and_then(|run| run.explorer_owed);
+        owed.is_some_and(|(first, last)| {
+            last.elapsed() >= EXPLORER_QUIET || first.elapsed() >= EXPLORER_STALEST
+        })
+    }
+
     pub(crate) fn local_run_session(&self) -> Option<&wavey_sim::Session> {
         self.play.live.local.running.as_ref().map(|r| &r.session)
     }

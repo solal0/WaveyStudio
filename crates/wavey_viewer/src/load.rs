@@ -167,7 +167,7 @@ pub(crate) struct Loaded {
     /// Every reference this place has asked the loader for. What
     /// `Headless` checks a landing against before re-resolving anything: a
     /// result for an asset the place stopped naming is filed and ignored.
-    wanted: Vec<AssetRef>,
+    wanted: std::collections::HashSet<AssetRef>,
     /// Asset-fetch/decode warnings collected while building this `Loaded`,
     /// still empty until [`Loaded::take_warnings`] drains them, see
     /// `Headless`, which accumulates them across reloads for the Output dock.
@@ -235,7 +235,7 @@ impl Loaded {
             images: Answered::default(),
             fonts: Library::default(),
             toggles,
-            wanted: Vec::new(),
+            wanted: std::collections::HashSet::new(),
             warnings: Vec::new(),
         };
         loaded.lights = local_lights(dom, database, &loaded.scene, toggles.lights);
@@ -274,7 +274,7 @@ impl Loaded {
     pub(crate) fn also_wants(&mut self, references: &[AssetRef]) {
         for reference in references {
             if !self.wanted.contains(reference) {
-                self.wanted.push(reference.clone());
+                self.wanted.insert(reference.clone());
             }
         }
     }

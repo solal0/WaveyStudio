@@ -40,4 +40,3 @@ pub(crate) fn mesh_uri(properties: &BTreeMap<String, Variant>) -> Option<&str> {
         (!uri.is_empty()).then_some(uri)
     })
 }
-

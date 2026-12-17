@@ -212,6 +212,7 @@ impl Shell {
             joining: false,
             sound: super::sound::Mixer::new(),
             prompts: std::collections::VecDeque::new(),
+            explorer_owed: None,
             editables: wavey_dom::editable::generation(),
             player: None,
             pad: None,

@@ -179,8 +179,15 @@ fn file_saves_locally_only() {
     let file = menu("File");
     assert!(runs(&file, "Merge Place\u{2026}", &MenuMergePlace));
     let names = action_names(&file);
-    for gone in ["Save to Roblox", "Publish to Roblox", "Version History\u{2026}"] {
-        assert!(!names.iter().any(|name| name == gone), "{gone} is still in File");
+    for gone in [
+        "Save to Roblox",
+        "Publish to Roblox",
+        "Version History\u{2026}",
+    ] {
+        assert!(
+            !names.iter().any(|name| name == gone),
+            "{gone} is still in File"
+        );
     }
     // The whole place to a local file of the user's naming, and as glTF:
     // live, and neither one Ctrl+S's own Save. Export is its own submenu.
@@ -534,10 +541,7 @@ fn graduated_items_are_always_there() {
 /// The commands that left the old Model menu are all still in the bar.
 #[test]
 fn the_old_model_menu_items_all_have_a_new_home() {
-    let all: Vec<String> = menus_with(&[])
-        .iter()
-        .flat_map(action_names)
-        .collect();
+    let all: Vec<String> = menus_with(&[]).iter().flat_map(action_names).collect();
     for name in [
         "Insert Part",
         "Insert Folder",

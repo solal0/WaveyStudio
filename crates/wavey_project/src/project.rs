@@ -257,13 +257,16 @@ impl Project {
         let mut seen: HashMap<String, String> = HashMap::new();
         let file_set: std::collections::BTreeSet<&String> = files.iter().collect();
 
-        // Sidecars first: they are the identities.
+        // Sidecars first: they are the identities. Read on every core (a city
+        // is tens of thousands of them), then taken in order.
         let mut orphans = Vec::new();
-        for sidecar in &sidecars {
-            let Some(rel) = sidecar.strip_suffix(names::SIDECAR) else {
-                continue;
-            };
-            let mut meta = match AssetMeta::load(&self.path(sidecar)) {
+        let loaded = on_every_core(&sidecars, |sidecar| {
+            sidecar
+                .strip_suffix(names::SIDECAR)
+                .map(|rel| (sidecar, rel, AssetMeta::load(&self.path(sidecar))))
+        });
+        for (sidecar, rel, loaded) in loaded.into_iter().flatten() {
+            let mut meta = match loaded {
                 Ok(meta) => meta,
                 Err(err) => {
                     report.errors.push(err.to_string());
@@ -290,11 +293,30 @@ impl Project {
             records.insert(rel.to_string(), meta);
         }
 
-        for rel in &files {
+        // Each file's hash and whether its artifacts are still current: file
+        // system calls, several per asset, so on every core as well.
+        let facts = on_every_core(&files, |rel| {
+            if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                return None;
+            }
+            let outdated = records.get(rel).is_some_and(|meta| {
+                let current = self.registry.by_id(&meta.importer.id).map(|i| i.version());
+                current.is_some_and(|v| v > meta.importer.version)
+                    || self.has_new_importer(rel, meta)
+                    || meta.sub_assets.iter().any(|sub| {
+                        !crate::library::artifact(&self.root, &meta.guid, &sub.guid).is_file()
+                    })
+            });
+            Some((self.hash_file(rel), outdated))
+        });
+        for (rel, facts) in files.iter().zip(facts) {
+            let Some((hashed, outdated)) = facts else {
+                break;
+            };
             if cancel.load(std::sync::atomic::Ordering::Relaxed) {
                 break;
             }
-            let (sha256, size) = match self.hash_file(rel) {
+            let (sha256, size) = match hashed {
                 Ok(found) => found,
                 Err(err) => {
                     report.errors.push(err.to_string());
@@ -303,13 +325,7 @@ impl Project {
             };
             match records.get_mut(rel) {
                 Some(meta) => {
-                    let current = self.registry.by_id(&meta.importer.id).map(|i| i.version());
                     let changed = meta.source.sha256 != sha256 || meta.source.size != size;
-                    let outdated = current.is_some_and(|v| v > meta.importer.version)
-                        || self.has_new_importer(rel, meta)
-                        || meta.sub_assets.iter().any(|sub| {
-                            !crate::library::artifact(&self.root, &meta.guid, &sub.guid).is_file()
-                        });
                     let pending = matches!(meta.status, Status::PendingImport | Status::Stale);
                     if changed || outdated || pending {
                         meta.source = meta::Source { sha256, size };
@@ -345,31 +361,16 @@ impl Project {
                 .map(|(rel, _)| rel)
                 .collect(),
         };
-        let next = std::sync::atomic::AtomicUsize::new(0);
-        let outcomes = Mutex::new((Vec::new(), Vec::new()));
-        let workers = std::thread::available_parallelism().map_or(1, |n| n.get()).min(pending.len());
-        std::thread::scope(|scope| {
-            for _ in 0..workers {
-                scope.spawn(|| loop {
-                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    let Some(rel) = pending.get(i) else { break };
-                    let outcome = self.process(rel, cancel);
-                    let mut outcomes = outcomes.lock().unwrap_or_else(|e| e.into_inner());
-                    match outcome {
-                        Ok(meta) if meta.status == Status::ImportFailed => {
-                            outcomes.0.push((rel.clone(), meta.messages.join("; ")));
-                        }
-                        Ok(_) => {}
-                        Err(err) => outcomes.1.push(err.to_string()),
-                    }
-                });
+        let outcomes = on_every_core(&pending, |rel| self.process(rel, cancel));
+        for (rel, outcome) in pending.iter().zip(outcomes) {
+            match outcome {
+                Ok(meta) if meta.status == Status::ImportFailed => {
+                    report.failed.push((rel.clone(), meta.messages.join("; ")));
+                }
+                Ok(_) => {}
+                Err(err) => report.errors.push(err.to_string()),
             }
-        });
-        let (mut failed, mut errors) = outcomes.into_inner().unwrap_or_else(|e| e.into_inner());
-        failed.sort();
-        errors.sort();
-        report.failed.extend(failed);
-        report.errors.extend(errors);
+        }
         self.save_hashes();
         report
     }
@@ -566,6 +567,32 @@ fn hash_stream(path: &Path) -> Result<(String, u64), Error> {
 /// Every file (`files`) and sidecar (`sidecars`) under `dir`, as
 /// project-relative paths. Symbolic links, temporary files and OS junk are
 /// left out.
+/// `f` of each of `items` on every core, the results in `items`' order.
+fn on_every_core<'a, T: Sync, R: Send>(items: &'a [T], f: impl Fn(&'a T) -> R + Sync) -> Vec<R> {
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let workers = std::thread::available_parallelism().map_or(1, |n| n.get()).min(items.len());
+    let mut done: Vec<(usize, R)> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..workers)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut out = Vec::new();
+                    loop {
+                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        let Some(item) = items.get(i) else { break out };
+                        out.push((i, f(item)));
+                    }
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|h| h.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+            .collect()
+    });
+    done.sort_by_key(|(i, _)| *i);
+    done.into_iter().map(|(_, r)| r).collect()
+}
+
 fn walk(root: &Path, dir: &Path, files: &mut Vec<String>, sidecars: &mut Vec<String>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;

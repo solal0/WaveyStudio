@@ -123,6 +123,9 @@ pub struct Headless {
     /// When the last swap-in ran, so a cold load's few hundred assets cost a
     /// bounded number of rebuilds rather than one per tick they trickle in on.
     swapped: Instant,
+    /// How long the last swap-in's rebuild took, which spaces the next one
+    /// (see `headless::assets`).
+    swap_cost: Duration,
     /// Whether a swap-in has changed the resolved meshes since the host last
     /// took them, see [`Headless::pick_meshes_changed`].
     meshes_changed: bool,
@@ -373,6 +376,7 @@ impl Headless {
             resident,
             landed: Vec::new(),
             swapped: Instant::now(),
+            swap_cost: Duration::ZERO,
             meshes_changed: false,
             picked: Default::default(),
             uploaded_material_layers,

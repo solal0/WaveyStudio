@@ -823,6 +823,11 @@ pub struct World {
     /// Bodies a constraint acts on: always at 240 Hz.
     constrained: HashSet<RigidBodyHandle>,
     terrain: TerrainColliders,
+    /// Anchored mesh parts colliding as their box while their decomposition
+    /// runs in the background (see `mesh::decompose_ahead`).
+    provisional: Vec<(ColliderHandle, mesh::Pending)>,
+    /// `mesh::finished` when `provisional` was last looked through.
+    hulls_seen: u64,
 }
 
 /// Terrain's collision meshes in the world, one fixed body for them all.
@@ -878,7 +883,35 @@ impl World {
             constraints: Vec::new(),
             constrained: HashSet::new(),
             terrain: TerrainColliders::default(),
+            provisional: Vec::new(),
+            hulls_seen: 0,
         }
+    }
+
+    /// Gives the anchored mesh parts colliding as their box the shape their
+    /// background decomposition came back with, a few hundred a step so a
+    /// tile's worth arriving at once is no hitch either.
+    fn swap_in_hulls(&mut self) {
+        let finished = mesh::finished();
+        if self.provisional.is_empty() || finished == self.hulls_seen {
+            return;
+        }
+        self.hulls_seen = finished;
+        let mut budget = 256;
+        let colliders = &mut self.colliders;
+        self.provisional.retain(|(handle, pending)| {
+            if budget == 0 {
+                return true;
+            }
+            let Some(shape) = pending.ready() else {
+                return true;
+            };
+            budget -= 1;
+            if let Some(collider) = colliders.get_mut(*handle) {
+                collider.set_shape(shape);
+            }
+            false
+        });
     }
 
     /// Brings terrain's colliders in line with its collision meshes.
@@ -1223,6 +1256,7 @@ impl World {
 
     /// `parts` as assemblies, joined by `joints`.
     fn add_assemblies(&mut self, parts: &[PartData], joints: &[Joint], groups: &CollisionGroups) {
+        mesh::decompose_ahead(parts);
         let index: HashMap<Ref, usize> = parts
             .iter()
             .enumerate()
@@ -1495,6 +1529,9 @@ impl World {
                 .colliders
                 .insert_with_parent(collider, body, &mut self.bodies);
             self.by_collider.insert(handle, part.referent);
+            if let Some(pending) = mesh::pending(part) {
+                self.provisional.push((handle, pending));
+            }
             self.parts.insert(
                 part.referent,
                 Placed {
@@ -1966,6 +2003,7 @@ impl World {
         drives: &mut [Drive],
     ) -> Vec<Touch> {
         self.shared.borrow_mut().generation += 1;
+        self.swap_in_hulls();
         self.sync_terrain();
         self.wake_touched();
         self.out_of_terrain();

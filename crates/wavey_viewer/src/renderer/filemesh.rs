@@ -27,13 +27,12 @@ use std::ops::Range;
 use glam::Vec3;
 use wavey_assets::AssetRef;
 use wavey_dom::Ref;
-use wgpu::util::DeviceExt;
 
 use super::cull::{visible_runs, Extents, MainCull, Sphere};
 use super::instance::InstanceRaw;
 use super::mesh::Vertex as BoxVertex;
 use super::pipeline::{Bindings, Target};
-use super::rebuild::take_spare;
+use super::rebuild::Spare;
 use super::slots::keyed::Keyed;
 use super::slots::Roster;
 use super::texture;
@@ -49,8 +48,7 @@ pub(crate) use vertex::tangents as mesh_tangents;
 /// One batch's mesh, converted for the vertex format its skin reads, and
 /// the skin itself, the payload of one opaque group, or one [`Blended`].
 struct Geometry {
-    vertices: wgpu::Buffer,
-    indices: wgpu::Buffer,
+    buffers: super::geometry::MeshBuffers,
     index_count: u32,
     skin: Skin,
 }
@@ -59,7 +57,7 @@ struct Geometry {
 /// worth drawing this frame.
 struct Draw<'a> {
     geometry: &'a Geometry,
-    instances: &'a wgpu::Buffer,
+    instances: wgpu::BufferSlice<'a>,
     runs: Vec<Range<u32>>,
 }
 
@@ -192,7 +190,7 @@ impl FileMeshes {
             },
             resolved,
         );
-        let mut spare: Vec<(GroupKey, Geometry)> =
+        let mut spare: Spare<GroupKey, Geometry> =
             std::mem::replace(&mut self.opaque, Keyed::new("waveyview filemesh instances"))
                 .into_groups()
                 .into_iter()
@@ -206,6 +204,9 @@ impl FileMeshes {
         self.blended_index.clear();
         self.order.clear();
 
+        // Built together at the end: their records share buffers.
+        let mut opaque = Vec::new();
+        let mut packer = packer(device);
         for (key, group) in group_by_mesh_and_skin(resolved) {
             let Some(mesh) = resolved.meshes.get(&key.mesh) else {
                 continue;
@@ -216,8 +217,11 @@ impl FileMeshes {
             // A skin's index can move between two scenes (see `Skin`), so a
             // spare batch is only the same geometry if its skin still agrees.
             let mut geometry = || {
-                take_spare(&mut spare, &key, |geometry| geometry.skin == skin)
-                    .unwrap_or_else(|| build(device, &key.mesh, mesh, skin))
+                spare
+                    .take(&key, |geometry| geometry.skin == skin)
+                    .unwrap_or_else(|| {
+                        build(&mut packer, &key.mesh, mesh, skin, mesh.skin.is_some())
+                    })
             };
 
             let blends = blends(resolved, &key);
@@ -230,8 +234,7 @@ impl FileMeshes {
                         .iter()
                         .map(|i| (i.referent, raw(i), self.extents.sphere(resolved, i))),
                 );
-                let geometry = geometry();
-                self.opaque.add_group(device, key.clone(), geometry, roster);
+                opaque.push((key.clone(), geometry(), roster));
             }
             if !see_through.is_empty() {
                 for instance in &see_through {
@@ -254,6 +257,8 @@ impl FileMeshes {
                     .push(Blended::new(device, key, geometry, items));
             }
         }
+        drop(packer);
+        self.opaque.add_groups(device, opaque);
     }
 
     /// Re-views every mesh texture and `SurfaceAppearance` map at the new cap and
@@ -360,7 +365,7 @@ impl FileMeshes {
     ) {
         let batches = self.opaque.groups().iter().map(|group| Draw {
             geometry: &group.extra,
-            instances: group.slots.buffer(),
+            instances: group.slots.instances(),
             runs: match cull {
                 Some(cull) => visible_runs(group.slots.count(), |index| {
                     let (center, radius) = group.slots.side(index);
@@ -379,7 +384,7 @@ impl FileMeshes {
             let blended = &self.blended[index];
             Draw {
                 geometry: &blended.geometry,
-                instances: &blended.instances,
+                instances: blended.instances.slice(..),
                 runs: std::iter::once(0..blended.drawn).collect(),
             }
         });
@@ -419,12 +424,12 @@ impl FileMeshes {
                 }
             }
 
-            pass.set_vertex_buffer(0, geometry.vertices.slice(..));
-            pass.set_vertex_buffer(1, batch.instances.slice(..));
+            pass.set_vertex_buffer(0, geometry.buffers.vertex_slice());
+            pass.set_vertex_buffer(1, batch.instances);
             // File mesh vertex counts aren't bounded the way the procedural
             // shapes are, so indices stay 32-bit rather than risking silent
             // truncation.
-            pass.set_index_buffer(geometry.indices.slice(..), wgpu::IndexFormat::Uint32);
+            pass.set_index_buffer(geometry.buffers.index_slice(), wgpu::IndexFormat::Uint32);
             for run in batch.runs {
                 super::submitted::count(geometry.index_count, run.clone());
                 pass.draw_indexed(0..geometry.index_count, 0, run);
@@ -448,6 +453,12 @@ fn raw(instance: &ResolvedInstance) -> InstanceRaw {
         instance.alpha,
         instance.reflectance,
         instance.material,
+    )
+    .with_opaque_image(
+        instance
+            .texture
+            .as_ref()
+            .is_some_and(crate::scene::is_solid_texture),
     )
 }
 
@@ -498,26 +509,29 @@ fn group_by_mesh_and_skin(resolved: &Resolved) -> Vec<(GroupKey, Vec<&ResolvedIn
 ///
 /// A mesh drawn under two skins is converted twice; that is a handful of meshes
 /// per scene, against a per-batch cache that would have to outlive the loop.
-fn build(device: &wgpu::Device, asset: &AssetRef, mesh: &wavey_mesh::Mesh, skin: Skin) -> Geometry {
+/// Where a rebuild's new meshes go. Writable so a skinned mesh's pose can be
+/// re-uploaded in place (see `FileMeshes::refresh`) or written by the
+/// skinning pass (see `renderer::skinning`).
+pub(super) fn packer(device: &wgpu::Device) -> super::geometry::Packer {
+    super::geometry::Packer::new(
+        device,
+        "waveyview filemesh geometry",
+        wgpu::BufferUsages::COPY_DST | super::skinning::vertex_usage(device),
+    )
+}
+
+fn build(
+    packer: &mut super::geometry::Packer,
+    asset: &AssetRef,
+    mesh: &wavey_mesh::Mesh,
+    skin: Skin,
+    rigged: bool,
+) -> Geometry {
     let vertices = vertex_bytes(mesh, skin, crate::scene::is_painted_union(asset));
     let indices = mesh.lod0();
 
     Geometry {
-        vertices: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("waveyview filemesh vertices"),
-            contents: &vertices,
-            // Writable so a skinned mesh's pose can be re-uploaded in place
-            // (see `FileMeshes::refresh`) or written by the skinning pass
-            // (see `renderer::skinning`).
-            usage: wgpu::BufferUsages::VERTEX
-                | wgpu::BufferUsages::COPY_DST
-                | super::skinning::vertex_usage(device),
-        }),
-        indices: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("waveyview filemesh indices"),
-            contents: bytemuck::cast_slice(indices),
-            usage: wgpu::BufferUsages::INDEX,
-        }),
+        buffers: super::geometry::MeshBuffers::new(packer, &vertices, indices, rigged),
         index_count: indices.len() as u32,
         skin,
     }

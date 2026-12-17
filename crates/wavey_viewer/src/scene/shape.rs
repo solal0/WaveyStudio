@@ -28,7 +28,7 @@ const MAX_TRUSS_SEGMENTS: u32 = 256;
 
 /// Which unit mesh (from [`crate::shapes`]) a part instances, before its
 /// transform is applied.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum ShapeKind {
     Box,
     Ball,

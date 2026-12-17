@@ -11,7 +11,10 @@ fn upload_image_says_why_it_cannot_run() {
         json!({ "imagePaths": ["https://example.com/sky.png"] }),
     );
     assert!(error);
-    assert!(text.contains("upload_image is not available in Wavey Studio"), "{text}");
+    assert!(
+        text.contains("upload_image is not available in Wavey Studio"),
+        "{text}"
+    );
 }
 
 #[test]

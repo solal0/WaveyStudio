@@ -15,7 +15,12 @@ fn closing_an_editor_drops_its_tab_and_keeps_strip_order() {
     assert!(!documents.close(Document::UiEditor), "already closed");
     assert_eq!(
         documents.tabs(),
-        vec![Document::Viewport, Document::Scripts, Document::Animation]
+        vec![
+            Document::Viewport,
+            Document::Scripts,
+            Document::Animation,
+            Document::Texture
+        ]
     );
     assert!(documents.close(Document::Scripts));
     assert_eq!(
