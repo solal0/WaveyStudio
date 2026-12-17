@@ -18,6 +18,20 @@ pub(super) struct Show {
     pub(super) display: OutputDisplay,
     /// Rich text tags drawn rather than shown (see `rich`).
     pub(super) rich: bool,
+    /// Studio's own row: no level icon, the message flowing from the left
+    /// and where it came from after it (`message  -  Server - Script:4`).
+    pub(super) studio: bool,
+}
+
+/// What follows a message in a Studio row, muted.
+fn studio_suffix(text: String) -> Div {
+    div()
+        .flex_none()
+        .max_w(relative(0.4))
+        .truncate()
+        .text_xs()
+        .text_color(tokens::text_muted())
+        .child(format!("  -  {text}"))
 }
 
 /// The colour a row's level paints with, `None` for the default text.
@@ -54,6 +68,38 @@ pub(super) fn output_row(
     };
     let source = entry.source().to_string();
     let bare = entry.is_bare_warning();
+    if show.studio {
+        let label = div()
+            .min_w_0()
+            .text_xs()
+            .when_some(color, |this, color| this.text_color(color))
+            .child(rich::text(entry.label(), show.rich));
+        return h_flex()
+            .id(format!("output-entry-{index}"))
+            .w_full()
+            .items_start()
+            .gap_2()
+            .px_2()
+            .on_click(cx.listener(move |shell, _, window, cx| {
+                if !bare {
+                    shell.recall_command(&source, window, cx);
+                }
+            }))
+            .when(show.timestamp, |this| {
+                this.child(
+                    div()
+                        .flex_none()
+                        .text_xs()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(entry.timestamp_label()),
+                )
+            })
+            .child(label)
+            .when(!bare, |this| {
+                this.child(studio_suffix(entry.truncated_source().to_string()))
+            })
+            .into_any_element();
+    }
 
     let mut row = h_flex()
         .id(format!("output-entry-{index}"))
@@ -180,8 +226,10 @@ fn game_row(
         .items_start()
         .gap_2()
         .px_2()
-        .py_1()
-        .child(h_flex().flex_none().text_xs().child(icon).child("\u{200B}"));
+        .when(!show.studio, |this| {
+            this.py_1()
+                .child(h_flex().flex_none().text_xs().child(icon).child("\u{200B}"))
+        });
     if let Some(location) = &message.location {
         row = row.cursor_pointer().on_click(reveal(context, location, cx));
     }
@@ -193,7 +241,7 @@ fn game_row(
                 .child(entry.timestamp_label()),
         );
     }
-    if show.display.context {
+    if show.display.context && !show.studio {
         row = row.child(
             div()
                 .flex_none()
@@ -250,6 +298,24 @@ fn game_row(
         body = body.child(stack_line().child("Stack End"));
     }
     row = row.child(body);
+    if show.studio {
+        let context_name = match context {
+            game::Context::Server => t!("output-context-server"),
+            game::Context::Client => t!("output-context-client"),
+            game::Context::LocalRun => t!("output-context-local-run"),
+        };
+        let mut parts = Vec::new();
+        if show.display.context {
+            parts.push(context_name.to_string());
+        }
+        if let Some(location) = message.location.as_ref().filter(|_| show.display.source) {
+            parts.push(location.short().to_string());
+        }
+        if !parts.is_empty() {
+            row = row.child(studio_suffix(parts.join(" - ")));
+        }
+        return row;
+    }
     if let Some(location) = message.location.as_ref().filter(|_| show.display.source) {
         row = row.child(
             div()

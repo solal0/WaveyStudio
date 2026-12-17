@@ -186,6 +186,7 @@ mod shell;
 mod shortcuts;
 mod splash;
 mod strip;
+mod studio_icons;
 mod style_editor;
 mod sun;
 mod terrain;
@@ -375,10 +376,11 @@ fn main() {
     // Explorer's rows resolve their icons while the place is built.
     let mut user = packs::UserContent::load();
     class_icons::set_user_pack(packs::layered(
-        user.theme.icons.clone(),
+        studio_icons::for_theme(&user.theme),
         user.icon_overlay.take(),
     ));
     ribbon_icons::set_choice(user.appearance.ribbon_icons);
+    ribbon_icons::set_theme(&user.theme.id);
     i18n::apply(user.appearance.language.as_deref());
     let theme = user.theme.clone();
     let overrides = user.appearance.overrides();

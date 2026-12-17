@@ -5,3 +5,4 @@ wavey-play-mode-tooltip = Choose what Play starts, pause, step or replay the run
 wavey-play-players-server-only = only for Server & Clients
 # The place tab's ×, File › Close Place (`src/shell/chrome.rs`).
 wavey-close-place = Close place (save first, then back to Home)
+wavey-output-all-messages = All Messages

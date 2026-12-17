@@ -5,3 +5,4 @@ wavey-play-mode-tooltip = Choisir ce que lance Jouer, mettre en pause, avancer o
 wavey-play-players-server-only = uniquement pour Serveur et clients
 # The place tab's ×, File › Close Place (`src/shell/chrome.rs`).
 wavey-close-place = Fermer le lieu (enregistrer, puis retour à l’accueil)
+wavey-output-all-messages = Tous les messages

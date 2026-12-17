@@ -321,6 +321,11 @@ impl IconOverlay {
         }
     }
 
+    /// Drawings made elsewhere, keyed by lower-cased class name or slug.
+    pub(crate) fn from_files(files: HashMap<String, Arc<[u8]>>) -> Self {
+        IconOverlay { files }
+    }
+
     /// `<config>/icon_packs/<name>`, or `None` when the name is not a plain
     /// one, there is no config directory, or the folder is missing.
     pub(crate) fn load(name: &str) -> Option<Self> {

@@ -45,7 +45,7 @@ fn mini_of(palette: &theme::Palette) -> Mini {
 
 /// Every built-in theme, in the order the cards list them; parsed once
 /// rather than every frame.
-static CARDS: std::sync::LazyLock<[Mini; 9]> = std::sync::LazyLock::new(|| {
+static CARDS: std::sync::LazyLock<[Mini; 10]> = std::sync::LazyLock::new(|| {
     [
         mini(theme::DEFAULT_ID),
         mini(theme::HIGH_CONTRAST_ID),
@@ -53,9 +53,10 @@ static CARDS: std::sync::LazyLock<[Mini; 9]> = std::sync::LazyLock::new(|| {
         mini(theme::ROBLOX_STUDIO_DARK_ID),
         mini(theme::ROBLOX_STUDIO_LIGHT_ID),
         mini(theme::ROBLOX_STUDIO_RETRO_ID),
-        mini(theme::LAGOON_ID),
-        mini(theme::SUNSET_PAPER_ID),
-        mini(theme::NEON_TERMINAL_ID),
+        mini(theme::ROBLOX_STUDIO_RETRO_DARK_ID),
+        mini(theme::NORD_ID),
+        mini(theme::SOLARIZED_LIGHT_ID),
+        mini(theme::GRUVBOX_ID),
     ]
 });
 
@@ -165,11 +166,14 @@ impl SettingsWindow {
                     theme::ROBLOX_STUDIO_RETRO_ID => {
                         (name, t!("settingswindow2-card-studio"), &CARDS[5])
                     }
-                    theme::LAGOON_ID => (name, t!("settingswindow2-card-builtin"), &CARDS[6]),
-                    theme::SUNSET_PAPER_ID => (name, t!("settingswindow2-card-builtin"), &CARDS[7]),
-                    theme::NEON_TERMINAL_ID => {
+                    theme::ROBLOX_STUDIO_RETRO_DARK_ID => {
+                        (name, t!("settingswindow2-card-studio"), &CARDS[6])
+                    }
+                    theme::NORD_ID => (name, t!("settingswindow2-card-builtin"), &CARDS[7]),
+                    theme::SOLARIZED_LIGHT_ID => {
                         (name, t!("settingswindow2-card-builtin"), &CARDS[8])
                     }
+                    theme::GRUVBOX_ID => (name, t!("settingswindow2-card-builtin"), &CARDS[9]),
                     _ => (name, t!("settingswindow2-card-builtin"), &CARDS[0]),
                 });
                 let (name, sub, face) = match builtin {
@@ -362,9 +366,10 @@ pub(in crate::shell::settings_window) fn builtin_name(id: &str) -> Option<&'stat
         theme::ROBLOX_STUDIO_DARK_ID => Some("Roblox Studio Dark"),
         theme::ROBLOX_STUDIO_LIGHT_ID => Some("Roblox Studio Light"),
         theme::ROBLOX_STUDIO_RETRO_ID => Some("Roblox Studio Retro"),
-        theme::LAGOON_ID => Some("Lagoon"),
-        theme::SUNSET_PAPER_ID => Some("Sunset Paper"),
-        theme::NEON_TERMINAL_ID => Some("Neon Terminal"),
+        theme::ROBLOX_STUDIO_RETRO_DARK_ID => Some("Roblox Studio Retro Dark"),
+        theme::NORD_ID => Some("Nord"),
+        theme::SOLARIZED_LIGHT_ID => Some("Solarized Light"),
+        theme::GRUVBOX_ID => Some("Gruvbox"),
         _ => None,
     }
 }
@@ -383,9 +388,10 @@ mod tests {
             theme::ROBLOX_STUDIO_DARK_ID,
             theme::ROBLOX_STUDIO_LIGHT_ID,
             theme::ROBLOX_STUDIO_RETRO_ID,
-            theme::LAGOON_ID,
-            theme::SUNSET_PAPER_ID,
-            theme::NEON_TERMINAL_ID,
+            theme::ROBLOX_STUDIO_RETRO_DARK_ID,
+            theme::NORD_ID,
+            theme::SOLARIZED_LIGHT_ID,
+            theme::GRUVBOX_ID,
         ];
         for (index, id) in ids.into_iter().enumerate() {
             let palette = theme::ThemePack::embedded(id).unwrap().palette;

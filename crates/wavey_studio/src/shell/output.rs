@@ -250,6 +250,7 @@ impl Shell {
             timestamp: self.output_show_timestamps,
             display: self.output_display,
             rich: self.output_rich_text,
+            studio: crate::theme::is_roblox_studio(&self.theme.id),
         };
         let query = self.output_search.read(cx).value().trim().to_lowercase();
         // Like Studio, the log follows new lines while it sits at its

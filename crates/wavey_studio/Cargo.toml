@@ -110,7 +110,7 @@ base64 = "0.22"
 # compile time from `assets/icons/default/dark`: same version gpui-kit-assets
 # already pins for its own Lucide catalog, so this adds no new dependency
 # version to the tree.
-rust-embed = { version = "8", features = ["interpolate-folder-path"] }
+rust-embed = { version = "8", features = ["interpolate-folder-path", "include-exclude"] }
 # Rasterizes those SVGs into the sprite the Explorer paints; GPUI itself
 # vendors this exact version to rasterize its own `svg()` icons, so this adds
 # no new dependency version to the tree.

@@ -68,7 +68,11 @@ impl Shell {
             .icon_pack
             .as_deref()
             .and_then(IconOverlay::load);
-        crate::class_icons::set_user_pack(packs::layered(pack.icons.clone(), chosen));
+        crate::class_icons::set_user_pack(packs::layered(
+            crate::studio_icons::for_theme(&pack),
+            chosen,
+        ));
+        crate::ribbon_icons::set_theme(&pack.id);
         self.theme = pack;
         self.explorer = std::rc::Rc::new(self.explorer.set_icon_pack(
             self.icon_pack,

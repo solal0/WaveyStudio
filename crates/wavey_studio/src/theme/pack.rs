@@ -22,8 +22,9 @@ use serde::Deserialize;
 
 use super::palette;
 use super::{
-    Palette, DEFAULT_ID, HIGH_CONTRAST_ID, LAGOON_ID, LIGHT_ID, NEON_TERMINAL_ID,
-    ROBLOX_STUDIO_DARK_ID, ROBLOX_STUDIO_LIGHT_ID, ROBLOX_STUDIO_RETRO_ID, SUNSET_PAPER_ID,
+    Palette, DEFAULT_ID, GRUVBOX_ID, HIGH_CONTRAST_ID, LIGHT_ID, NORD_ID, ROBLOX_STUDIO_DARK_ID,
+    ROBLOX_STUDIO_LIGHT_ID, ROBLOX_STUDIO_RETRO_DARK_ID, ROBLOX_STUDIO_RETRO_ID,
+    SOLARIZED_LIGHT_ID,
 };
 use crate::packs::{is_plain_name, IconOverlay};
 use crate::settings::default_config_dir;
@@ -41,7 +42,7 @@ const LIGHT_WIDGETS_JSON: &str = include_str!("../../../../assets/themes/light/w
 /// The themes shipped inside the editor besides Default, which is their
 /// base: `(id, manifest.json, theme.json, widgets.json)`, in the order a
 /// chooser lists them. Their ids are reserved like Default's.
-const EMBEDDED: [(&str, &str, &str, &str); 8] = [
+const EMBEDDED: [(&str, &str, &str, &str); 9] = [
     (
         ROBLOX_STUDIO_DARK_ID,
         include_str!("../../../../assets/themes/roblox-studio-dark/manifest.json"),
@@ -61,22 +62,28 @@ const EMBEDDED: [(&str, &str, &str, &str); 8] = [
         include_str!("../../../../assets/themes/roblox-studio-retro/widgets.json"),
     ),
     (
-        LAGOON_ID,
-        include_str!("../../../../assets/themes/lagoon/manifest.json"),
-        include_str!("../../../../assets/themes/lagoon/theme.json"),
-        include_str!("../../../../assets/themes/lagoon/widgets.json"),
+        ROBLOX_STUDIO_RETRO_DARK_ID,
+        include_str!("../../../../assets/themes/roblox-studio-retro-dark/manifest.json"),
+        include_str!("../../../../assets/themes/roblox-studio-retro-dark/theme.json"),
+        include_str!("../../../../assets/themes/roblox-studio-retro-dark/widgets.json"),
     ),
     (
-        SUNSET_PAPER_ID,
-        include_str!("../../../../assets/themes/sunset-paper/manifest.json"),
-        include_str!("../../../../assets/themes/sunset-paper/theme.json"),
-        include_str!("../../../../assets/themes/sunset-paper/widgets.json"),
+        NORD_ID,
+        include_str!("../../../../assets/themes/nord/manifest.json"),
+        include_str!("../../../../assets/themes/nord/theme.json"),
+        include_str!("../../../../assets/themes/nord/widgets.json"),
     ),
     (
-        NEON_TERMINAL_ID,
-        include_str!("../../../../assets/themes/neon-terminal/manifest.json"),
-        include_str!("../../../../assets/themes/neon-terminal/theme.json"),
-        include_str!("../../../../assets/themes/neon-terminal/widgets.json"),
+        SOLARIZED_LIGHT_ID,
+        include_str!("../../../../assets/themes/solarized-light/manifest.json"),
+        include_str!("../../../../assets/themes/solarized-light/theme.json"),
+        include_str!("../../../../assets/themes/solarized-light/widgets.json"),
+    ),
+    (
+        GRUVBOX_ID,
+        include_str!("../../../../assets/themes/gruvbox/manifest.json"),
+        include_str!("../../../../assets/themes/gruvbox/theme.json"),
+        include_str!("../../../../assets/themes/gruvbox/widgets.json"),
     ),
     (
         HIGH_CONTRAST_ID,

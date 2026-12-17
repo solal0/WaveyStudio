@@ -159,8 +159,26 @@ fn slug_of(name: &str) -> String {
 }
 
 fn drawing(icon: IconName) -> Option<String> {
-    let file = Drawings::get(&format!("{}.svg", slug(icon)))?;
+    let slug = slug(icon);
+    if let Some(svg) = THEME.read().ok().and_then(|set| set.get(&slug).cloned()) {
+        return String::from_utf8(svg.to_vec()).ok();
+    }
+    let file = Drawings::get(&format!("{slug}.svg"))?;
     String::from_utf8(file.data.into_owned()).ok()
+}
+
+/// The active theme's own toolbar drawings, drawn ahead of Wavey's.
+static THEME: LazyLock<RwLock<HashMap<String, Arc<[u8]>>>> =
+    LazyLock::new(|| RwLock::new(HashMap::new()));
+
+/// Switches the toolbar drawings to theme `id`'s (none for most themes).
+pub(crate) fn set_theme(id: &str) {
+    if let Ok(mut set) = THEME.write() {
+        *set = crate::studio_icons::embedded(id, "toolbar");
+    }
+    if let Ok(mut cache) = CACHE.write() {
+        cache.clear();
+    }
 }
 
 /// The drawings' neutral placeholders and what they become on a dark and on

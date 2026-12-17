@@ -59,10 +59,25 @@ pub(crate) const ROBLOX_STUDIO_LIGHT_ID: &str = "roblox-studio-light";
 /// Roblox Studio as it looked around 2020 (white panels, sky-blue accent,
 /// square corners, captioned ribbon).
 pub(crate) const ROBLOX_STUDIO_RETRO_ID: &str = "roblox-studio-retro";
-/// Wavey's own themes, each with its own colours, shapes and density.
-pub(crate) const LAGOON_ID: &str = "lagoon";
-pub(crate) const SUNSET_PAPER_ID: &str = "sunset-paper";
-pub(crate) const NEON_TERMINAL_ID: &str = "neon-terminal";
+/// Its dark twin: the classic dark Studio of the same years.
+pub(crate) const ROBLOX_STUDIO_RETRO_DARK_ID: &str = "roblox-studio-retro-dark";
+
+/// Whether theme `id` is one of the Roblox Studio looks, which lay some
+/// panels out the way Studio does (the Output's rows, for one).
+pub(crate) fn is_roblox_studio(id: &str) -> bool {
+    [
+        ROBLOX_STUDIO_DARK_ID,
+        ROBLOX_STUDIO_LIGHT_ID,
+        ROBLOX_STUDIO_RETRO_ID,
+        ROBLOX_STUDIO_RETRO_DARK_ID,
+    ]
+    .contains(&id)
+}
+/// Open palettes, each with its own shape, density and open-source icon
+/// set (Phosphor, Tabler, Bootstrap Icons, all MIT).
+pub(crate) const NORD_ID: &str = "nord";
+pub(crate) const SOLARIZED_LIGHT_ID: &str = "solarized-light";
+pub(crate) const GRUVBOX_ID: &str = "gruvbox";
 
 /// Everything a theme decides, resolved: every token has a value, every
 /// `@reference` has been followed, every path points inside the theme.

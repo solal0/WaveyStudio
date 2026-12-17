@@ -2338,7 +2338,10 @@ impl Shell {
             },
             None => None,
         };
-        crate::class_icons::set_user_pack(crate::packs::layered(self.theme.icons.clone(), overlay));
+        crate::class_icons::set_user_pack(crate::packs::layered(
+            crate::studio_icons::for_theme(&self.theme),
+            overlay,
+        ));
         self.appearance.icon_pack = name;
         if let Err(err) = self.appearance.save_icon_pack() {
             self.output
