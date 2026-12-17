@@ -15,19 +15,16 @@ impl GameSettingsWindow {
         if self.local.is_dirty() {
             let writes = self.local.writes();
             let (wrote, reread) = self.shell.update(cx, |shell, cx| {
-                let mut targets = Vec::new();
-                for (field, value) in writes {
-                    match model::service(&shell.dom, field.class) {
-                        Some(target) => targets.push((target, field.property, value)),
-                        None => shell
-                            .output
-                            .push_warning(&t!("gamesettings3-no-service", class = field.class)),
-                    }
-                }
-                let wrote = !targets.is_empty();
+                let wrote = !writes.is_empty();
                 if wrote {
                     shell.push_history();
-                    for (target, property, value) in targets {
+                    for (field, value) in writes {
+                        // A service the place lacks (VoiceChatService, say)
+                        // is created, in the same undo step.
+                        let target = model::service(&shell.dom, field.class).unwrap_or_else(|| {
+                            shell.dom.new_instance(field.class, field.class, None)
+                        });
+                        let property = field.property;
                         if let Err(e) = shell.dom.set_property(target, property, value) {
                             shell.output.push_warning(&t!(
                                 "gamesettings3-set-failed",

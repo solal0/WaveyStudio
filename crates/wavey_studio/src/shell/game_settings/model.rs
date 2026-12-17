@@ -16,7 +16,8 @@ mod tests;
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(super) struct LocalDraft {
     /// The value when read: the property if the service sets it, else the
-    /// reflection default; `None` when the place has no such service.
+    /// reflection default (also when the place has no such service yet:
+    /// Save creates it); `None` only when reflection has no default.
     original: Vec<Option<Variant>>,
     edits: BTreeMap<usize, Variant>,
 }
@@ -26,8 +27,10 @@ impl LocalDraft {
         let original = LOCAL_FIELDS
             .iter()
             .map(|f| {
-                let instance = dom.get(service(dom, f.class)?)?;
-                match instance.properties().get(f.property) {
+                let set = service(dom, f.class)
+                    .and_then(|r| dom.get(r))
+                    .and_then(|instance| instance.properties().get(f.property));
+                match set {
                     Some(v) => Some(v.clone()),
                     None => db.default_value(f.class, f.property).cloned(),
                 }

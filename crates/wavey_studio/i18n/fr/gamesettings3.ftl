@@ -5,7 +5,6 @@ gamesettings3-enter-bool = Saisissez true ou false.
 gamesettings3-enter-number = Saisissez un nombre de { $min } à { $max }.
 gamesettings3-enter-one-of = Saisissez l’une de ces valeurs : { $names }.
 # Save
-gamesettings3-no-service = Cet emplacement n’a pas de { $class }.
 gamesettings3-set-failed = Impossible de définir { $property } : { $error }
 gamesettings3-saved-place = Enregistré dans cet emplacement.
 # Roblox sign-in

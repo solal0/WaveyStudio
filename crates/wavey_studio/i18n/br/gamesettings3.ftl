@@ -5,7 +5,6 @@ gamesettings3-enter-bool = Roit true pe false.
 gamesettings3-enter-number = Roit un niver etre { $min } ha { $max }.
 gamesettings3-enter-one-of = Roit unan eus: { $names }.
 # Enrollañ
-gamesettings3-no-service = N’eus { $class } ebet el lec’h-mañ.
 gamesettings3-set-failed = Dibosupl termeniñ { $property }: { $error }
 gamesettings3-saved-place = Enrollet el lec'h-mañ.
 # Kevreañ ouzh Roblox

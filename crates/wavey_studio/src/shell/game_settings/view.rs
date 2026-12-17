@@ -163,7 +163,11 @@ impl GameSettingsWindow {
                     Weight::Secondary,
                     false,
                 )
-                .on_click(cx.listener(|this, _, _, cx| this.revert(cx))),
+                // Cancel drops the edits and closes, as in Studio.
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.revert(cx);
+                    window.defer(cx, |window, _| window.remove_window());
+                })),
             )
             .child(save)
     }

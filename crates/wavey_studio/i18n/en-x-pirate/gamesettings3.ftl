@@ -5,7 +5,6 @@ gamesettings3-enter-bool = Enter true or false, matey.
 gamesettings3-enter-number = Enter a number from { $min } to { $max }, matey.
 gamesettings3-enter-one-of = Enter one o’ these: { $names }.
 # Save
-gamesettings3-no-service = This place be havin’ no { $class }.
 gamesettings3-set-failed = Couldn’t set { $property }: { $error }
 gamesettings3-saved-place = Stowed in this place.
 # Roblox sign-in
