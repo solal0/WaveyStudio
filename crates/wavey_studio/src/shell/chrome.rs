@@ -52,9 +52,9 @@ pub(crate) trait ScrollbarY: ParentElement + Sized {
 
 impl<E: ParentElement> ScrollbarY for E {}
 
-/// The mark at the top-left: the app icon (`assets/Wavey.ico`) traced to one
-/// colour. GPUI paints an SVG as a mask in the text colour, so it is white
-/// on a dark theme and black on a light one.
+/// The mark at the top-left: `assets/Wavey.png` traced to one colour. GPUI
+/// paints an SVG as a mask in the text colour, so it is white on a dark
+/// theme and black on a light one.
 const LOGO: &[u8] = include_bytes!("../../../../assets/icons/brand/wavey-logo.svg");
 
 /// The logo, `height` square.
