@@ -8,7 +8,21 @@ use std::path::Path;
 use image::ImageEncoder as _;
 use wavey_project::Project;
 
-const WAVEY: &[u8] = include_bytes!("../../../assets/Wavey.ico");
+/// The owner's mark, white on transparency; [`logo`] colours it.
+const WAVEY_PNG: &[u8] = include_bytes!("../../../assets/Wavey.png");
+/// The brand blue the mark is drawn in.
+pub const BRAND: [u8; 3] = [0x00, 0xA2, 0xFF];
+
+/// Wavey's logo: `assets/Wavey.png` in [`BRAND`], its alpha kept.
+pub fn logo() -> image::RgbaImage {
+    let mut image = image::load_from_memory(WAVEY_PNG)
+        .expect("assets/Wavey.png is a PNG")
+        .into_rgba8();
+    for pixel in image.pixels_mut() {
+        pixel.0 = [BRAND[0], BRAND[1], BRAND[2], pixel[3]];
+    }
+    image
+}
 
 /// Sizes a converted picture is drawn at, as Windows asks for them.
 const SIZES: [u32; 7] = [16, 24, 32, 48, 64, 128, 256];
@@ -18,14 +32,22 @@ const SIZES: [u32; 7] = [16, 24, 32, 48, 64, 128, 256];
 pub fn stamp(project: &Project, program: &Path, title: &str, exe: &str) -> Result<String, String> {
     let named = project.manifest().identity.icon.trim();
     let (ico, source) = if named.is_empty() {
-        (WAVEY.to_vec(), "Wavey's (no icon set in Game Settings › Build)".to_owned())
+        (
+            ico_of(&image::DynamicImage::ImageRgba8(logo()))?,
+            "Wavey's (no icon set in Game Settings › Build)".to_owned(),
+        )
     } else {
         let path = project.root().join(named);
-        let bytes = std::fs::read(&path).map_err(|err| format!("{named}: cannot read it: {err}"))?;
-        (to_ico(&bytes).map_err(|err| format!("{named}: {err}"))?, named.to_owned())
+        let bytes =
+            std::fs::read(&path).map_err(|err| format!("{named}: cannot read it: {err}"))?;
+        (
+            to_ico(&bytes).map_err(|err| format!("{named}: {err}"))?,
+            named.to_owned(),
+        )
     };
     let identity = &project.manifest().identity;
-    let version = crate::version::info(title, &identity.publisher, &project.manifest().version, exe);
+    let version =
+        crate::version::info(title, &identity.publisher, &project.manifest().version, exe);
     write_resources(program, &ico, &version)?;
     Ok(source)
 }
@@ -37,6 +59,11 @@ fn to_ico(bytes: &[u8]) -> Result<Vec<u8>, String> {
         return Ok(bytes.to_vec());
     }
     let picture = image::load_from_memory(bytes).map_err(|err| format!("not a picture: {err}"))?;
+    ico_of(&picture)
+}
+
+/// `picture` centred on a transparent square at each of [`SIZES`], as an `.ico`.
+fn ico_of(picture: &image::DynamicImage) -> Result<Vec<u8>, String> {
     let mut frames = Vec::new();
     for size in SIZES {
         let fitted = picture.resize(size, size, image::imageops::FilterType::Lanczos3);
@@ -48,8 +75,13 @@ fn to_ico(bytes: &[u8]) -> Result<Vec<u8>, String> {
             .write_image(&square, size, size, image::ExtendedColorType::Rgba8)
             .map_err(|err| err.to_string())?;
         frames.push(
-            image::codecs::ico::IcoFrame::with_encoded(png, size, size, image::ExtendedColorType::Rgba8)
-                .map_err(|err| err.to_string())?,
+            image::codecs::ico::IcoFrame::with_encoded(
+                png,
+                size,
+                size,
+                image::ExtendedColorType::Rgba8,
+            )
+            .map_err(|err| err.to_string())?,
         );
     }
     let mut out = Vec::new();
@@ -119,9 +151,23 @@ fn write_resources(program: &Path, ico: &[u8], version: &[u8]) -> Result<(), Str
             ) != 0;
         }
         let dir = group(&pictures);
-        ok &= UpdateResourceW(handle, RT_GROUP_ICON as _, 1 as _, 0, dir.as_ptr().cast(), dir.len() as u32) != 0;
+        ok &= UpdateResourceW(
+            handle,
+            RT_GROUP_ICON as _,
+            1 as _,
+            0,
+            dir.as_ptr().cast(),
+            dir.len() as u32,
+        ) != 0;
         // US English, the language the version table names.
-        ok &= UpdateResourceW(handle, RT_VERSION as _, 1 as _, 0x0409, version.as_ptr().cast(), version.len() as u32) != 0;
+        ok &= UpdateResourceW(
+            handle,
+            RT_VERSION as _,
+            1 as _,
+            0x0409,
+            version.as_ptr().cast(),
+            version.len() as u32,
+        ) != 0;
         // Discard everything when a picture failed: the program stays as copied.
         if EndUpdateResourceW(handle, i32::from(!ok)) == 0 || !ok {
             return Err(fail("write"));
@@ -153,7 +199,14 @@ mod tests {
     }
 
     #[test]
-    fn wavey_s_own_icon_reads() {
-        assert!(!pictures(WAVEY).unwrap().is_empty());
+    fn wavey_s_own_icon_is_the_mark_in_brand_blue() {
+        let logo = logo();
+        let opaque = logo
+            .pixels()
+            .find(|p| p[3] == 255)
+            .expect("the mark has solid pixels");
+        assert_eq!(&opaque.0[..3], &BRAND);
+        let ico = ico_of(&image::DynamicImage::ImageRgba8(logo)).unwrap();
+        assert_eq!(pictures(&ico).unwrap().len(), SIZES.len());
     }
 }

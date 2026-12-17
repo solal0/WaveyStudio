@@ -10,6 +10,7 @@
 
 mod bundle;
 mod icon;
+pub use icon::{logo, BRAND};
 pub mod diagnostic;
 mod package;
 pub mod profile;

@@ -16,8 +16,6 @@ use gpui_kit::*;
 
 use crate::tokens;
 
-/// The app icon, in colour: GPUI paints an SVG as a one-colour mask.
-const TILE_PNG: &[u8] = include_bytes!("../windows/wavey-256.png");
 /// The wave behind it, painted as a mask in the brand blue.
 const WAVE: &[u8] = br#"<svg viewBox="0 0 64 24" xmlns="http://www.w3.org/2000/svg"><path d="M0 24V14C8 14 12 4 22 4C30 4 32 12 27 14C34 15 40 8 48 9C56 10 60 14 64 14V24Z" fill="white"/></svg>"#;
 const WAVE_SIZE: (f32, f32) = (240., 90.);
@@ -34,7 +32,13 @@ const REST: Duration = Duration::from_millis(120);
 const GIVE_UP: Duration = Duration::from_secs(2);
 
 static TILE: LazyLock<Option<Arc<RenderImage>>> = LazyLock::new(|| {
-    let tile = image::load_from_memory(TILE_PNG).ok()?.to_rgba8();
+    // The app icon, in colour: GPUI paints an SVG as a one-colour mask.
+    let tile = image::imageops::resize(
+        &wavey_build::logo(),
+        256,
+        256,
+        image::imageops::FilterType::Lanczos3,
+    );
     let (width, height) = tile.dimensions();
     crate::render_image::to_render_image(tile.into_raw(), width, height)
 });

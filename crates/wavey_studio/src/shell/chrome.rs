@@ -53,18 +53,19 @@ pub(crate) trait ScrollbarY: ParentElement + Sized {
 impl<E: ParentElement> ScrollbarY for E {}
 
 /// The mark at the top-left of every window and of Home: the owner's
-/// `assets/Wavey.ico`, in its own colours. Decoded once, and scaled down
+/// `assets/Wavey.png` in the brand blue. Decoded once, and scaled down
 /// once to 64px so a 16-20px draw stays smooth.
 fn logo_image() -> Option<std::sync::Arc<RenderImage>> {
     static IMAGE: std::sync::OnceLock<Option<std::sync::Arc<RenderImage>>> =
         std::sync::OnceLock::new();
     IMAGE
         .get_or_init(|| {
-            let ico = include_bytes!("../../../../assets/Wavey.ico");
-            let image = image::load_from_memory_with_format(ico, image::ImageFormat::Ico).ok()?;
-            let small = image
-                .resize(64, 64, image::imageops::FilterType::Lanczos3)
-                .into_rgba8();
+            let small = image::imageops::resize(
+                &wavey_build::logo(),
+                64,
+                64,
+                image::imageops::FilterType::Lanczos3,
+            );
             let (width, height) = small.dimensions();
             crate::render_image::to_render_image(small.into_raw(), width, height)
         })
@@ -561,9 +562,7 @@ pub(crate) fn topbar_frame(title: SharedString) -> Div {
                 .w(WINDOW_ACTIONS_WIDTH)
                 .items_center()
                 .pl(px(12.))
-                .child(
-                    logo(20.),
-                ),
+                .child(logo(20.)),
         )
         // Only this middle stretch moves the window: the logo block and
         // the buttons flanking it are not drag targets, so a click that
@@ -767,9 +766,7 @@ pub(crate) fn panel_topbar(
                 .w(WINDOW_ACTIONS_WIDTH / 3.)
                 .items_center()
                 .pl(px(12.))
-                .child(
-                    logo(20.),
-                ),
+                .child(logo(20.)),
         )
         .child(
             h_flex()
