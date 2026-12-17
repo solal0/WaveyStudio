@@ -102,12 +102,38 @@ pub(crate) struct AssetWarnings(pub(crate) Vec<String>);
 
 impl EventEmitter<AssetWarnings> for WorkspaceView {}
 
+/// wavey: an Asset Manager row being dragged: its reference, the kind of
+/// property it goes in (`asset_manager::kind_of`'s names) and its name for
+/// the ghost under the cursor. Dropped on a part, see `shell::asset_drop`.
+#[derive(Clone)]
+pub(crate) struct DraggedAsset {
+    pub(crate) uri: String,
+    pub(crate) kind: String,
+    pub(crate) label: SharedString,
+}
+
+impl Render for DraggedAsset {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .px(px(6.))
+            .py(px(2.))
+            .rounded(crate::tokens::radius())
+            .text_xs()
+            .bg(crate::tokens::accent_soft())
+            .text_color(crate::tokens::text())
+            .child(self.label.clone())
+    }
+}
+
 /// Something the 3D view asks of the editor.
 ///
 /// The view owns the cursor and knows the camera; `Shell` owns the DOM and the
 /// undo stack. Everything the left mouse button does in the viewport therefore
 /// arrives here rather than being carried out on the spot.
 pub(crate) enum ViewportAction {
+    /// wavey: an Asset Manager row dropped on the view, at the world ray
+    /// under the drop.
+    DropAsset { asset: DraggedAsset, ray: Ray },
     /// A click, as the world ray under it, `Shell` resolves what that ray
     /// actually hits (see `wavey_viewer::pick::from_click`). `extend` is
     /// `Shift`/`Ctrl`/`Cmd` held: add the hit to the selection (or drop it, if
@@ -1919,6 +1945,11 @@ impl Render for WorkspaceView {
                     }
                 }),
             )
+            .on_drop(cx.listener(|view, asset: &DraggedAsset, window, cx| {
+                if let Some(ray) = view.cursor_ray(window.mouse_position(), window.scale_factor()) {
+                    cx.emit(ViewportAction::DropAsset { asset: asset.clone(), ray });
+                }
+            }))
             .on_mouse_move(cx.listener(|view, event: &MouseMoveEvent, window, cx| {
                 view.note_input();
                 if let Some(play) = view.play.as_mut() {

@@ -186,12 +186,19 @@ pub(super) fn draggable_row(
         .can_drop({
             let shell = shell.clone();
             move |payload, _, cx| {
+                let shell = shell.read(cx);
                 payload
                     .downcast_ref::<DraggedInstances>()
-                    .is_some_and(|dragged| shell.read(cx).accepts_drop(dragged, target))
+                    .is_some_and(|dragged| shell.accepts_drop(dragged, target))
+                    || payload
+                        .downcast_ref::<super::asset_drop::DraggedAsset>()
+                        .is_some_and(|asset| shell.accepts_asset(asset, target))
             }
         })
         .drag_over::<DraggedInstances>(|style, _, _, cx| style.bg(cx.theme().drop_target))
+        .drag_over::<super::asset_drop::DraggedAsset>(|style, _, _, cx| {
+            style.bg(cx.theme().drop_target)
+        })
         // Double-click opens a script, the way Studio's own Explorer does.
         // It rides on this wrapper rather than on the tree widget's row,
         // which offers no click handler of its own; the row's mouse-down has
@@ -245,6 +252,13 @@ pub(super) fn draggable_row(
                 shell.update(cx, |shell, cx| {
                     shell.reparent_dropped(&dragged, target, cx);
                 });
+            }
+        })
+        .on_drop({
+            let shell = shell.clone();
+            move |asset: &super::asset_drop::DraggedAsset, _, cx| {
+                let asset = asset.clone();
+                shell.update(cx, |shell, cx| shell.drop_asset(&asset, target, cx));
             }
         })
         .child(row)

@@ -354,6 +354,14 @@ impl Shell {
                         tooltip::text(t!("assetmanager-select-users"), window, cx)
                     })
                     .on_click(cx.listener(move |shell, _, _, cx| shell.select_asset_users(id, cx)))
+                    .on_drag(
+                        crate::shell::asset_drop::DraggedAsset {
+                            uri: format!("rbxassetid://{id}"),
+                            kind: row.kind.clone(),
+                            label: SharedString::from(row.name.clone()),
+                        },
+                        |asset, _, _, cx| cx.new(|_| asset.clone()),
+                    )
                     .child(preview_tile(
                         self.asset_previews.get(&PreviewKey::Id(id)),
                         match row.kind.as_str() {
@@ -477,6 +485,14 @@ impl Shell {
                     .rounded(tokens::radius_tiny())
                     .hover(|this| tokens::hover_fx(this).bg(tokens::hover()))
                     .tooltip(move |window, cx| tooltip::text(tip.clone(), window, cx))
+                    .on_drag(
+                        crate::shell::asset_drop::DraggedAsset {
+                            uri: wavey_assets::project::uri(&row.guid, None),
+                            kind: crate::shell::asset_drop::kind_name(row.kind).to_owned(),
+                            label: SharedString::from(name.to_owned()),
+                        },
+                        |asset, _, _, cx| cx.new(|_| asset.clone()),
+                    )
                     .on_mouse_down(
                         MouseButton::Right,
                         cx.listener(move |shell, _, _, cx| {

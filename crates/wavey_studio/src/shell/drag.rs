@@ -58,6 +58,7 @@ impl Shell {
                 self.constraint_hover(*ray, cx)
             }
             ViewportAction::Hover { ray, alt } => self.hover_in_viewport(*ray, *alt, cx),
+            ViewportAction::DropAsset { asset, ray } => self.drop_asset_in_viewport(asset, *ray, cx),
             ViewportAction::MoveEnded => self.join_surfaces(cx),
             ViewportAction::ConstraintKey(key) => self.constraint_key(*key, cx),
             ViewportAction::PanStart(ray) => self.pan_from(*ray, cx),

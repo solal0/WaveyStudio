@@ -9,6 +9,7 @@ mod argon_diff_window;
 mod argon_sync;
 mod asset_manager;
 pub(crate) mod asset_previews;
+mod asset_drop;
 mod content_picker;
 pub(crate) mod roblox_account;
 mod attributes_panel;
