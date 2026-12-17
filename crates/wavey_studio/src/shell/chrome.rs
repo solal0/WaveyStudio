@@ -434,7 +434,6 @@ impl Shell {
             .child(super::bars::grip(super::bars::BarId::Ribbon, false, cx))
             .children(self.ribbon_tab_buttons(false, cx))
             .child(div().flex_1())
-            .child(self.layout_switcher(Anchor::TopRight, cx))
             .into_any_element()
     }
 

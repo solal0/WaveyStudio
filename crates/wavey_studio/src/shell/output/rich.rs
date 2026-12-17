@@ -7,11 +7,11 @@ use std::ops::Range;
 
 use gpui_kit::*;
 
-/// `text` as typed, or with its markup drawn when `rich` is on. Runs with
-/// no colour of their own keep the row's.
-pub(super) fn text(text: SharedString, rich: bool) -> AnyElement {
+/// `text` as typed, selectable and copyable, or with its markup drawn when
+/// `rich` is on. Runs with no colour of their own keep the row's.
+pub(super) fn text(id: impl Into<ElementId>, text: SharedString, rich: bool) -> AnyElement {
     if !rich {
-        return text.into_any_element();
+        return gpui_kit::base::SelectableText::new(id, text).into_any_element();
     }
     let (plain, highlights) = styled(&text);
     StyledText::new(plain)

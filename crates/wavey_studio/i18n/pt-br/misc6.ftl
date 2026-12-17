@@ -16,16 +16,9 @@ misc6-layer-delete = Excluir a camada
 misc6-note-delete = Excluir a nota
 
 # Layout switcher
-misc6-layout-default = Padrão
-misc6-layout-custom = Personalizado
-misc6-layout-tooltip = Layouts de painéis
 misc6-layout-unsaved = Personalizado (não salvo)
-misc6-layout-save = Salvar
-misc6-layout-save-tooltip = Salvar os painéis como estão com este nome
-misc6-layout-manage = Gerenciar nas Configurações…
-misc6-layout-heading = Layouts
-misc6-layout-save-as = Salvar atual como
-misc6-layout-rename = Renomear “{ $name }”
+misc6-layout-restore = Restaurar
+misc6-layout-use = Usar
 misc6-layout-delete-confirm = Clique de novo para excluir “{ $name }”
 misc6-layout-delete = Excluir “{ $name }”
 misc6-layout-delete-pill = Excluir?

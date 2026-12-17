@@ -20,7 +20,6 @@ misc4-reset = Réinitialiser
 misc4-assets-offline = { $count } ressource(s) absente(s) du cache, impossible(s) à récupérer hors ligne. { $reason }.
 misc4-search = Rechercher
 misc4-search-wally = Rechercher sur Wally
-misc4-layout-name-placeholder = Nom de la disposition
 misc4-rig-user-placeholder = UserId, ex. 156
 misc4-icon-pack-load-failed = impossible de charger le pack d’icônes { $name }
 misc4-icon-pack-save-failed = impossible de mémoriser le pack d’icônes : { $error }

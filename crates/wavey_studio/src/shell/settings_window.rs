@@ -335,11 +335,14 @@ impl SettingsWindow {
             Page::Viewport => self.viewport(window, cx),
             Page::Dragger => self.dragger_page(window, cx),
             Page::ExplorerOutput => self.explorer_output_page(cx),
-            Page::Layout => self.layout_page(cx),
             Page::Accessibility => self.accessibility_page(cx),
             Page::Files => self.files_page(window, cx),
             Page::Argon => self.argon_page(window, cx),
-            Page::Appearance => self.appearance_page(window, cx),
+            Page::Appearance => {
+                let mut sections = self.appearance_page(window, cx);
+                sections.extend(self.layout_page(cx));
+                sections
+            }
             Page::Account => self.account_page(cx),
             Page::Ai => self.ai_page(cx),
             Page::About => self.about_page(),

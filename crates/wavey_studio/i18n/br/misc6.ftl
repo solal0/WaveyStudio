@@ -16,16 +16,9 @@ misc6-layer-delete = Dilemel ar gwiskad
 misc6-note-delete = Dilemel an notenn
 
 # Cheñcher aozadurioù
-misc6-layout-default = Dre ziouer
-misc6-layout-custom = Personelaet
-misc6-layout-tooltip = Aozadurioù ar stalafoù
 misc6-layout-unsaved = Personelaet (n'eo ket enrollet)
-misc6-layout-save = Enrollañ
-misc6-layout-save-tooltip = Enrollañ ar stalafoù evel m'emaint dindan an anv-mañ
-misc6-layout-manage = Merañ en Arventennoù…
-misc6-layout-heading = Aozadurioù
-misc6-layout-save-as = Enrollañ an hini red evel
-misc6-layout-rename = Adenvel “{ $name }”
+misc6-layout-restore = Restore
+misc6-layout-use = Use
 misc6-layout-delete-confirm = Klikit en-dro evit dilemel “{ $name }”
 misc6-layout-delete = Dilemel “{ $name }”
 misc6-layout-delete-pill = Dilemel?

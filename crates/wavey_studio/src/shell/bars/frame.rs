@@ -40,10 +40,6 @@ impl Shell {
                     .children((0..missing).map(|_| div().flex_1())),
             );
         }
-        let anchor = match place {
-            BarPlace::Right => Anchor::TopRight,
-            _ => Anchor::TopLeft,
-        };
         let header = v_flex()
             .flex_none()
             .w_full()
@@ -60,12 +56,6 @@ impl Shell {
                 }
             }))
             .child(grip(BarId::Ribbon, true, cx))
-            .child(
-                h_flex()
-                    .w_full()
-                    .justify_center()
-                    .child(self.layout_switcher(anchor, cx)),
-            )
             .children(rows);
         let ribbon = self.ribbon(place, cx);
         v_flex()

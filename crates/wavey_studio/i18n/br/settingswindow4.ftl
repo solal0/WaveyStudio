@@ -4,7 +4,6 @@ settingswindow4-reset-default = Adlakaat an dibab dre ziouer
 # Merdeiñ: anvioù ar pajennoù
 settingswindow4-page-appearance = Neuz
 settingswindow4-page-accessibility = Haezadusted
-settingswindow4-page-layout = Aozadur
 settingswindow4-page-viewport = Viewport
 settingswindow4-page-dragger = Riklañ & tachañ
 settingswindow4-page-explorer-output = Ergerzher & Ec'hankad
@@ -17,7 +16,6 @@ settingswindow4-page-about = Diwar-benn
 # Istitloù ar pajennoù
 settingswindow4-appearance-subtitle = Neuz Wavey Studio. Lakaet e vez ar c’hemmoù e pleustr kerkent.
 settingswindow4-accessibility-subtitle = Fiñvoù ha takadoù klikañ. Heuliañ a ra Wavey Studio arventenn fiñvoù digresket ar reizhiad ivez.
-settingswindow4-layout-subtitle = Pelec’h emañ ar panelloù. Enrollet e vez an aozadur e-pad ma riklit.
 settingswindow4-viewport-subtitle = Rentañ, kamera hag ar pezh a dresa ar viewport war-c’horre al leurenn.
 settingswindow4-dragger-subtitle = Penaos e fiñv ar pezhioù dindan al logodenn. An hevelep gwintañserioù a zo er panell Viewport.
 settingswindow4-explorer-output-subtitle = Dibaboù dre ziouer evit gwezenn an Ergerzher ha deizlevr an Ec'hankad.

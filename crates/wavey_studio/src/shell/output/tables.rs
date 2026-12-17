@@ -32,7 +32,14 @@ pub(super) fn printed(
             line = line.child(match part {
                 PrintPart::Text(text) => div()
                     .min_w_0()
-                    .child(rich::text(truncate(text, LABEL_MAX_LEN), show.rich))
+                    .child(rich::text(
+                        SharedString::from(format!(
+                            "output-print-{:?}-{line_index}-{part_index}",
+                            entry.id
+                        )),
+                        truncate(text, LABEL_MAX_LEN),
+                        show.rich,
+                    ))
                     .into_any_element(),
                 PrintPart::Table(table) => {
                     let path = vec![line_index as u32, part_index as u32];

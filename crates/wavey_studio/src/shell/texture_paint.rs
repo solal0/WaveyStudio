@@ -1,6 +1,6 @@
 //! wavey: the Texture Painter document. Paint an image of any size, over a
 //! MeshPart's UV map once one is open; drag that map's vertices or
-//! Smart-unwrap it; Apply puts the image, and any new UVs, on the part. The
+//! Smart-unwrap it. Save as puts the image in the project or anywhere. The
 //! canvas takes the whole document: tools on the left, colours and settings
 //! on the right, every tool on a key (`shortcuts::Category::Texture`).
 
@@ -13,14 +13,14 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::Button;
 use gpui_kit::component::color_picker::{ColorPicker, ColorPickerEvent, ColorPickerState};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState, SliderValue};
 use gpui_kit::component::{h_flex, v_flex, Icon, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use image::RgbaImage;
-use wavey_dom::{Content, Ref, Variant};
+use wavey_dom::{Content, Variant};
 
 use super::chrome::Trigger;
 use super::menu::{self, MenuId};
@@ -194,38 +194,21 @@ struct Controls {
 
 /// A MeshPart's mesh, open for its UVs.
 struct UvMap {
-    part: Ref,
     name: String,
     positions: Vec<[f32; 3]>,
     normals: Vec<[f32; 3]>,
     uvs: Vec<[f32; 2]>,
     triangles: Vec<[u32; 3]>,
-    /// The UVs differ from the part's mesh: Apply writes a new mesh too.
-    edited: bool,
 }
 
 impl UvMap {
-    fn of(part: Ref, name: String, mesh: wavey_mesh::Mesh) -> UvMap {
+    fn of(name: String, mesh: wavey_mesh::Mesh) -> UvMap {
         UvMap {
-            part,
             name,
             positions: mesh.vertices.iter().map(|v| v.position).collect(),
             normals: mesh.vertices.iter().map(|v| v.normal).collect(),
             uvs: mesh.vertices.iter().map(|v| v.uv).collect(),
             triangles: mesh.indices.as_chunks::<3>().0.to_vec(),
-            edited: false,
-        }
-    }
-
-    // shortcut: a skinned mesh is written back unskinned (`version 2.00`);
-    // write `mesh_v4` with its bones once painting rigged parts matters.
-    fn to_mesh(&self) -> wavey_autorig::Mesh {
-        wavey_autorig::Mesh {
-            positions: self.positions.iter().map(|&p| p.into()).collect(),
-            normals: self.normals.iter().map(|&n| n.into()).collect(),
-            uvs: self.uvs.iter().map(|&uv| uv.into()).collect(),
-            triangles: self.triangles.clone(),
-            ..Default::default()
         }
     }
 
@@ -696,14 +679,6 @@ impl Shell {
                 t!("wavey-texture-smart-unwrap"),
                 Shell::smart_unwrap,
             ))
-            .child(
-                action(
-                    "texture-apply",
-                    t!("wavey-texture-apply"),
-                    Shell::apply_texture,
-                )
-                .primary(),
-            )
             .child(div().flex_1())
             .child(
                 div()
@@ -1032,7 +1007,6 @@ impl Shell {
                         (point[0] / w as f32).clamp(0.0, 1.0),
                         (point[1] / h as f32).clamp(0.0, 1.0),
                     ];
-                    map.edited = true;
                     cx.notify();
                 }
             }
@@ -1180,28 +1154,27 @@ impl Shell {
         let texture = uri_of(properties, "TextureID", "TextureContent");
         if wait {
             let read = read_uv_map(&mesh, texture);
-            return self.take_uv_map(part, name, read, cx);
+            return self.take_uv_map(name, read, cx);
         }
         self.paint_status(t!("wavey-texture-loading", name = name), cx);
         cx.spawn(async move |shell, cx| {
             let read = cx
                 .background_spawn(async move { read_uv_map(&mesh, texture) })
                 .await;
-            let _ = shell.update(cx, |shell, cx| shell.take_uv_map(part, name, read, cx));
+            let _ = shell.update(cx, |shell, cx| shell.take_uv_map(name, read, cx));
         })
         .detach();
     }
 
     fn take_uv_map(
         &mut self,
-        part: Ref,
         name: String,
         read: Result<(wavey_mesh::Mesh, Option<RgbaImage>), String>,
         cx: &mut Context<Self>,
     ) {
         match read {
             Ok((mesh, image)) => {
-                let map = UvMap::of(part, name, mesh);
+                let map = UvMap::of(name, mesh);
                 let status = t!(
                     "wavey-texture-loaded",
                     name = map.name,
@@ -1257,62 +1230,7 @@ impl Shell {
             .collect();
         map.uvs = out.uvs;
         map.triangles = out.triangles;
-        map.edited = true;
         self.paint_status(t!("wavey-texture-unwrapped", islands = out.islands), cx);
-    }
-
-    /// Puts the canvas, and the UVs when they were changed, on the part:
-    /// one undo step of the place.
-    pub(super) fn apply_texture(&mut self, cx: &mut Context<Self>) {
-        let part = self
-            .paint
-            .uv
-            .as_ref()
-            .map(|map| map.part)
-            .or_else(|| self.selected());
-        let part = part.filter(|&r| {
-            self.dom
-                .get(r)
-                .is_some_and(|instance| instance.class() == "MeshPart")
-        });
-        let Some(part) = part else {
-            return self.paint_status(t!("wavey-texture-no-meshpart"), cx);
-        };
-        let stored = (|| {
-            let texture = store("png", &png_bytes(&self.paint.image)?)?;
-            let mesh = match &self.paint.uv {
-                Some(map) if map.edited && map.part == part => {
-                    Some(store("mesh", &wavey_autorig::mesh_v2(&map.to_mesh()))?)
-                }
-                _ => None,
-            };
-            Ok::<_, String>((texture, mesh))
-        })();
-        let (texture, mesh) = match stored {
-            Ok(stored) => stored,
-            Err(err) => return self.paint_status(t!("wavey-texture-failed", error = err), cx),
-        };
-        let before = self.history_snapshot();
-        let _ = self
-            .dom
-            .set_property(part, "TextureID", Variant::Content(Content::Uri(texture)));
-        if let Some(mesh) = mesh {
-            let _ = self
-                .dom
-                .set_property(part, "MeshId", Variant::Content(Content::Uri(mesh)));
-            if let Some(map) = self.paint.uv.as_mut() {
-                map.edited = false;
-            }
-        }
-        let changes = self.dom.take_changes();
-        self.reflect_changes(&changes, cx);
-        self.commit_history_step(before, changes);
-        let name = self
-            .dom
-            .get(part)
-            .map(|i| i.name().to_owned())
-            .unwrap_or_default();
-        self.paint_status(t!("wavey-texture-applied", name = name), cx);
     }
 }
 

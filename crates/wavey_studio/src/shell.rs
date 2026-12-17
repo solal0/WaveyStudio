@@ -48,7 +48,6 @@ mod keys;
 mod layers;
 mod layers_panel;
 mod layout;
-pub(super) mod layout_switcher;
 mod light_guides;
 mod localization;
 mod loren_dupes;
@@ -574,16 +573,9 @@ pub(crate) struct Shell {
     /// keyboard (set when Player is picked).
     rig_user: Entity<InputState>,
     rig_user_focus: bool,
-    /// The layout switcher's "Save current as" name field, and whether its
-    /// popover is open.
-    layout_name: Entity<InputState>,
-    layout_switcher_open: bool,
     /// The saved layout whose delete was pressed once: the next press
     /// deletes it.
     layout_delete_armed: Option<String>,
-    /// The saved layout the switcher is renaming in place, and its field.
-    layout_renaming: Option<String>,
-    layout_rename: Entity<InputState>,
     /// This editor's window, which Close Place removes from outside it.
     window_handle: AnyWindowHandle,
     /// The game this place belongs to, when its window holds several (see
@@ -708,7 +700,7 @@ pub(crate) struct Shell {
     /// wavey: Build › Build's run, while one is under way.
     game_build: game_build::GameBuild,
     /// Kept only to stay subscribed: dropping these unregisters the listeners.
-    _subscriptions: [Subscription; 21],
+    _subscriptions: [Subscription; 19],
 }
 
 impl Shell {
@@ -890,25 +882,6 @@ impl Shell {
         let wally_query_changed = cx.subscribe(&wally_query, |shell, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
                 shell.wally_query_changed(cx);
-            }
-        });
-
-        let layout_name = cx
-            .new(|cx| InputState::new(window, cx).placeholder(t!("misc4-layout-name-placeholder")));
-        let layout_named = cx.subscribe_in(
-            &layout_name,
-            window,
-            |shell, _, event: &InputEvent, window, cx| {
-                if matches!(event, InputEvent::PressEnter { .. }) {
-                    shell.save_layout_from_switcher(window, cx);
-                }
-            },
-        );
-
-        let layout_rename = cx.new(|cx| InputState::new(window, cx));
-        let layout_renamed = cx.subscribe(&layout_rename, |shell, _, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
-                shell.commit_switcher_rename(cx);
             }
         });
 
@@ -1165,11 +1138,7 @@ impl Shell {
             rig_focus: cx.focus_handle(),
             rig_user,
             rig_user_focus: false,
-            layout_name,
-            layout_switcher_open: false,
             layout_delete_armed: None,
-            layout_renaming: None,
-            layout_rename,
             window_handle: window.window_handle(),
             game: None,
             argon_ui: argon_dock::ArgonDock::new(&argon_address_setting, window, cx),
@@ -1254,8 +1223,6 @@ impl Shell {
                 wally_query_changed,
                 searched,
                 rig_user_entered,
-                layout_named,
-                layout_renamed,
                 window_activated,
                 alt_chorded,
                 editor_closed,
@@ -2039,10 +2006,6 @@ impl Shell {
         self.layout_delete_armed.as_deref() == Some(name)
     }
 
-    pub(super) fn disarm_layout_delete(&mut self) {
-        self.layout_delete_armed = None;
-    }
-
     pub(super) fn delete_named_layout(&mut self, name: &str, cx: &mut Context<Self>) {
         let before = self.named_layouts.len();
         self.named_layouts.retain(|named| named.name != name);
@@ -2547,7 +2510,6 @@ impl Render for Shell {
             for (input, hint) in [
                 (&self.output_search, t!("misc4-search")),
                 (&self.wally_query, t!("misc4-search-wally")),
-                (&self.layout_name, t!("misc4-layout-name-placeholder")),
                 (&self.rig_user, t!("misc4-rig-user-placeholder")),
             ] {
                 input.update(cx, |state, cx| state.set_placeholder(hint, window, cx));
@@ -2607,6 +2569,8 @@ impl Render for Shell {
             !dialogs.is_empty() || !plugin_dialogs.is_empty() || toolbar_editor.is_some();
         v_flex()
             .size_full()
+            // wavey: lets the Output's text be selected and copied.
+            .child(gpui_kit::base::TextSelectionLayer)
             .when_some(tokens::on_ground(tokens::black()), |this, bg| this.bg(bg))
             .font_family(tokens::font_ui())
             .text_color(tokens::text_strong())

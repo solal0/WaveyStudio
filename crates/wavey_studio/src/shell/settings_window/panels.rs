@@ -170,7 +170,7 @@ impl SettingsWindow {
     }
 
     pub(super) fn layout_page(&mut self, cx: &mut Context<Self>) -> Vec<Section> {
-        let (collapsed, saved) = {
+        let (collapsed, saved, unsaved) = {
             let shell = self.shell.read(cx);
             let active = shell.active_named_layout();
             let saved: Vec<(String, bool, bool)> = shell
@@ -185,7 +185,7 @@ impl SettingsWindow {
                     )
                 })
                 .collect();
-            (shell.output_collapsed, saved)
+            (shell.output_collapsed, saved, shell.custom_layout_to_restore())
         };
         let renaming = self.renaming_layout.clone();
         let rename_field = self.layout_rename.clone();
@@ -273,7 +273,7 @@ impl SettingsWindow {
                         }),
                     )
                     .child(
-                        crate::shell::layout_switcher::delete_layout_button(
+                        delete_layout_button(
                             SharedString::from(format!("delete-layout-{name}")),
                             &name,
                             armed,
@@ -319,7 +319,26 @@ impl SettingsWindow {
                 )
                 .describe(t!("settingswindow5-output-panel-describe"))
                 .changed(collapsed, |shell, cx| shell.set_output_collapsed(false, cx)),
-            ],
+                Row::new(
+                    t!("wavey-layout-roblox-studio"),
+                    secondary_button(
+                        "roblox-studio-layout",
+                        "panels-top-left",
+                        t!("misc6-layout-use"),
+                    )
+                    .on_click(self.set(|shell, cx| shell.roblox_studio_layout(cx))),
+                ),
+            ]
+            .into_iter()
+            // The docks as they were before a saved layout replaced them.
+            .chain(unsaved.then(|| {
+                Row::new(
+                    t!("misc6-layout-unsaved"),
+                    secondary_button("restore-layout", "rotate-ccw", t!("misc6-layout-restore"))
+                        .on_click(self.set(|shell, cx| shell.restore_custom_layout(cx))),
+                )
+            }))
+            .collect(),
         );
         let field = self.layout_name.clone();
         let save = h_flex()
@@ -450,5 +469,42 @@ impl SettingsWindow {
                     .describe(t!("settingswindow5-ui-scale-describe"))],
             ),
         ]
+    }
+}
+
+/// A saved layout's delete: a trash icon, or once pressed a "Delete?"
+/// pill that deletes on the next press (see `Shell::press_layout_delete`).
+fn delete_layout_button(
+    id: SharedString,
+    name: &str,
+    armed: bool,
+    glyph: Pixels,
+) -> Stateful<Div> {
+    let tip = if armed {
+        t!("misc6-layout-delete-confirm", name = name)
+    } else {
+        t!("misc6-layout-delete", name = name)
+    };
+    let button = h_flex()
+        .id(id)
+        .flex_none()
+        .items_center()
+        .gap(px(4.))
+        .p(px(3.))
+        .rounded(tokens::radius())
+        .cursor_pointer()
+        .tooltip(move |window, cx| crate::shell::tooltip::text(tip.clone(), window, cx))
+        .child(gpui_kit::component::Icon::new(gpui_kit::assets::IconName::Trash).size(glyph));
+    if armed {
+        button
+            .px(px(6.))
+            .bg(tokens::danger_hover())
+            .text_color(tokens::text_full())
+            .text_size(tokens::text_xs())
+            .child(t!("misc6-layout-delete-pill"))
+    } else {
+        button
+            .text_color(tokens::text3())
+            .hover(|this| this.bg(tokens::hover()).text_color(tokens::text_full()))
     }
 }

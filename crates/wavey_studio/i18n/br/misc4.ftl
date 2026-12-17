@@ -20,7 +20,6 @@ misc4-reset = Adderaouekaat
 misc4-assets-offline = { $count } danvez n’int ket er grubuilh ha n’hallont ket bezañ tapet ezlinenn. { $reason }.
 misc4-search = Klask
 misc4-search-wally = Klask e Wally
-misc4-layout-name-placeholder = Anv an aozadur nevez
 misc4-rig-user-placeholder = UserId, sk. 156
 misc4-icon-pack-load-failed = n'haller ket kargañ ar pakad arlunioù { $name }
 misc4-icon-pack-save-failed = n'haller ket derc'hel soñj eus ar pakad arlunioù: { $error }

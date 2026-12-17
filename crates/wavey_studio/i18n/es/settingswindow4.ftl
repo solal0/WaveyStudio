@@ -4,7 +4,6 @@ settingswindow4-reset-default = Restablecer valor
 # Navigation: page names
 settingswindow4-page-appearance = Apariencia
 settingswindow4-page-accessibility = Accesibilidad
-settingswindow4-page-layout = Disposición
 settingswindow4-page-viewport = Viewport
 settingswindow4-page-dragger = Arrastre y ajuste
 settingswindow4-page-explorer-output = Explorador y Salida
@@ -17,7 +16,6 @@ settingswindow4-page-about = Acerca de
 # Page subtitles
 settingswindow4-appearance-subtitle = El aspecto de Wavey Studio. Los cambios se aplican al momento.
 settingswindow4-accessibility-subtitle = Movimiento y áreas de clic. Wavey Studio también respeta el ajuste de movimiento reducido del sistema.
-settingswindow4-layout-subtitle = Dónde se ubican los paneles. La disposición actual se guarda mientras arrastras.
 settingswindow4-viewport-subtitle = Renderizado, cámara y lo que el viewport dibuja sobre la escena.
 settingswindow4-dragger-subtitle = Cómo se mueven las piezas con el mouse. Los mismos controles están en el panel Viewport.
 settingswindow4-explorer-output-subtitle = Valores predeterminados para el árbol del Explorador y el registro de Salida.

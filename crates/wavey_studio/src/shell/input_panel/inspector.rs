@@ -204,9 +204,9 @@ impl Shell {
                     Select::new(&state)
                         .appearance(false)
                         .with_size(tokens::field_size())
-                        .h_full()
+                        .px_0()
                         .py_0()
-                        .pt(tokens::select_inset()),
+                        .h(tokens::select_height()),
                 )
                 .into_any_element();
         }

@@ -16,16 +16,9 @@ misc6-layer-delete = Delete the layer
 misc6-note-delete = Delete the note
 
 # Layout switcher
-misc6-layout-default = Default
-misc6-layout-custom = Custom
-misc6-layout-tooltip = Dock layouts
 misc6-layout-unsaved = Custom (unsaved)
-misc6-layout-save = Save
-misc6-layout-save-tooltip = Save the docks as they are under this name
-misc6-layout-manage = Manage in Settings…
-misc6-layout-heading = Layouts
-misc6-layout-save-as = Save current as
-misc6-layout-rename = Rename “{ $name }”
+misc6-layout-restore = Restore
+misc6-layout-use = Use
 misc6-layout-delete-confirm = Click again to delete “{ $name }”
 misc6-layout-delete = Delete “{ $name }”
 misc6-layout-delete-pill = Delete?

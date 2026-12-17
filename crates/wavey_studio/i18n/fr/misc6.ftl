@@ -16,16 +16,9 @@ misc6-layer-delete = Supprimer le calque
 misc6-note-delete = Supprimer la note
 
 # Layout switcher
-misc6-layout-default = Par défaut
-misc6-layout-custom = Personnalisée
-misc6-layout-tooltip = Dispositions des panneaux
 misc6-layout-unsaved = Personnalisée (non enregistrée)
-misc6-layout-save = Enregistrer
-misc6-layout-save-tooltip = Enregistrer les panneaux tels quels sous ce nom
-misc6-layout-manage = Gérer dans les Paramètres…
-misc6-layout-heading = Dispositions
-misc6-layout-save-as = Enregistrer l’actuelle sous
-misc6-layout-rename = Renommer « { $name } »
+misc6-layout-restore = Restaurer
+misc6-layout-use = Utiliser
 misc6-layout-delete-confirm = Cliquez à nouveau pour supprimer « { $name } »
 misc6-layout-delete = Supprimer « { $name } »
 misc6-layout-delete-pill = Supprimer ?

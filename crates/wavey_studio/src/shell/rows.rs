@@ -1044,10 +1044,9 @@ fn render_row_editor(
         // `appearance(false)` drops the toolkit's own border and fill but
         // keeps its chevron, so this ends up as the frame's Select exactly:
         // one container, one 15px chevron.
-        // `h_full` so the select fills the box and centres its own text in
-        // it. Left to itself the toolkit renders a select at its own fixed
-        // step height and aligns the text to the top of *that*, which reads
-        // as the whole control sitting a few pixels high in its field.
+        // The box's own height, so the select centres its text in it (it
+        // ignores `h_full`: its wrapper has no height), and no side padding
+        // of its own: the box already has it.
         RowEditor::Enum(state) => {
             let handle = state.read(cx).focus_handle(cx);
             stops.register(&handle);
@@ -1056,9 +1055,9 @@ fn render_row_editor(
                     Select::new(&state)
                         .appearance(false)
                         .with_size(tokens::field_size())
-                        .h_full()
+                        .px_0()
                         .py_0()
-                        .pt(tokens::select_inset()),
+                        .h(tokens::select_height()),
                 )
                 .into_any_element()
         }
@@ -1180,6 +1179,9 @@ pub(super) fn text_field(input: &Entity<InputState>, tab_index: isize, cx: &App)
                 .appearance(false)
                 .with_size(tokens::field_size())
                 .h_full()
+                // The box pads the text already; the input's own padding
+                // doubled it.
+                .px_0()
                 // Without an index a toolkit input keeps the default 0 and
                 // sorts ahead of every region in the window, a property field
                 // reached before the menu bar.

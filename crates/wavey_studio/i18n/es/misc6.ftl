@@ -16,16 +16,9 @@ misc6-layer-delete = Eliminar la capa
 misc6-note-delete = Eliminar la nota
 
 # Selector de diseños
-misc6-layout-default = Predeterminado
-misc6-layout-custom = Personalizado
-misc6-layout-tooltip = Diseños de paneles
 misc6-layout-unsaved = Personalizado (sin guardar)
-misc6-layout-save = Guardar
-misc6-layout-save-tooltip = Guardar los paneles como están con este nombre
-misc6-layout-manage = Administrar en Configuración…
-misc6-layout-heading = Diseños
-misc6-layout-save-as = Guardar actual como
-misc6-layout-rename = Renombrar “{ $name }”
+misc6-layout-restore = Restaurar
+misc6-layout-use = Usar
 misc6-layout-delete-confirm = Haz clic otra vez para eliminar “{ $name }”
 misc6-layout-delete = Eliminar “{ $name }”
 misc6-layout-delete-pill = ¿Eliminar?

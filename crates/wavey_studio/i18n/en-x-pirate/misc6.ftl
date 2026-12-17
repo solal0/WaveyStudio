@@ -16,16 +16,9 @@ misc6-layer-delete = Scuttle the layer
 misc6-note-delete = Scuttle the note
 
 # Layout switcher
-misc6-layout-default = Default
-misc6-layout-custom = Custom
-misc6-layout-tooltip = Dock layouts, arr
 misc6-layout-unsaved = Custom (unsaved)
-misc6-layout-save = Stow
-misc6-layout-save-tooltip = Stow the docks as they be under this name
-misc6-layout-manage = Manage in Articles…
-misc6-layout-heading = Layouts
-misc6-layout-save-as = Stow current as
-misc6-layout-rename = Rechristen “{ $name }”
+misc6-layout-restore = Restore
+misc6-layout-use = Use
 misc6-layout-delete-confirm = Click again to scuttle “{ $name }”
 misc6-layout-delete = Scuttle “{ $name }”
 misc6-layout-delete-pill = Scuttle?

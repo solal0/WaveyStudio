@@ -20,7 +20,6 @@ misc4-reset = Reset ’er
 misc4-assets-offline = { $count } asset(s) ain’t cached and can’t be fetched offline. { $reason }.
 misc4-search = Hunt
 misc4-search-wally = Hunt Wally
-misc4-layout-name-placeholder = New layout moniker
 misc4-rig-user-placeholder = UserId, e.g. 156
 misc4-icon-pack-load-failed = icon pack { $name } couldn’t be loaded
 misc4-icon-pack-save-failed = couldn’t remember the icon pack: { $error }

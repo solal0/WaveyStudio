@@ -10,13 +10,8 @@
 //! its `row_kind::RowKind`, so `print`/success, `warn` and `error` each read
 //! distinctly, as in Studio's own Output window.
 //!
-//! Clicking a logged entry recalls its source back into the Command Bar
-//! (see [`Shell::recall_command`]) instead of Studio's own Up/Down-through-history:
-//! the vendored `InputState` (see `gpui-base`) binds `up`/`down` to cursor
-//! movement in its own key context already, so intercepting them from outside
-//! without breaking ordinary editing would mean fighting that binding rather
-//! than working with it. A clickable list gets the same "browse and recall"
-//! behaviour without the fight.
+//! wavey: a row's text is selectable and copyable; clicking it no longer
+//! writes its source into the Command Bar.
 
 use std::collections::HashSet;
 
@@ -227,23 +222,6 @@ impl OutputLog {
 }
 
 impl Shell {
-    /// Recalls a past run's source back into the Command Bar's input, focused
-    /// and ready to edit or re-run, the click-to-recall alternative to
-    /// Studio's own Up/Down-through-history (see this module's doc comment
-    /// for why the Output panel takes that approach instead).
-    pub(super) fn recall_command(
-        &mut self,
-        source: &str,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.command_bar.input().update(cx, |input, cx| {
-            input.set_value(source, window, cx);
-        });
-        let handle = self.command_bar.input().read(cx).focus_handle(cx);
-        window.focus(&handle, cx);
-    }
-
     pub(super) fn output_panel(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let filter = self.output_filter;
         let show = rows::Show {

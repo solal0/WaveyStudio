@@ -20,7 +20,6 @@ misc4-reset = Redefinir
 misc4-assets-offline = { $count } ativo(s) não estão em cache e não podem ser baixados offline. { $reason }.
 misc4-search = Pesquisar
 misc4-search-wally = Pesquisar no Wally
-misc4-layout-name-placeholder = Nome do novo layout
 misc4-rig-user-placeholder = UserId, ex.: 156
 misc4-icon-pack-load-failed = não foi possível carregar o pacote de ícones { $name }
 misc4-icon-pack-save-failed = não foi possível lembrar o pacote de ícones: { $error }

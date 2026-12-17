@@ -14,7 +14,6 @@ use super::SettingsWindow;
 pub(super) enum Page {
     Appearance,
     Accessibility,
-    Layout,
     Viewport,
     Dragger,
     ExplorerOutput,
@@ -28,10 +27,9 @@ pub(super) enum Page {
 }
 
 impl Page {
-    pub(super) const ALL: [Page; 13] = [
+    pub(super) const ALL: [Page; 12] = [
         Page::Appearance,
         Page::Accessibility,
-        Page::Layout,
         Page::Viewport,
         Page::Dragger,
         Page::ExplorerOutput,
@@ -48,7 +46,6 @@ impl Page {
         match self {
             Page::Appearance => t!("settingswindow4-page-appearance"),
             Page::Accessibility => t!("settingswindow4-page-accessibility"),
-            Page::Layout => t!("settingswindow4-page-layout"),
             Page::Viewport => t!("settingswindow4-page-viewport"),
             Page::Dragger => t!("settingswindow4-page-dragger"),
             Page::ExplorerOutput => t!("settingswindow4-page-explorer-output"),
@@ -67,7 +64,6 @@ impl Page {
         match self {
             Page::Appearance => "appearance",
             Page::Accessibility => "accessibility",
-            Page::Layout => "layout",
             Page::Viewport => "viewport",
             Page::Dragger => "dragger",
             Page::ExplorerOutput => "explorer",
@@ -85,7 +81,6 @@ impl Page {
         match self {
             Page::Appearance => "palette",
             Page::Accessibility => "accessibility",
-            Page::Layout => "panels-top-left",
             Page::Viewport => "box",
             Page::Dragger => "move",
             Page::ExplorerOutput => "panel-left",
@@ -114,7 +109,6 @@ impl Page {
         let subtitle = match self {
             Page::Appearance => t!("settingswindow4-appearance-subtitle"),
             Page::Accessibility => t!("settingswindow4-accessibility-subtitle"),
-            Page::Layout => t!("settingswindow4-layout-subtitle"),
             Page::Viewport => t!("settingswindow4-viewport-subtitle"),
             Page::Dragger => t!("settingswindow4-dragger-subtitle"),
             Page::ExplorerOutput => t!("settingswindow4-explorer-output-subtitle"),

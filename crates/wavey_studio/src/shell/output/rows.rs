@@ -66,25 +66,19 @@ pub(super) fn output_row(
         Some(color) => icon.text_color(color),
         None => icon,
     };
-    let source = entry.source().to_string();
     let bare = entry.is_bare_warning();
     if show.studio {
         let label = div()
             .min_w_0()
             .text_xs()
             .when_some(color, |this, color| this.text_color(color))
-            .child(rich::text(entry.label(), show.rich));
+            .child(rich::text(("output-text", index), entry.label(), show.rich));
         return h_flex()
             .id(format!("output-entry-{index}"))
             .w_full()
             .items_start()
             .gap_2()
             .px_2()
-            .on_click(cx.listener(move |shell, _, window, cx| {
-                if !bare {
-                    shell.recall_command(&source, window, cx);
-                }
-            }))
             .when(show.timestamp, |this| {
                 this.child(
                     div()
@@ -108,11 +102,6 @@ pub(super) fn output_row(
         .gap_2()
         .px_2()
         .py_1()
-        .on_click(cx.listener(move |shell, _, window, cx| {
-            if !bare {
-                shell.recall_command(&source, window, cx);
-            }
-        }))
         // Top-aligned so a wrapped message keeps its icon and source on its
         // first line. The zero-width space makes the icon's box one text
         // line tall, centring it on that line as `items_center` did on a
@@ -135,7 +124,7 @@ pub(super) fn output_row(
         div()
             .min_w_0()
             .text_xs()
-            .child(rich::text(entry.label(), show.rich))
+            .child(rich::text(("output-text", index), entry.label(), show.rich))
     } else {
         div()
             .min_w_0()
@@ -261,6 +250,7 @@ fn game_row(
     let mut text = div().min_w_0().text_xs();
     text = if entry.printed.is_empty() || show.display.log_mode {
         text.child(rich::text(
+            ("output-game-text", index),
             truncate(&message.text, LABEL_MAX_LEN),
             show.rich,
         ))

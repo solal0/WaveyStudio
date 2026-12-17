@@ -16,16 +16,9 @@ misc6-layer-delete = Ebene löschen
 misc6-note-delete = Notiz löschen
 
 # Layout switcher
-misc6-layout-default = Standard
-misc6-layout-custom = Eigenes
-misc6-layout-tooltip = Dock-Layouts
 misc6-layout-unsaved = Eigenes (ungespeichert)
-misc6-layout-save = Speichern
-misc6-layout-save-tooltip = Die Docks wie sie sind unter diesem Namen speichern
-misc6-layout-manage = In Einstellungen verwalten…
-misc6-layout-heading = Layouts
-misc6-layout-save-as = Aktuelles speichern als
-misc6-layout-rename = „{ $name }“ umbenennen
+misc6-layout-restore = Wiederherstellen
+misc6-layout-use = Verwenden
 misc6-layout-delete-confirm = Erneut klicken, um „{ $name }“ zu löschen
 misc6-layout-delete = „{ $name }“ löschen
 misc6-layout-delete-pill = Löschen?
