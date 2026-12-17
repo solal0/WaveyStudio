@@ -29,6 +29,11 @@ use shape::{center, grown, outline, quad, Paint, Shape, Spin, FILL, UV_WHOLE};
 /// single white texel, so one pipeline covers both.
 pub(super) const WHITE: usize = 0;
 
+/// The slot a `UIBlur` samples: the frame behind the overlay, blurred, bound
+/// by the painter only where it has one (see `super::backdrop`). Elsewhere,
+/// on a canvas, no group answers to it and the blur is left out.
+pub(super) const BACKDROP: usize = usize::MAX;
+
 /// A scissor rectangle in the integer pixels `wgpu` wants, y down from the
 /// target's top-left corner.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -129,6 +134,33 @@ fn build_once(
             }
         }
         extend(&mut runs, WHITE, scissor, start..vertices.len());
+
+        // Over the shadows, under the background: what the background's own
+        // transparency lets through is the blurred frame. The UVs place the
+        // element on the whole-target backdrop.
+        if let Some(blur) = element.blur {
+            let start = vertices.len();
+            let paint = Paint {
+                color: blur.tint,
+                alpha: 1.0,
+                band: FILL,
+                gradient: None,
+            };
+            let rect = &element.rect;
+            let (width, height) = (target.0 as f32, target.1 as f32);
+            let uv = (
+                [rect.x / width, rect.y / height],
+                [
+                    (rect.x + rect.width) / width,
+                    (rect.y + rect.height) / height,
+                ],
+            );
+            quad(rect, uv, &paint, &fill, &spin, &mut vertices);
+            for vertex in &mut vertices[start..] {
+                vertex.mode |= (blur.strength + 1) << 6;
+            }
+            extend(&mut runs, BACKDROP, scissor, start..vertices.len());
+        }
 
         let start = vertices.len();
         if let Some((group, slot)) = element

@@ -13,7 +13,7 @@ use super::atlas::Slot;
 use super::gradient::Table;
 use super::particles::{Layer, Sims};
 use super::pipeline::{self, VertexRaw, ViewportRaw};
-use super::quads::{self, Run, Scissor};
+use super::quads::{self, Run, Scissor, BACKDROP};
 use super::text::Typesetter;
 use crate::scene::GuiElement;
 
@@ -164,7 +164,12 @@ impl Painter {
         textures: &[wgpu::BindGroup],
         size: (u32, u32),
     ) {
-        self.draw_scaled(encoder, target, load, textures, (size, size));
+        self.draw_scaled(encoder, target, load, textures, None, (size, size));
+    }
+
+    /// Whether a `UIBlur` asks for the blurred frame (see `super::backdrop`).
+    pub(super) fn wants_backdrop(&self) -> bool {
+        self.runs.iter().any(|run| run.texture == BACKDROP)
     }
 
     /// [`Painter::draw`] for a layout made at `layout` pixels onto a target
@@ -178,6 +183,7 @@ impl Painter {
         target: &wgpu::TextureView,
         load: wgpu::LoadOp<wgpu::Color>,
         textures: &[wgpu::BindGroup],
+        backdrop: Option<&wgpu::BindGroup>,
         (layout, size): ((u32, u32), (u32, u32)),
     ) {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -210,7 +216,11 @@ impl Painter {
         bind(&mut pass);
         let mut emitter = 0;
         for run in &self.runs {
-            let Some(group) = textures.get(run.texture) else {
+            let group = match run.texture {
+                BACKDROP => backdrop,
+                slot => textures.get(slot),
+            };
+            let Some(group) = group else {
                 continue;
             };
             match run.scissor.map(|scissor| scissor_on(scissor, layout, size)) {

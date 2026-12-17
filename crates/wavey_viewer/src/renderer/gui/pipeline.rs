@@ -63,7 +63,8 @@ const VERTEX_ATTRIBUTES: [wgpu::VertexAttribute; 13] = wgpu::vertex_attr_array![
 
 /// Three two-bit enum ordinals in one attribute: bits 0–1 the
 /// `LineJoinMode`, 2–3 the `GradientType`, 4–5 the `GradientTileMode`: the
-/// same ordinals the shader unpacks.
+/// same ordinals the shader unpacks. Bits 6–7 are a `UIBlur`'s strength,
+/// set by `quads` on the vertices it samples the backdrop with.
 pub(super) fn mode(join: u32, kind: u32, tile: u32) -> u32 {
     (join & 3) | (kind & 3) << 2 | (tile & 3) << 4
 }

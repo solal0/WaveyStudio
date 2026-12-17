@@ -8,6 +8,7 @@ use wavey_reflection::ReflectionDatabase;
 
 use super::style::Styled;
 
+mod blur;
 mod constraints;
 mod corner;
 mod gradient;
@@ -35,6 +36,7 @@ pub(crate) use node::Screen;
 pub(in crate::scene::gui) use node::{collect_assets_of, collect_fonts_of, Group, Node, Span};
 // Reaches all the way to `renderer::gui::quads::image`, unlike `Fill`/
 // `ScaleMode` above, see the type's own doc comment.
+pub(crate) use blur::Blur;
 pub(crate) use image::{placeholder as image_placeholder, PixelRect};
 pub(crate) use layouts::Align;
 pub(super) use layouts::{layout_of, Flex, FlexItem, Grid, Layout, LineAlign, List, Page, Table};
@@ -317,6 +319,7 @@ fn element(
             is_text(database, class),
         ),
         shadows: shadow::read(dom, database, styles, instance.children()),
+        blur: blur::read(dom, database, styles, instance.children()),
         gradient: gradient::read(dom, database, styles, instance.children()),
         particles: modifiers(dom, database, instance.children(), flat::CLASS)
             .map(|emitter| flat::read(styles.properties_of(emitter), emitter.referent()))

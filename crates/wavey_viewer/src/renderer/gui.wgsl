@@ -199,7 +199,24 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         alpha *= ramp.a;
     }
 
-    let sampled = textureSample(image, image_sampler, in.uv);
+    var sampled = textureSample(image, image_sampler, in.uv);
+    // Bits 6-7: a `UIBlur`'s `Strength` plus one, the image then being the
+    // blurred frame's mip chain (`gui::backdrop`). Light, Medium and Heavy
+    // read the level whose texels are 8, 16 and 32 pixels at 1080p, softened
+    // by a 4-tap tent of their own.
+    let blur = (in.mode >> 6u) & 3u;
+    if blur != 0u {
+        let size = vec2<f32>(textureDimensions(image));
+        let top = f32(textureNumLevels(image) - 1u);
+        let lod = clamp(f32(blur) + 2.0 + log2(size.y / 1080.0), 0.0, top);
+        let d = exp2(lod) / size;
+        sampled = 0.25 * (
+            textureSampleLevel(image, image_sampler, in.uv + vec2<f32>(-d.x, -d.y), lod) +
+            textureSampleLevel(image, image_sampler, in.uv + vec2<f32>(d.x, -d.y), lod) +
+            textureSampleLevel(image, image_sampler, in.uv + vec2<f32>(-d.x, d.y), lod) +
+            textureSampleLevel(image, image_sampler, in.uv + vec2<f32>(d.x, d.y), lod));
+        sampled.a = 1.0;
+    }
     // Straight (non-premultiplied) alpha: the pipeline's blend state is
     // (SrcAlpha, OneMinusSrcAlpha), which is what Roblox's own
     // `BackgroundTransparency`/`ImageTransparency` compose as.

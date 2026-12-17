@@ -78,6 +78,9 @@ pub(crate) struct Element {
     /// Every `UIShadow`, in the order they are painted, all before the
     /// element itself.
     pub(crate) shadows: Vec<ShadowPx>,
+    /// A `UIBlur`: the backdrop behind the element, blurred, under its
+    /// background and over its shadows.
+    pub(crate) blur: Option<crate::scene::gui::plan::Blur>,
     pub(crate) gradient: Option<GradientPx>,
     /// A text object's text, drawn over the background and image.
     pub(crate) text: Option<Typeset>,
@@ -379,6 +382,7 @@ pub(in crate::scene::gui) fn emit(
             .iter()
             .map(|shadow| modifiers::shadow(shadow, rect.size()))
             .collect(),
+        blur: node.blur,
         gradient: node
             .gradient
             .as_ref()

@@ -32,11 +32,19 @@ use wavey_reflection::ReflectionDatabase;
 /// the dump, yet Studio's Insert Object lists it while the beta is on.
 pub(crate) const UI_PARTICLES_BETA_ID: &str = "ui-particles";
 
+/// Studio's "UIBlur" beta: `UIBlur` is `NotBrowsable` in the dump, listed
+/// while the beta is on.
+pub(crate) const UI_BLUR_BETA_ID: &str = "ui-blur";
+
 /// The `NotBrowsable` classes a switched-on beta lists anyway.
 pub(crate) fn beta_classes() -> impl Iterator<Item = &'static str> {
-    crate::beta::enabled(UI_PARTICLES_BETA_ID)
-        .then_some("ParticleEmitter2D")
-        .into_iter()
+    [
+        (UI_PARTICLES_BETA_ID, "ParticleEmitter2D"),
+        (UI_BLUR_BETA_ID, "UIBlur"),
+    ]
+    .into_iter()
+    .filter(|(beta, _)| crate::beta::enabled(beta))
+    .map(|(_, class)| class)
 }
 
 /// The one class that owns the services. Never a row in this Explorer, its

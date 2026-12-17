@@ -80,7 +80,11 @@ fn place() -> WeakDom {
 }
 
 /// The texture's pixels, RGBA8 in row-major order.
-fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, texture: &wgpu::Texture) -> Vec<u8> {
+pub(in crate::renderer::gui) fn read_back(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    texture: &wgpu::Texture,
+) -> Vec<u8> {
     let (width, height) = (texture.width(), texture.height());
     // A copy row has to be a multiple of 256 bytes.
     let row = (width * 4).div_ceil(256) * 256;

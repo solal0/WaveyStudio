@@ -84,6 +84,8 @@ pub(in crate::scene::gui) struct Node {
     pub(in crate::scene::gui) strokes: Vec<Stroke>,
     /// Every enabled `UIShadow`, lowest `ZIndex` first.
     pub(in crate::scene::gui) shadows: Vec<Shadow>,
+    /// The first enabled `UIBlur`.
+    pub(in crate::scene::gui) blur: Option<super::Blur>,
     pub(in crate::scene::gui) gradient: Option<Gradient>,
     /// Every `ParticleEmitter2D` child, in tree order, which is also the
     /// order their particles stack in.
@@ -112,6 +114,7 @@ impl Node {
             })
             || self.strokes.iter().any(|stroke| stroke.alpha > 0.0)
             || self.shadows.iter().any(|shadow| shadow.alpha > 0.0)
+            || self.blur.is_some()
             || !self.particles.is_empty()
             || self.text.as_ref().is_some_and(Text::visible)
             // A fixed `CanvasSize` can overflow an empty frame, and the bar

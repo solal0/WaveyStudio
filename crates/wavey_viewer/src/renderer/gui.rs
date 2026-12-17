@@ -17,6 +17,7 @@
 //! since a `UDim2`'s scale half is a fraction of the viewport.
 
 mod atlas;
+mod backdrop;
 mod gradient;
 mod group;
 mod paint;
@@ -139,6 +140,8 @@ pub(super) struct Gui {
     /// The scene pass already started this frame's particles: the overlay
     /// drawn after it moves on the same step rather than a second, tiny one.
     sims_ticked: bool,
+    /// The blurred frame `UIBlur`s sample.
+    backdrop: backdrop::Backdrop,
 }
 
 impl Gui {
@@ -201,6 +204,7 @@ impl Gui {
             enabled: quality.gui,
             viewports,
             sims: Sims::new(),
+            backdrop: backdrop::Backdrop::new(device),
             sims_ticked: false,
         };
         gui.rebuild(
@@ -353,11 +357,16 @@ impl Gui {
         self.drawn = size;
         self.lay_out(device, queue, layout, None, materials);
         self.animate(device, queue);
+        let backdrop = match self.screen.wants_backdrop() {
+            true => self.backdrop.capture(device, encoder, target),
+            false => None,
+        };
         self.screen.draw_scaled(
             encoder,
             &pipeline::encoded_view(target),
             wgpu::LoadOp::Load,
             &self.bindings,
+            backdrop,
             (layout, size),
         );
     }
@@ -880,6 +889,103 @@ mod tests {
         );
         draw(&mut gui);
         assert!(gui.scroll_target([50.0, 50.0], 1).is_none());
+    }
+
+    // A `UIBlur` softens the frame behind its parent: a hard black/white
+    // edge comes out grey under it, and stays hard where nothing blurs.
+    #[test]
+    fn a_ui_blur_softens_the_frame_behind_its_parent() {
+        let Some((device, queue)) = crate::gpu::for_tests() else {
+            return;
+        };
+        let mut quality = QualityLevel::Automatic.profile();
+        quality.gui = true;
+        let format = wgpu::TextureFormat::Rgba8UnormSrgb;
+        let material_layout = crate::renderer::material::layout(&device);
+        let materials = crate::renderer::material::Materials::new(
+            &device,
+            &queue,
+            &material_layout,
+            &Catalog::new(&WeakDom::new(), &ReflectionDatabase::embedded()),
+            &quality,
+        );
+        let mut dom = WeakDom::new();
+        let screen = dom.new_instance("ScreenGui", "ScreenGui", None);
+        dom.set_property(screen, "ScreenInsets", Variant::Enum(0))
+            .unwrap();
+        // Only the left half blurs: the edge at x = 256 is inside it.
+        let frame = dom.new_instance("Frame", "Glass", Some(screen));
+        dom.set_property(frame, "Size", udim2(384, 128)).unwrap();
+        dom.set_property(frame, "BackgroundTransparency", Variant::Float32(1.0))
+            .unwrap();
+        dom.new_instance("UIBlur", "UIBlur", Some(frame));
+        let mut gui = Gui::new(
+            &device,
+            &queue,
+            format,
+            Target {
+                format: crate::renderer::post::HDR_FORMAT,
+                samples: 1,
+            },
+            (&screens(&dom), &[]),
+            (&material_layout, &materials.bind_group),
+            &Answered::new(),
+            &Library::default(),
+            &quality,
+        );
+        let size = (512u32, 256u32);
+        let display = device.create_texture(&wgpu::TextureDescriptor {
+            label: None,
+            size: wgpu::Extent3d {
+                width: size.0,
+                height: size.1,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                | wgpu::TextureUsages::COPY_SRC
+                | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[pipeline::encoded(format)],
+        });
+        // Left half white, right half black.
+        let pixels: Vec<u8> = (0..size.0 * size.1)
+            .flat_map(|i| match i % size.0 < 256 {
+                true => [255, 255, 255, 255],
+                false => [0, 0, 0, 255],
+            })
+            .collect();
+        queue.write_texture(
+            display.as_image_copy(),
+            &pixels,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(size.0 * 4),
+                rows_per_image: Some(size.1),
+            },
+            display.size(),
+        );
+        let mut encoder = device.create_command_encoder(&Default::default());
+        gui.draw(
+            &device,
+            &queue,
+            &mut encoder,
+            &display,
+            size,
+            &materials.bind_group,
+        );
+        queue.submit(std::iter::once(encoder.finish()));
+        let read = viewport::tests::read_back(&device, &queue, &display);
+        let red = |x: u32, y: u32| read[((y * size.0 + x) * 4) as usize];
+        assert!(
+            (40..216).contains(&red(252, 64)),
+            "blurred at the edge: {}",
+            red(252, 64)
+        );
+        assert_eq!(red(252, 200), 255, "sharp below the frame");
+        assert_eq!(red(260, 200), 0, "sharp below the frame");
     }
 
     // The canvas is one screen on its own, disabled or not; the overlay is
