@@ -177,7 +177,7 @@ impl Shell {
 
     /// Puts the device's screen on the view: the same resolution the UI
     /// Editor lays out at, so the canvas and the 3D view agree.
-    fn apply_device(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn apply_device(&mut self, cx: &mut Context<Self>) {
         let Some(device) = self.device_sim.device() else {
             self.clear_viewport_screen(cx);
             self.device_restart_note(None);

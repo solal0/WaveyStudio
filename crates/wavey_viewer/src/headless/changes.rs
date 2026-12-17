@@ -19,7 +19,7 @@ use wavey_reflection::ReflectionDatabase;
 
 use super::Headless;
 use crate::capture::Offscreen;
-use crate::changes::{fold, holds_gui, Applied, Known, Rebuild, Role, Roles, Touched};
+use crate::changes::{fold, holds_gui, Applied, Known, Rebuild, Role, Roles, Touched, BULK};
 use crate::load::{Loaded, Resident, Toggles};
 use crate::scene::{descendants_of, Bounds, PartSync};
 use crate::textures;
@@ -45,6 +45,10 @@ impl Headless {
     /// before hitting such a change is simply overtaken by the rebuild.
     pub fn apply_changes(&mut self, dom: &WeakDom, changes: &[Change]) -> Result<Applied, String> {
         let touched = fold(changes);
+        if touched.len() > BULK {
+            self.reload(dom)?;
+            return Ok(Applied::Rebuilt(Rebuild::Bulk));
+        }
         let known_layers = self.loaded.scene().materials().layers();
         let mut patcher = Patcher {
             dom,

@@ -1,5 +1,5 @@
 # Local Run › player avatar
-localrun2-noob = Vous jouez avec le noob (Wavey ne se connecte pas à Roblox)
+localrun2-noob = Vous jouez avec le noob
 localrun2-playing-as = Vous jouez en tant que { $name }
 # Offline pack
 localrun2-pack-done = Votre avatar est inclus dans le paquet

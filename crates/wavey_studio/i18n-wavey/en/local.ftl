@@ -8,4 +8,4 @@ wavey-ugc-file-written = Item file written: { $path } (the mesh and its cages, a
 wavey-ugc-show-file = Show File
 
 # Insert › Character › Player: the first line of an import's download log.
-wavey-rig-route = Asset downloads: anonymous only (Wavey never signs in to Roblox)
+wavey-rig-route = Asset downloads: anonymous only

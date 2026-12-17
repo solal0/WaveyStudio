@@ -32,7 +32,8 @@ pub enum Applied {
 /// Every reason left for which an edit still rebuilds the whole scene
 /// instead of patching the instances it touched. Each variant is one
 /// remaining reason, not a catch-all: an edit that fits none of them is
-/// patched, whatever it is and however many instances it names.
+/// patched, whatever it is, unless it names so many instances ([`Rebuild::Bulk`])
+/// that one rebuild is quicker.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Rebuild {
     /// A `Sky` was edited, added or removed. Its six panels are prefiltered
@@ -52,7 +53,15 @@ pub enum Rebuild {
     /// Fetching, decoding and (for a union) carving one is a load-time path
     /// today, so only a full reload has it.
     Asset,
+    /// The log names more instances than [`BULK`]: Stop putting back a large
+    /// place hands over every part it has, and patching tens of thousands
+    /// one by one took minutes where one reload takes seconds.
+    Bulk,
 }
+
+/// How many instances one batch may name before it is rebuilt rather than
+/// patched, see [`Rebuild::Bulk`].
+pub(crate) const BULK: usize = 20_000;
 
 impl std::fmt::Display for Rebuild {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -60,6 +69,7 @@ impl std::fmt::Display for Rebuild {
             Rebuild::Sky => "a Sky changed",
             Rebuild::Materials => "a material definition changed",
             Rebuild::Asset => "an asset was never uploaded",
+            Rebuild::Bulk => "too many instances changed at once",
         })
     }
 }

@@ -57,6 +57,9 @@ impl SettingsWindow {
                     .describe(t!("wavey-about-licence-describe")),
                 Row::new(t!("settingswindow-about-licences"), div())
                     .describe(t!("settingswindow-about-licences-describe")),
+                // wavey: said once here rather than in every prompt.
+                Row::new(t!("wavey-about-roblox"), div())
+                    .describe(t!("wavey-about-roblox-describe")),
             ],
         );
         let groups = credits::groups().iter().enumerate().map(|(g, group)| {

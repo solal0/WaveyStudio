@@ -253,6 +253,12 @@ impl Shell {
             // ordinary Viewport's default look.
             self.follow_ui_screen(cx);
         }
+        if self.document == Document::UiEditor && document != Document::UiEditor {
+            // The GUI's design screen was the canvas's; the 3D view goes back
+            // to its own size (or the simulated device), or it would stay
+            // letterboxed with bars on both sides.
+            self.apply_device(cx);
+        }
         if self.document == Document::Animation && document != Document::Animation {
             self.leave_animation(cx);
             self.resume_device(cx);

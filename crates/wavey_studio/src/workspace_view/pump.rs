@@ -1060,7 +1060,16 @@ fn apply(command: Command, rendering: &mut Rendering<'_>) -> bool {
             let mut changes = changes;
             let posed = rendering.joints.solve(rendering.mirror, &changes);
             changes.extend(posed);
-            match rendering.viewer.apply_changes(rendering.mirror, &changes) {
+            let started = Instant::now();
+            let applied = rendering.viewer.apply_changes(rendering.mirror, &changes);
+            if started.elapsed() > Duration::from_secs(1) {
+                eprintln!(
+                    "waveystudio: {} changes took {:.1} s",
+                    changes.len(),
+                    started.elapsed().as_secs_f32()
+                );
+            }
+            match applied {
                 Ok(Applied::Patched) => {}
                 Ok(Applied::Rebuilt(why)) => {
                     *rendering.rebuilt = true;

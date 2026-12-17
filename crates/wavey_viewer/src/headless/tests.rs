@@ -201,3 +201,27 @@ fn a_mesh_part_streamed_out_and_back_in_draws_its_mesh_again() {
     settle(&mut headless);
     assert!(draws_mesh(&headless, 2), "the part came back as a box");
 }
+
+/// Stop on a large place hands back every part at once; patching them one
+/// by one froze the view for minutes, one rebuild does it in a go.
+#[test]
+fn a_huge_batch_rebuilds_instead_of_patching() {
+    let mut dom = WeakDom::new();
+    dom.insert(Instance::new(Ref::new(1), "Workspace", "Workspace"));
+    dom.set_parent(Ref::new(1), None);
+    let mut headless = noop_headless();
+    headless.reload(&dom).expect("reloads");
+    let log: Vec<_> = (2..crate::changes::BULK as u32 + 3)
+        .map(|r| wavey_dom::Change::Removed(Ref::new(r)))
+        .collect();
+    assert_eq!(
+        headless.apply_changes(&dom, &log).expect("applies"),
+        crate::changes::Applied::Rebuilt(crate::changes::Rebuild::Bulk)
+    );
+    assert_eq!(
+        headless
+            .apply_changes(&dom, &log[..2])
+            .expect("applies"),
+        crate::changes::Applied::Patched
+    );
+}

@@ -8,4 +8,4 @@ wavey-ugc-file-written = Fichier de l’objet écrit : { $path } (le maillage e
 wavey-ugc-show-file = Afficher le fichier
 
 # Insert › Character › Player: the first line of an import's download log.
-wavey-rig-route = Téléchargements des ressources : anonymes uniquement (Wavey ne se connecte jamais à Roblox)
+wavey-rig-route = Téléchargements des ressources : anonymes uniquement
