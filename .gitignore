@@ -26,3 +26,11 @@ docs/redesign/
 
 # tokenforge plans, cheat sheets and run state.
 /.forge/
+
+# Local tool output, never part of Wavey: the graphify knowledge graph
+# (machine paths), build/test logs kept as evidence, Python caches.
+/graphify-out/
+/docs/wavey/evidence/
+__pycache__/
+*.pyc
+*.log
