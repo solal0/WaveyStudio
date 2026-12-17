@@ -57,7 +57,10 @@ fn to_ico(bytes: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 /// An `.ico`'s pictures, each `(GRPICONDIRENTRY without its id, bytes)`.
-fn pictures(ico: &[u8]) -> Result<Vec<([u8; 12], &[u8])>, String> {
+/// One `.ico` entry: its first 12 header bytes and its picture's bytes.
+type Entry<'a> = ([u8; 12], &'a [u8]);
+
+fn pictures(ico: &[u8]) -> Result<Vec<Entry<'_>>, String> {
     let bad = || "not an .ico file".to_owned();
     let count = u16::from_le_bytes(ico.get(4..6).ok_or_else(bad)?.try_into().unwrap()) as usize;
     (0..count)

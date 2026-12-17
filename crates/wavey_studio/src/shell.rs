@@ -10,6 +10,7 @@ mod argon_sync;
 mod asset_manager;
 pub(crate) mod asset_previews;
 mod content_picker;
+pub(crate) mod roblox_account;
 mod attributes_panel;
 mod avatar_dock;
 mod bars;
@@ -437,6 +438,8 @@ pub(crate) struct Shell {
     asset_previews: asset_previews::Previews,
     /// wavey: the asset list under a focused Content field.
     content_picker: Option<content_picker::ContentPicker>,
+    /// wavey: Settings › Account's Roblox account check.
+    roblox_account: roblox_account::AccountStatus,
     /// The Find in Place dock's fields and results; see `shell::find_in_place`.
     find_place: find_in_place::FindInPlace,
     /// The MicroProfiler dock's held frames and ScriptProfiler view; see
@@ -1099,6 +1102,7 @@ impl Shell {
             asset_manager: asset_manager::AssetManager::default(),
             asset_previews: Default::default(),
             content_picker: None,
+            roblox_account: Default::default(),
             find_place: find_in_place::FindInPlace::default(),
             profiler: profiler_dock::ProfilerDock::default(),
             remote_inspector: Default::default(),

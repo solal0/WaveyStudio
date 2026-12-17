@@ -94,7 +94,8 @@ pub(crate) struct Videos {
     pub fetcher: Option<Arc<dyn AssetFetcher>>,
     /// Record or replay: when loads land.
     pub(crate) gate: Option<crate::replay::Gate>,
-    loads: HashMap<u64, Load>,
+    /// By [`load_key`]: a Roblox id, or a project file's `wavey://` URI.
+    loads: HashMap<String, Load>,
     clocks: HashMap<Ref, Clock>,
     known: BTreeSet<Ref>,
     /// Signals a write queued, for the next step.
@@ -168,6 +169,41 @@ fn absolute_size(dom: &WeakDom, r: Ref) -> [f32; 2] {
     }
 }
 
+/// What a video URI loads from: a Roblox id, or (wavey) a project's own
+/// video file, which never needs fetching.
+enum Source {
+    Id(u64),
+    Project(String, Option<String>),
+}
+
+fn source(uri: &str) -> Option<Source> {
+    if let Some(id) = content_id(uri) {
+        return Some(Source::Id(id));
+    }
+    match wavey_assets::AssetRef::parse(uri).ok()? {
+        wavey_assets::AssetRef::Wavey { guid, key } => Some(Source::Project(guid, key)),
+        _ => None,
+    }
+}
+
+/// `loads`' key: the id as text (what replays record), else the URI.
+fn load_key(source: &Source, uri: &str) -> String {
+    match source {
+        Source::Id(id) => id.to_string(),
+        Source::Project(..) => uri.trim().to_owned(),
+    }
+}
+
+/// A project video, read from its mounted project.
+fn read_project(guid: &str, key: Option<&str>) -> Result<Movie, String> {
+    let uri = wavey_assets::project::uri(guid, key);
+    let bytes = match wavey_assets::project::read(guid, key) {
+        Some(read) => read.map_err(|e| format!("{uri}: {e}"))?,
+        None => return Err(format!("{uri}: no open project has it")),
+    };
+    picture::demux(&bytes).map_err(|e| format!("{uri}: {e}"))
+}
+
 fn fetch(id: u64, fetcher: Option<Arc<dyn AssetFetcher>>) -> Result<Movie, String> {
     let fetcher = fetcher.ok_or_else(|| format!("video {id} is not cached and we are offline"))?;
     let bytes = fetcher.fetch_id(id).map_err(|e| e.to_string())?;
@@ -185,29 +221,40 @@ impl Videos {
     /// The video `r` shows, asking for it the first time; `Err` once it
     /// failed to load.
     fn info(&mut self, dom: &WeakDom, r: Ref) -> Option<Result<Arc<Movie>, ()>> {
-        let id = content_id(&video_uri(dom, r))?;
+        let uri = video_uri(dom, r);
+        let source = source(&uri)?;
+        let id = load_key(&source, &uri);
         if let Some(Load::Pending(receiver)) = self.loads.get(&id) {
             if let Some(done) =
                 crate::replay::Gate::take(&self.gate, || format!("video:{id}"), receiver)
             {
                 let load = done.map_or(Load::Failed, |m| Load::Ready(Arc::new(m)));
-                self.loads.insert(id, load);
+                self.loads.insert(id.clone(), load);
             }
         }
         if !self.loads.contains_key(&id) {
-            let cached = crate::replay::cached(self.fetcher.as_ref(), id);
-            let load = match cached.as_deref().and_then(|b| picture::demux(b).ok()) {
-                Some(movie) => Load::Ready(Arc::new(movie)),
-                None => {
-                    let (send, receive) = mpsc::channel();
-                    let fetcher = self.fetcher.clone();
-                    std::thread::spawn(move || {
-                        let _ = send.send(fetch(id, fetcher));
-                    });
-                    Load::Pending(receive)
+            let load = match source {
+                // wavey: a project's file is on disk, read and demuxed now.
+                Source::Project(guid, key) => match read_project(&guid, key.as_deref()) {
+                    Ok(movie) => Load::Ready(Arc::new(movie)),
+                    Err(_) => Load::Failed,
+                },
+                Source::Id(number) => {
+                    let cached = crate::replay::cached(self.fetcher.as_ref(), number);
+                    match cached.as_deref().and_then(|b| picture::demux(b).ok()) {
+                        Some(movie) => Load::Ready(Arc::new(movie)),
+                        None => {
+                            let (send, receive) = mpsc::channel();
+                            let fetcher = self.fetcher.clone();
+                            std::thread::spawn(move || {
+                                let _ = send.send(fetch(number, fetcher));
+                            });
+                            Load::Pending(receive)
+                        }
+                    }
                 }
             };
-            self.loads.insert(id, load);
+            self.loads.insert(id.clone(), load);
         }
         match self.loads.get(&id)? {
             Load::Ready(movie) => Some(Ok(movie.clone())),
@@ -218,7 +265,8 @@ impl Videos {
 
     /// `LoadAsync`: the asset, waiting for it a while.
     fn load_now(&mut self, dom: &WeakDom, r: Ref) -> bool {
-        let Some(id) = content_id(&video_uri(dom, r)) else {
+        let uri = video_uri(dom, r);
+        let Some(id) = source(&uri).map(|source| load_key(&source, &uri)) else {
             return false;
         };
         if self.info(dom, r).is_none() {
@@ -601,6 +649,22 @@ mod tests {
         out.push(0x80 | data.len() as u8);
         out.extend_from_slice(data);
         out
+    }
+
+    #[test]
+    fn a_video_names_a_roblox_id_or_a_project_file() {
+        let id = "rbxassetid://5608321996";
+        assert!(matches!(source(id), Some(Source::Id(5608321996))));
+        assert_eq!(load_key(&source(id).unwrap(), id), "5608321996");
+        let file = wavey_assets::project::uri("6f1d7c2a-3b9e-4a52-8d07-1c4e9b3a5f10", None);
+        let Some(Source::Project(guid, None)) = source(&file) else {
+            panic!("{file} is a project video");
+        };
+        assert_eq!(guid, "6f1d7c2a-3b9e-4a52-8d07-1c4e9b3a5f10");
+        assert_eq!(load_key(&source(&file).unwrap(), &file), file);
+        // Not mounted here: it fails to load, it doesn't wait for a download.
+        assert!(read_project(&guid, None).is_err());
+        assert!(source("").is_none());
     }
 
     #[test]

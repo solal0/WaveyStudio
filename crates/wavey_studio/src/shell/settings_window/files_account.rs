@@ -1,8 +1,9 @@
 //! The Files & recovery and Account pages: Auto-Recovery, updates, the
-//! offline switch and Discord Rich Presence. Wavey signs in to no Roblox
-//! account and keeps no Roblox key.
+//! offline switch, the owner's Roblox account (an Open Cloud key, D-27)
+//! and Discord Rich Presence.
 
 use gpui_kit::component::h_flex;
+use gpui_kit::component::input::Input;
 use gpui_kit::component::slider::{SliderEvent, SliderState, SliderValue};
 use gpui_kit::*;
 
@@ -249,6 +250,7 @@ impl SettingsWindow {
                         .changed(offline, |shell, cx| shell.set_offline(false, cx))
                 }],
             ),
+            self.roblox_account_section(cx),
             {
                 let enabled = self.shell.read(cx).discord.is_some();
                 let hide = self.shell.read(cx).discord_hide_names;
@@ -280,5 +282,66 @@ impl SettingsWindow {
                 )
             },
         ]
+    }
+
+    /// The owner's Roblox account: a key field and Connect, or who it is
+    /// and Disconnect.
+    fn roblox_account_section(&mut self, cx: &mut Context<Self>) -> Section {
+        use crate::shell::roblox_account::AccountStatus;
+        let status = self.shell.read(cx).roblox_account.clone();
+        let row = if wavey_web::account::connected() && status != AccountStatus::Checking {
+            let who = match &status {
+                AccountStatus::Checked(info) => match info.user_id {
+                    Some(id) => t!("wavey-account-connected-as", user = id, key = info.name.clone()),
+                    None => t!("wavey-account-connected-key", key = info.name.clone()),
+                },
+                _ => t!("wavey-account-connected").to_owned(),
+            };
+            let warn = matches!(&status, AccountStatus::Checked(info) if !info.can_download);
+            Row::new(
+                t!("wavey-account-roblox"),
+                secondary_button("roblox-disconnect", "log-out", t!("wavey-account-disconnect"))
+                    .on_click(self.set(|shell, cx| shell.disconnect_roblox(cx))),
+            )
+            .describe(if warn {
+                format!("{who}\n{}", t!("wavey-account-no-scope"))
+            } else {
+                who
+            })
+        } else {
+            let field = self.roblox_key.clone();
+            let connect_field = field.clone();
+            let shell = self.shell.clone();
+            let control = h_flex()
+                .gap(px(8.))
+                .items_center()
+                .child(
+                    h_flex()
+                        .w(px(220.))
+                        .h(px(30.))
+                        .px(px(10.))
+                        .items_center()
+                        .border_1()
+                        .border_color(crate::tokens::border2())
+                        .rounded(px(6.))
+                        .bg(crate::tokens::dock())
+                        .child(Input::new(&field).appearance(false)),
+                )
+                .child(
+                    secondary_button("roblox-connect", "log-in", t!("wavey-account-connect"))
+                        .on_click(move |_, window, cx| {
+                            let key = connect_field.read(cx).value().to_string();
+                            connect_field.update(cx, |state, cx| state.set_value("", window, cx));
+                            shell.update(cx, |shell, cx| shell.connect_roblox(key, cx));
+                        }),
+                );
+            let describe = match status {
+                AccountStatus::Checking => t!("wavey-account-checking").to_owned(),
+                AccountStatus::Failed(err) => t!("wavey-account-failed", error = err),
+                _ => t!("wavey-account-describe").to_owned(),
+            };
+            Row::new(t!("wavey-account-roblox"), control).describe(describe)
+        };
+        Section::new(t!("wavey-account-section"), vec![row])
     }
 }

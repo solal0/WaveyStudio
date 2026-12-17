@@ -4,9 +4,9 @@
 //! asks for by user id (`GetHumanoidDescriptionFromUserId`,
 //! `ApplyDescription`) come from the public avatar endpoint, built the way
 //! Insert › Rig › Player builds one, onto our own rig, and are cached under
-//! `cache_root()/avatars/` (`<user>/avatar.json`, `<user>/user.json`) for
-//! when Roblox can't be reached; every asset worn goes to the shared asset
-//! cache (`wavey_assets`).
+//! `cache_root()/avatars/` (`<user>/avatar.json`, `<user>/user.json`):
+//! asked for once, then played from there; every asset worn goes to the
+//! shared asset cache (`wavey_assets`).
 
 use std::collections::HashMap;
 use std::fs;
@@ -373,9 +373,10 @@ fn colors_of(dom: &WeakDom, description: Ref) -> BodyColors {
 impl wavey_sim::Avatars for StudioAvatars {
     fn description(&self, user_id: i64) -> Result<WeakDom, String> {
         let user = u64::try_from(user_id).map_err(|_| format!("User {user_id} has no avatar"))?;
-        let fetched = match self.online(user) {
-            Ok(fetched) => fetched,
-            Err(why) => self.cached(user).ok_or(why)?,
+        // wavey: fetched once and kept (A-7): the kept avatar plays.
+        let fetched = match self.cached(user) {
+            Some(fetched) => fetched,
+            None => self.online(user)?,
         };
         description_of(&fetched)
     }

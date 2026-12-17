@@ -189,6 +189,10 @@ impl Importer for Raw {
             Family::AudioOther => Some("this audio format isn't decoded"),
             Family::FontOther => Some("only TTF and OTF fonts are loaded"),
             Family::Model3d => Some("this 3D format isn't converted; export glTF, OBJ or FBX"),
+            // wavey: MP4, MOV, AVI: a VideoFrame plays WebM.
+            _ if format.starts_with("video.") => {
+                Some("a VideoFrame plays WebM (VP8 or VP9) only; convert it to .webm")
+            }
             _ => None,
         };
         if let Some(note) = note {
@@ -492,6 +496,16 @@ mod tests {
             run("b.png", &png(1, 1, 255)).1.unwrap().info["alpha"],
             false
         );
+    }
+
+    #[test]
+    fn webm_is_a_video_and_mp4_says_to_convert() {
+        let webm = [0x1A, 0x45, 0xDF, 0xA3, 0x42, 0x82, 0x84, b'w', b'e', b'b', b'm'];
+        assert_eq!(run("clip.webm", &webm).1.unwrap().kind, Kind::Video);
+        let mp4 = [0, 0, 0, 24, b'f', b't', b'y', b'p', b'i', b's', b'o', b'm'];
+        let out = run("clip.mp4", &mp4).1.unwrap();
+        assert_eq!(out.kind, Kind::Data);
+        assert!(out.warnings[0].contains(".webm"), "{:?}", out.warnings);
     }
 
     #[test]

@@ -471,7 +471,7 @@ pub(crate) fn pending(part: &PartData) -> Option<Pending> {
     let fidelity = Fidelity::from_name(&part.fidelity);
     let geometry = geometry_of(part)?;
     let waiting = locked(&PENDING).contains(&(geometry.id, fidelity));
-    waiting.then(|| Pending {
+    waiting.then_some(Pending {
         geometry,
         size: [part.size.x, part.size.y, part.size.z],
         fidelity,

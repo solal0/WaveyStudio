@@ -68,15 +68,15 @@ pub(crate) fn for_theme(pack: &ThemePack) -> Option<IconOverlay> {
     })
 }
 
-/// Every installed Roblox version folder holding `file`, newest first.
-fn install_with(file: &str) -> Option<PathBuf> {
+/// The newest installed Roblox version folder holding every one of `files`.
+fn install_with(files: &[&str]) -> Option<PathBuf> {
     let versions = PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
         .join("Roblox")
         .join("Versions");
     let mut found: Vec<(std::time::SystemTime, PathBuf)> = std::fs::read_dir(versions)
         .ok()?
         .flatten()
-        .filter(|entry| entry.path().join(file).exists())
+        .filter(|entry| files.iter().all(|file| entry.path().join(file).exists()))
         .map(|entry| {
             let modified = entry
                 .metadata()
@@ -92,7 +92,7 @@ fn install_with(file: &str) -> Option<PathBuf> {
 /// `Class@2x.png` (or `Class.png`) for every class Studio draws, in `mode`.
 fn modern(mode: &str) -> Option<IconOverlay> {
     let folder = format!("content/studio_svg_textures/Shared/InsertableObjects/{mode}/Standard");
-    let dir = install_with(&folder)?.join(folder);
+    let dir = install_with(&[&folder])?.join(folder);
     let mut files = HashMap::new();
     for entry in std::fs::read_dir(dir).ok()?.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
@@ -116,8 +116,11 @@ fn modern(mode: &str) -> Option<IconOverlay> {
 }
 
 /// The classic strip, one 16-pixel tile per `ExplorerImageIndex`.
+const CLASSIC_FILES: [&str; 2] = ["content/textures/ClassImages.PNG", "ReflectionMetadata.xml"];
+
 fn classic() -> Option<IconOverlay> {
-    let root = install_with("content/textures/ClassImages.PNG")?;
+    // A Player install has the strip but not the metadata: Studio's only.
+    let root = install_with(&CLASSIC_FILES)?;
     let metadata = std::fs::read_to_string(root.join("ReflectionMetadata.xml")).ok()?;
     let sheet = image::open(root.join("content/textures/ClassImages.PNG"))
         .ok()?
@@ -221,7 +224,7 @@ mod tests {
     // Only where Roblox is installed: the strip slices into real tiles.
     #[test]
     fn the_local_install_yields_classic_icons_when_present() {
-        if install_with("content/textures/ClassImages.PNG").is_none() {
+        if install_with(&CLASSIC_FILES).is_none() {
             return;
         }
         let overlay = classic().expect("an install with the strip slices");

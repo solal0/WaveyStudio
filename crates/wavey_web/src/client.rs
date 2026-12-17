@@ -1,5 +1,5 @@
 //! HTTP plumbing shared by every endpoint module. Every request is
-//! anonymous: Wavey sends no API key and no Roblox sign-in, ever.
+//! anonymous, but asset delivery's keyed retry (see `crate::account`).
 
 use std::time::Duration;
 
@@ -15,6 +15,8 @@ pub struct Client {
     /// local mock in tests.
     pub(crate) asset_root: Option<String>,
     apis_root: String,
+    /// A key for this client only (tests); else the connected account's.
+    pub(crate) api_key: Option<String>,
 }
 
 /// A response reduced to what every endpoint needs to make its own
@@ -44,6 +46,7 @@ impl Client {
             agent: config.into(),
             asset_root: None,
             apis_root: "https://apis.roblox.com".to_string(),
+            api_key: None,
         }
     }
 

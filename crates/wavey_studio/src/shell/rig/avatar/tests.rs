@@ -367,7 +367,7 @@ fn the_rig_type_override_converts_in_both_directions() {
 #[test]
 fn download_errors_are_specific() {
     let auth = WebError::AuthRequired { asset_id: 1 };
-    assert!(download_error(&auth).contains("doesn't sign in"));
+    assert!(download_error(&auth).contains("connect a Roblox account"));
     let gone = WebError::Http {
         status: 404,
         url: String::new(),

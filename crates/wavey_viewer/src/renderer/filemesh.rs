@@ -552,6 +552,8 @@ fn build(
     // wavey: the coarser levels after the full mesh, in the same buffer; a
     // posed mesh is always drawn whole.
     let coarser = (!rigged).then(|| crate::lod::of(asset)).flatten();
+    // The finest LOD's range; coarser ones are pushed after it.
+    #[allow(clippy::single_range_in_vec_init)]
     let mut lods = vec![0..count];
     let indices: std::borrow::Cow<'_, [u32]> = match &coarser {
         Some(coarser) => {

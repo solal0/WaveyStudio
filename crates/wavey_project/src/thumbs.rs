@@ -84,7 +84,7 @@ pub fn mesh_picture(meshes: &[wavey_mesh::Mesh], size: u32) -> Option<image::Rgb
     };
     let mut triangles = Vec::new();
     for mesh in meshes {
-        for tri in mesh.indices.chunks_exact(3) {
+        for tri in mesh.indices.as_chunks::<3>().0 {
             let corner = |i: u32| mesh.vertices.get(i as usize).map(|v| view(v.position));
             if let (Some(a), Some(b), Some(c)) = (corner(tri[0]), corner(tri[1]), corner(tri[2])) {
                 triangles.push([a, b, c]);

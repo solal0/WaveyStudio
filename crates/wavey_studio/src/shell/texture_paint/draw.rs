@@ -98,7 +98,7 @@ impl Mask {
         let x1 = ((at[0] + radius).ceil() as i64).min(i64::from(w) - 1);
         let y1 = ((at[1] + radius).ceil() as i64).min(i64::from(h) - 1);
         (x1 >= i64::from(x0) && y1 >= i64::from(y0) && x0 < w && y0 < h)
-            .then(|| [x0, y0, x1 as u32, y1 as u32])
+            .then_some([x0, y0, x1 as u32, y1 as u32])
     }
 
     /// A round dab: full inside `hardness` of its radius, fading to nothing

@@ -47,6 +47,15 @@ fn project_kind(property: &str) -> wavey_project::Kind {
     }
 }
 
+/// Whether property `name` names an asset the picker can list: an image,
+/// a mesh, a sound, an animation or a video (`VideoFrame.Video`), as a
+/// `…Id` string or a `…Content`.
+pub(super) fn takes_asset(name: &str) -> bool {
+    let base = name.strip_suffix("Content").unwrap_or(name);
+    super::image_size::is_image_property(name)
+        || matches!(base, "MeshId" | "Mesh" | "SoundId" | "Sound" | "AnimationId" | "Animation" | "Video")
+}
+
 /// `choices` whose name or detail holds every word of `query`.
 pub(crate) fn matching<'a>(choices: &'a [Choice], query: &str) -> Vec<&'a Choice> {
     let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
@@ -261,6 +270,11 @@ mod tests {
         assert_eq!(project_kind("TextureID"), wavey_project::Kind::Texture);
         assert_eq!(project_kind("Image"), wavey_project::Kind::Texture);
         assert_eq!(project_kind("SoundId"), wavey_project::Kind::Audio);
+        assert_eq!(project_kind("Video"), wavey_project::Kind::Video);
+        for name in ["Image", "TextureID", "MeshId", "MeshContent", "SoundId", "Video", "VideoContent"] {
+            assert!(super::takes_asset(name), "{name}");
+        }
+        assert!(!super::takes_asset("Name"));
         let choice = |name: &str, detail: &str| Choice {
             name: name.into(),
             detail: detail.into(),

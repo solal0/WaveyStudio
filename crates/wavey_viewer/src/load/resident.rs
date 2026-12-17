@@ -139,7 +139,6 @@ impl Resident {
     /// same load. A streaming one answers only from memory, queues whatever
     /// is missing and reports its warnings through [`Resident::poll`]
     /// instead.
-
     pub(crate) fn images(
         &mut self,
         references: &[AssetRef],
@@ -387,7 +386,7 @@ impl Identical {
         self.shared += 1;
         // Recounted now and then rather than on every drop, which nothing
         // here sees: dropped images only leave the count on the next prune.
-        if self.shared % 1024 == 0 {
+        if self.shared.is_multiple_of(1024) {
             self.prune();
         }
         image

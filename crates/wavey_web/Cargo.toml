@@ -1,7 +1,7 @@
 [package]
 name = "wavey_web"
 version = "0.1.0"
-description = "Anonymous downloads of public Roblox content: asset bytes, thumbnails, avatars, public game and user facts. No API key, no sign-in."
+description = "Downloads of Roblox content: asset bytes, thumbnails, avatars, public game and user facts. Anonymous, plus the owner's own Open Cloud key for assets they may use."
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -12,3 +12,6 @@ wavey_net = { path = "../wavey_net" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Credentials"] }

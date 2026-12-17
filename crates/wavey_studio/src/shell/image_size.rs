@@ -62,7 +62,7 @@ const IMAGE_PROPERTIES: [&str; 34] = [
     "ResolvedImage",
 ];
 
-fn is_image_property(name: &str) -> bool {
+pub(super) fn is_image_property(name: &str) -> bool {
     let base = name.strip_suffix("Content").unwrap_or(name);
     base.starts_with("Skybox") || IMAGE_PROPERTIES.contains(&base)
 }

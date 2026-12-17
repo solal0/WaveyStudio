@@ -1,5 +1,5 @@
 # Local Run › player avatar
-localrun2-noob = Playin’ as the noob (Wavey don’t sign in to Roblox)
+localrun2-noob = Playin’ as the noob
 localrun2-playing-as = Playin’ as { $name }
 # Offline pack
 localrun2-pack-done = Yer avatar be packed

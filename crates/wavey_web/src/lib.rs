@@ -1,10 +1,12 @@
 //! Anonymous downloads of public Roblox content, for the Roblox content a
 //! game uses (spec D-24): asset bytes from asset delivery, thumbnails and
 //! icons, avatars, public game listings, user and group names, and the
-//! Creator Store's public item facts. Wavey holds no Roblox credentials: no
-//! API key and no sign-in, so nothing here writes to Roblox or reads what
-//! isn't public. See [`Client`].
+//! Creator Store's public item facts. Anonymous, unless the owner connected
+//! their own Roblox account with an Open Cloud key (see [`account`]): then
+//! an asset the anonymous route refuses is asked for with it. Nothing here
+//! writes to Roblox. See [`Client`].
 
+pub mod account;
 mod asset_owners;
 mod assets;
 mod avatar;

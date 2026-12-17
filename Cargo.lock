@@ -9880,6 +9880,7 @@ dependencies = [
 name = "wavey_build"
 version = "1.1.0"
 dependencies = [
+ "image",
  "serde_json",
  "tempfile",
  "wavey_assets",
@@ -9891,6 +9892,7 @@ dependencies = [
  "wavey_project",
  "wavey_reflection",
  "wavey_sim",
+ "windows-sys 0.61.2",
  "zip",
 ]
 
@@ -10356,6 +10358,7 @@ dependencies = [
  "thiserror 2.0.20",
  "ureq",
  "wavey_net",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

@@ -93,7 +93,8 @@ impl Shell {
                 let tab_index = self.tab_order.next();
                 let (widget, error) = self.edit_row(row, kind, window, cx);
                 // wavey: a Content field lists the assets it can take.
-                let picker = match (&widget, object_pick) {
+                let lists = object_pick || super::content_picker::takes_asset(&row.name);
+                let picker = match (&widget, lists && !row.mixed) {
                     (super::edit::RowEditor::Text(field), true) => {
                         let field = field.clone();
                         self.content_picker(&row.name, &field, window, cx)
@@ -215,7 +216,9 @@ impl Shell {
                 // Beside the field: an image's resolution, and a Content
                 // row's way into Object mode.
                 let size = self.image_size_label(row, cx);
-                let (control, composite, error) = if object_pick || size.is_some() {
+                // Wrapped whenever it may list assets, so focusing the field
+                // doesn't change the row's shape under it.
+                let (control, composite, error) = if object_pick || size.is_some() || lists {
                     // A refused pick has no field of its own to hold it.
                     let picked = self.edits.ref_pick.error_for(&row.name).map(str::to_owned);
                     let pick = object_pick.then(|| self.object_pick_button(&row.name, cx));

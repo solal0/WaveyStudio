@@ -1,8 +1,7 @@
 //! Published animations played by `AnimationId`. assetdelivery serves them as
-//! ordinary `.rbxm` models, so they are read like any other model. Each play
-//! downloads afresh, since an owner can overwrite an animation under the same
-//! id; the shared asset cache keeps the latest copy for when the download
-//! fails.
+//! ordinary `.rbxm` models, so they are read like any other model. wavey:
+//! downloaded once: the shared asset cache's copy plays from then on, like
+//! every other Roblox content (A-7), even if its owner later overwrites it.
 
 use gpui_kit::Context;
 use wavey_animation::import::asset::{clip_from_model, content_id};
@@ -15,35 +14,34 @@ use crate::anim_editor::place;
 use crate::shell::chrome::Document;
 use crate::shell::Shell;
 
-/// The clip for a published animation as Roblox serves it now. A download
-/// that decodes replaces the cache's copy when it differs from it; one that
-/// fails (offline, refused, or not an animation) falls back to that copy.
+/// The clip for a published animation: the cache's copy when it decodes,
+/// else a download, kept when it decodes.
 pub(super) fn fetch_clip_with(
     cache: Option<&AssetCache>,
     id: u64,
     download: impl FnOnce(u64) -> Result<Vec<u8>, String>,
 ) -> Result<Clip, String> {
     let name = id.to_string();
-    let cached = cache.and_then(|c| c.get_id(id));
-    let fresh = download(id).and_then(|bytes| {
-        let clip = clip_from_model(&bytes, &name).map_err(|e| e.to_string())?;
-        Ok((bytes, clip))
-    });
-    match fresh {
-        Ok((bytes, clip)) => {
-            if let Some(cache) = cache.filter(|_| cached.as_deref() != Some(&bytes[..])) {
-                let _ = cache.put_id(id, &bytes);
-            }
-            Ok(clip)
-        }
-        Err(e) => cached
-            .and_then(|bytes| clip_from_model(&bytes, &name).ok())
-            .ok_or_else(|| t!("animation4-published-error", id = id, error = e)),
+    let kept = cache
+        .and_then(|c| c.get_id(id))
+        .and_then(|bytes| clip_from_model(&bytes, &name).ok());
+    if let Some(clip) = kept {
+        return Ok(clip);
     }
+    let (bytes, clip) = download(id)
+        .and_then(|bytes| {
+            let clip = clip_from_model(&bytes, &name).map_err(|e| e.to_string())?;
+            Ok((bytes, clip))
+        })
+        .map_err(|e| t!("animation4-published-error", id = id, error = e))?;
+    if let Some(cache) = cache {
+        let _ = cache.put_id(id, &bytes);
+    }
+    Ok(clip)
 }
 
-/// Blocking: downloads (anonymously, then through the stored Open Cloud key
-/// if Roblox refuses), falling back to the shared cache.
+/// Blocking: the shared cache's copy, else a download (anonymously, then
+/// with the owner's Open Cloud key if Roblox refuses).
 pub(in crate::shell) fn fetch_clip(id: u64) -> Result<Clip, String> {
     let cache = AssetCache::new(None).ok();
     fetch_clip_with(cache.as_ref(), id, |id| {
@@ -156,42 +154,28 @@ mod tests {
     }
 
     #[test]
-    fn an_overwritten_animation_replaces_the_cached_copy() {
-        let (cache, dir) = temp_cache("overwritten");
-        cache.put_id(7, &model_bytes()).unwrap();
+    fn a_kept_animation_is_never_downloaded_again() {
+        let (cache, dir) = temp_cache("kept");
+        cache.put_id(8, &model_bytes()).unwrap();
+        let calls = Cell::new(0);
+        let clip = fetch_clip_with(Some(&cache), 8, |_| {
+            calls.set(calls.get() + 1);
+            Ok(other_model_bytes())
+        })
+        .unwrap();
+        assert_eq!((calls.get(), clip.keyframes.len()), (0, 1));
+        assert_eq!(cache.get_id(8), Some(model_bytes()));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_kept_copy_that_does_not_decode_is_replaced() {
+        let (cache, dir) = temp_cache("broken");
+        cache.put_id(7, b"junk").unwrap();
         let now = other_model_bytes();
         let clip = fetch_clip_with(Some(&cache), 7, |_| Ok(now.clone())).unwrap();
         assert_eq!(clip.keyframes.len(), 2);
         assert_eq!(cache.get_id(7), Some(now));
-        let _ = std::fs::remove_dir_all(dir);
-    }
-
-    #[test]
-    fn an_unchanged_animation_still_downloads() {
-        let (cache, dir) = temp_cache("unchanged");
-        let bytes = model_bytes();
-        cache.put_id(8, &bytes).unwrap();
-        let calls = Cell::new(0);
-        fetch_clip_with(Some(&cache), 8, |_| {
-            calls.set(calls.get() + 1);
-            Ok(bytes.clone())
-        })
-        .unwrap();
-        assert_eq!(calls.get(), 1);
-        assert_eq!(cache.get_id(8), Some(bytes));
-        let _ = std::fs::remove_dir_all(dir);
-    }
-
-    #[test]
-    fn a_failed_download_plays_the_cached_copy() {
-        let (cache, dir) = temp_cache("offline");
-        cache.put_id(9, &model_bytes()).unwrap();
-        let clip = fetch_clip_with(Some(&cache), 9, |_| Err("offline".into())).unwrap();
-        assert_eq!(clip.keyframes.len(), 1);
-        // A download that is not an animation does not displace it either.
-        let clip = fetch_clip_with(Some(&cache), 9, |_| Ok(b"junk".to_vec())).unwrap();
-        assert_eq!(clip.keyframes.len(), 1);
-        assert_eq!(cache.get_id(9), Some(model_bytes()));
         let _ = std::fs::remove_dir_all(dir);
     }
 

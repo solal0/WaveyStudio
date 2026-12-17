@@ -77,16 +77,15 @@ impl AssetResolver {
         &self.cache
     }
 
-    /// A thumbnail changes (a new avatar, a new icon), so the web answers
-    /// first; the copy kept from the last answer stands in when it can't.
+    /// wavey: like an id, fetched once and kept (A-7); a newer avatar or
+    /// icon shows only once the kept copy is cleared.
     fn resolve_thumb(&self, spec: &str) -> Result<Vec<u8>, AssetError> {
-        match self.fetcher.fetch_thumb(spec) {
-            Ok(bytes) => {
-                self.cache.put_thumb(spec, &bytes)?;
-                Ok(bytes)
-            }
-            Err(err) => self.cache.get_thumb(spec).ok_or(err.into()),
+        if let Some(bytes) = self.cache.get_thumb(spec) {
+            return Ok(bytes);
         }
+        let bytes = self.fetcher.fetch_thumb(spec)?;
+        self.cache.put_thumb(spec, &bytes)?;
+        Ok(bytes)
     }
 
     fn resolve_id(&self, id: u64) -> Result<Vec<u8>, AssetError> {

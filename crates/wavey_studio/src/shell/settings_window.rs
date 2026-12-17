@@ -68,6 +68,8 @@ pub(crate) struct SettingsWindow {
     /// The saved layout being renamed in place, and its name field.
     renaming_layout: Option<String>,
     layout_rename: Entity<InputState>,
+    /// wavey: Account's Open Cloud key field, masked.
+    roblox_key: Entity<InputState>,
     sliders: viewport::Sliders,
     /// Viewport › Advanced's calibration fields.
     calibration: viewport::CalibrationFields,
@@ -247,6 +249,11 @@ impl SettingsWindow {
             },
         ));
         let layout_rename = cx.new(|cx| InputState::new(window, cx));
+        let roblox_key = cx.new(|cx| {
+            InputState::new(window, cx)
+                .masked(true)
+                .placeholder(t!("wavey-account-key-placeholder"))
+        });
         subscriptions.push(cx.subscribe_in(
             &layout_rename,
             window,
@@ -285,6 +292,7 @@ impl SettingsWindow {
             layout_name,
             renaming_layout: None,
             layout_rename,
+            roblox_key,
             sliders,
             calibration,
             search_counts: Vec::new(),

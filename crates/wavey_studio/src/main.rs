@@ -318,6 +318,8 @@ fn main() {
     // here on: every window reads it there, and Settings › Account writes
     // it there and to disk.
     wavey_net::set_forced(settings.offline);
+    // wavey: the owner's Roblox account, if they connected one (D-27).
+    shell::roblox_account::load_saved_key();
     // Before anything builds the reflection database, which the cached
     // newer API dump has to reach first.
     live_dump::startup();

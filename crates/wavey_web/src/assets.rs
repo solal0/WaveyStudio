@@ -1,6 +1,7 @@
-//! Asset bytes from `assetdelivery.roblox.com`, anonymously: public assets
-//! only. Wavey has no Roblox credentials (no API key, no sign-in), so an
-//! asset that needs one is reported as such and never fetched another way.
+//! Asset bytes from `assetdelivery.roblox.com`, anonymously: public assets.
+//! One the anonymous route refuses is asked for again through Open Cloud's
+//! asset delivery when the owner connected their account (`crate::account`),
+//! and is otherwise reported as needing it.
 
 use crate::client::{Client, RawResponse};
 use crate::error::{self, WebError};
@@ -18,6 +19,37 @@ impl Client {
     }
 
     pub fn asset(&self, asset_id: u64) -> Result<AssetContent, WebError> {
+        // Read per call: an account connected after this client was made counts.
+        let key = self.api_key.clone().or_else(crate::account::api_key);
+        match (self.anonymous_asset(asset_id), key) {
+            (Err(WebError::AuthRequired { .. }), Some(key)) => self.keyed_asset(asset_id, &key),
+            (got, _) => got,
+        }
+    }
+
+    /// Open Cloud's asset delivery with the owner's key: a JSON answer
+    /// naming the CDN location, as the anonymous redirect does.
+    fn keyed_asset(&self, asset_id: u64, key: &str) -> Result<AssetContent, WebError> {
+        let url = self.apis_url(&format!("/asset-delivery-api/v1/assetId/{asset_id}"));
+        let first = self.get_with(&url, false, |req| req.header("x-api-key", key))?;
+        if is_auth_required(first.status) {
+            return Err(WebError::AuthRequired { asset_id });
+        }
+        if !(200..300).contains(&first.status) {
+            return Err(error::error_for_status(&url, first.status, &first.headers));
+        }
+        let answer: serde_json::Value = serde_json::from_slice(&first.body)
+            .map_err(|e| WebError::UnexpectedShape(e.to_string()))?;
+        let location = answer["location"]
+            .as_str()
+            .ok_or_else(|| WebError::UnexpectedShape("no location in the answer".to_string()))?
+            .to_string();
+        let asset_type_id = answer["assetTypeId"].as_u64().map(|id| id as u32);
+        let cdn = self.get_raw(&location, true)?;
+        finish(&location, cdn, asset_type_id)
+    }
+
+    fn anonymous_asset(&self, asset_id: u64) -> Result<AssetContent, WebError> {
         let url = format!("{}?id={asset_id}", self.anonymous_root());
         // Follow the 302 ourselves (rather than let ureq auto-follow) so we
         // can read the `Roblox-AssetTypeId` header off the redirect, which is
@@ -236,7 +268,7 @@ mod tests {
                 let n = stream.read(&mut buf).unwrap_or(0);
                 let head = String::from_utf8_lossy(&buf[..n]).to_lowercase();
                 let path = head.split_whitespace().nth(1).unwrap_or("").to_string();
-                let (status, header, body) = route(&path, false);
+                let (status, header, body) = route(&path, head.contains("x-api-key: k"));
                 // Redirect targets must be absolute: `@` stands for this server.
                 let root = format!("http://{}", listener.local_addr().unwrap());
                 let body: Vec<u8> = String::from_utf8_lossy(&body).replace('@', &root).into();
@@ -283,5 +315,27 @@ mod tests {
         });
         let got = mock_client(&root).asset(1);
         assert!(matches!(got, Err(WebError::AuthRequired { asset_id: 1 })));
+    }
+
+    #[test]
+    fn a_refused_asset_is_asked_for_again_with_the_owner_s_key() {
+        let root = serve(|path, keyed| {
+            if path.starts_with("/anon") {
+                (403, None, vec![])
+            } else if path.starts_with("/asset-delivery-api/v1/assetid/7") && keyed {
+                (200, None, br#"{"location":"@/cdn/mine","assetTypeId":4}"#.to_vec())
+            } else if path == "/cdn/mine" {
+                (200, None, b"mine".to_vec())
+            } else {
+                (401, None, vec![])
+            }
+        });
+        let mut client = mock_client(&root).with_apis_root(root.clone());
+        client.api_key = Some("k".into());
+        let got = client.asset(7).unwrap();
+        assert_eq!((got.bytes, got.asset_type_id), (b"mine".to_vec(), Some(4)));
+        // A wrong key is the same "needs your account" answer.
+        client.api_key = Some("wrong".into());
+        assert!(matches!(client.asset(7), Err(WebError::AuthRequired { asset_id: 7 })));
     }
 }

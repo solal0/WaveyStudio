@@ -598,7 +598,7 @@ impl Shell {
                 Button::new(id)
                     .label(label)
                     .xsmall()
-                    .on_click(move |_, _, cx| handle.update(cx, |shell, cx| run(shell, cx)))
+                    .on_click(move |_, _, cx| handle.update(cx, run))
             };
         let trigger = |id: &'static str, label: &'static str| {
             h_flex()
