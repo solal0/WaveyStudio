@@ -10,10 +10,10 @@ use wavey_dom::{Content, Ref, Variant, WeakDom};
 pub const SOURCE: &str = include_str!("Animate.luau");
 
 /// `(animation name, id, weight)`; a weight is set when a state has several.
-type Entry = (&'static str, u64, Option<f64>);
-type State = (&'static str, &'static [Entry]);
+pub(super) type Entry = (&'static str, u64, Option<f64>);
+pub(super) type State = (&'static str, &'static [Entry]);
 
-const R15: &[State] = &[
+pub(super) const R15: &[State] = &[
     ("cheer", &[("CheerAnim", 507770677, None)]),
     ("climb", &[("ClimbAnim", 507765644, None)]),
     (
@@ -63,7 +63,7 @@ const R15: &[State] = &[
     ("mood", &[("Animation1", 14366558676, None)]),
 ];
 
-const R6: &[State] = &[
+pub(super) const R6: &[State] = &[
     (
         "idle",
         &[

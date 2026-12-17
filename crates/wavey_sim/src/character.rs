@@ -6,6 +6,7 @@
 use wavey_dom::{CFrameData, Ref, Variant, Vector3Data, WeakDom};
 
 pub mod animate;
+pub(crate) mod stand_in;
 
 /// Our own `Health` script: while the humanoid is hurt and alive it heals
 /// 1% of `MaxHealth` a second, the rate the Humanoid docs give for the

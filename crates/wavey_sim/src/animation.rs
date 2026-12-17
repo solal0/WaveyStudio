@@ -154,6 +154,11 @@ fn number(args: &[Arg], i: usize) -> Option<f64> {
 /// A catalog emote is a model holding an `Animation`: its clip is the one
 /// that `AnimationId` names, followed once.
 fn load_clip(id: u64, fetcher: Option<Arc<dyn AssetFetcher>>) -> Result<Clip, String> {
+    // wavey: a stock Animate animation Roblox can't give plays Wavey's own.
+    load_roblox_clip(id, fetcher).or_else(|err| crate::character::stand_in::clip_for(id).ok_or(err))
+}
+
+fn load_roblox_clip(id: u64, fetcher: Option<Arc<dyn AssetFetcher>>) -> Result<Clip, String> {
     let bytes = fetch(id, fetcher.clone())?;
     match clip_from_model(&bytes, &id.to_string()) {
         Ok(clip) => Ok(clip),
