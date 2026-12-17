@@ -105,10 +105,6 @@ pub(super) fn menus_with(templates: &[Template]) -> Vec<OwnedMenu> {
             ])
             .owned(),
         Menu::new(t!("menubar-test")).items(test_menu()).owned(),
-        // wavey: Build (spec §10.9).
-        Menu::new(t!("wavey-menubar-build"))
-            .items(build_menu())
-            .owned(),
         Menu::new(t!("menubar-window")).items(window_menu()).owned(),
         help_menu(),
     ]
@@ -197,6 +193,9 @@ fn file_menu() -> Vec<MenuItem> {
                 )),
             ],
         ),
+        // wavey: making the game a Windows program (spec §10.9), with the
+        // files rather than a menu of its own nobody looked in.
+        MenuItem::submenu(Menu::new(t!("wavey-menubar-build")).items(build_menu())),
         // The place and whole-game commands.
         submenu(
             t!("menubar-place"),

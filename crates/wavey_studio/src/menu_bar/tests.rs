@@ -44,7 +44,7 @@ fn a_placeholder_item_is_exactly_the_set_of_disabled_items() {
 /// The five titles the rest of this module's doc comment describes, in the
 /// order Studio itself puts them, Help last as every app does; a reordering
 /// here changes what F10 lands on, so it is worth being deliberate about.
-/// wavey: plus Build after Test (spec §10.9).
+/// wavey: Build is a File submenu, not a title of its own.
 #[test]
 fn the_bar_holds_studios_seven_titles_in_order() {
     let names: Vec<String> = menus(&[])
@@ -53,7 +53,7 @@ fn the_bar_holds_studios_seven_titles_in_order() {
         .collect();
     assert_eq!(
         names,
-        ["File", "Edit", "View", "Plugins", "Test", "Build", "Window", "Help"]
+        ["File", "Edit", "View", "Plugins", "Test", "Window", "Help"]
     );
 }
 
@@ -399,7 +399,7 @@ fn submenu_titles(menu: &gpui_kit::OwnedMenu) -> Vec<String> {
 fn long_menus_fold_into_studio_submenus() {
     assert_eq!(
         submenu_titles(&menu("File")),
-        ["Import", "Export", "Place", "Experience", "Advanced"]
+        ["Import", "Export", "Build", "Place", "Experience", "Advanced"]
     );
     assert_eq!(
         submenu_titles(&menu("Window")),

@@ -1,12 +1,12 @@
 # Le menu Build (spec §10.9, `src/shell/game_build.rs`).
 
 wavey-menubar-build = Build
-wavey-menubar-build-build = Compiler le jeu
-wavey-menubar-build-and-run = Compiler et lancer
-wavey-menubar-play-build = Lancer la compilation
-wavey-menubar-build-release = Compiler la version finale…
-wavey-menubar-verify-build = Vérifier la compilation
-wavey-menubar-open-build-folder = Ouvrir le dossier de sortie
+wavey-menubar-build-build = Compiler le jeu (test)
+wavey-menubar-build-and-run = Compiler et lancer le jeu
+wavey-menubar-play-build = Lancer la dernière compilation
+wavey-menubar-build-release = Compiler le jeu en .exe…
+wavey-menubar-verify-build = Vérifier la dernière compilation
+wavey-menubar-open-build-folder = Ouvrir le dossier de compilation
 wavey-output-build = Build
 wavey-shortcuts-build = Compiler le jeu
 wavey-shortcuts-build-and-run = Compiler et lancer
