@@ -91,11 +91,11 @@ fn logo() -> Option<&'static image::RgbaImage> {
     static LOGO: OnceLock<Option<image::RgbaImage>> = OnceLock::new();
     LOGO.get_or_init(|| {
         let mark = include_str!("../../../../../assets/icons/brand/wavey-logo.svg");
-        let paths = &mark[mark.find("<path")?..mark.rfind("</g>")?];
-        // The app icon's (packaging/flatpak) mark placement, less its 4 px
-        // margin.
+        let view_box = mark.split("viewBox=\"").nth(1)?.split('"').next()?;
+        let paths = &mark[mark.find("<path")?..mark.rfind("</svg>")?];
+        // The white mark centred on the tile, a fifth of it margin.
         let svg = format!(
-            r##"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" fill="#121213"/><g transform="translate(17.16 29.40) scale(3.6)">{paths}</g></svg>"##
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" fill="#121213"/><svg x="12" y="12" width="96" height="96" viewBox="{view_box}">{paths}</svg></svg>"##
         );
         let rgba = crate::class_icons::rasterize_rgba(svg.as_bytes(), SIDE)?;
         image::RgbaImage::from_raw(SIDE, SIDE, rgba)

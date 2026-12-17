@@ -52,15 +52,14 @@ pub(crate) trait ScrollbarY: ParentElement + Sized {
 
 impl<E: ParentElement> ScrollbarY for E {}
 
-/// The mark at the top-left, exported from the same Figma file as the rest
-/// of this frame. GPUI paints an SVG as a mask, so this renders as a white
-/// silhouette of the logo rather than with its own fills, which is what
-/// the frame shows anyway.
+/// The mark at the top-left: the app icon (`assets/Wavey.ico`) traced to one
+/// colour. GPUI paints an SVG as a mask in the text colour, so it is white
+/// on a dark theme and black on a light one.
 const LOGO: &[u8] = include_bytes!("../../../../assets/icons/brand/wavey-logo.svg");
 
-/// The logo at `height`, keeping its 23.8 x 17 shape.
+/// The logo, `height` square.
 pub(crate) fn logo(height: f32) -> Icon {
-    Icon::empty().data(LOGO).w(px(height * 1.4)).h(px(height))
+    Icon::empty().data(LOGO).size(px(height))
 }
 
 /// Which editor the centre column is showing. Row A owns this, so that
@@ -639,8 +638,7 @@ pub(crate) fn topbar_frame(title: SharedString) -> Div {
                 .child(
                     Icon::empty()
                         .data(LOGO)
-                        .w(px(23.8))
-                        .h(px(17.))
+                        .size(px(20.))
                         .text_color(tokens::text_full()),
                 ),
         )
@@ -849,8 +847,7 @@ pub(crate) fn panel_topbar(
                 .child(
                     Icon::empty()
                         .data(LOGO)
-                        .w(px(23.8))
-                        .h(px(17.))
+                        .size(px(20.))
                         .text_color(tokens::text_full()),
                 ),
         )
