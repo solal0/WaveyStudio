@@ -47,8 +47,14 @@ pub(crate) enum MenuId {
     OutputOverflow,
     OutputContext,
     OutputLevel,
-    TextureNew,
+    TextureOpen,
     TextureSave,
+    TextureSelect,
+    TextureLayer,
+    TextureFilter,
+    TextureUv,
+    TextureBlend,
+    TextureExtension,
     ArgonOverflow,
     ArgonSyncPriority,
     ArgonDisplayPrompts,
@@ -142,8 +148,14 @@ impl MenuId {
             MenuId::OutputOverflow => "menu-output",
             MenuId::OutputContext => "menu-output-context",
             MenuId::OutputLevel => "menu-output-level",
-            MenuId::TextureNew => "menu-texture-new",
+            MenuId::TextureOpen => "menu-texture-open",
             MenuId::TextureSave => "menu-texture-save",
+            MenuId::TextureSelect => "menu-texture-select",
+            MenuId::TextureLayer => "menu-texture-layer",
+            MenuId::TextureFilter => "menu-texture-filter",
+            MenuId::TextureUv => "menu-texture-uv",
+            MenuId::TextureBlend => "menu-texture-blend",
+            MenuId::TextureExtension => "menu-texture-extension",
             MenuId::ArgonOverflow => "menu-argon",
             MenuId::ArgonSyncPriority => "menu-argon-sync-priority",
             MenuId::ArgonDisplayPrompts => "menu-argon-display-prompts",
@@ -797,7 +809,13 @@ mod shown_tests {
         ]);
         let labels: Vec<_> = rows
             .iter()
-            .map(|row| if row.separator { "-".into() } else { row.label.to_string() })
+            .map(|row| {
+                if row.separator {
+                    "-".into()
+                } else {
+                    row.label.to_string()
+                }
+            })
             .collect();
         assert_eq!(labels, ["a", "-", "c"]);
     }

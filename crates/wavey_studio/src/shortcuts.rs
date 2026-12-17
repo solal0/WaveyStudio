@@ -210,6 +210,9 @@ commands! {
     TexRect, "tex_rect", key!("wavey-texture-rect"), Texture, ["r"];
     TexEllipse, "tex_ellipse", key!("wavey-texture-ellipse"), Texture, ["o"];
     TexUv, "tex_uv", key!("wavey-texture-edit-uv"), Texture, ["u"];
+    TexWand, "tex_wand", key!("wavey-texture-wand"), Texture, ["w"];
+    TexText, "tex_text", key!("wavey-texture-text"), Texture, ["t"];
+    TexBlur, "tex_blur", key!("wavey-texture-blur"), Texture, ["shift-b"];
     TexSmaller, "tex_smaller", key!("wavey-shortcuts-tex-smaller"), Texture, ["["];
     TexBigger, "tex_bigger", key!("wavey-shortcuts-tex-bigger"), Texture, ["]"];
     TexSwap, "tex_swap", key!("wavey-texture-swap"), Texture, ["x"];

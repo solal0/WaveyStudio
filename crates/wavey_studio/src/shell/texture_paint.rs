@@ -4,30 +4,33 @@
 //! canvas takes the whole document: tools on the left, colours and settings
 //! on the right, every tool on a key (`shortcuts::Category::Texture`).
 
+mod dialogs;
 mod draw;
+mod filters;
+mod layers;
+mod panels;
+mod text;
 
 use std::cell::Cell;
 use std::collections::{BTreeMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::button::Button;
-use gpui_kit::component::color_picker::{ColorPicker, ColorPickerEvent, ColorPickerState};
+use gpui_kit::component::color_picker::{ColorPickerEvent, ColorPickerState};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState, SliderValue};
-use gpui_kit::component::{h_flex, v_flex, Icon, Sizable as _};
+use gpui_kit::component::{h_flex, v_flex, Icon};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use image::RgbaImage;
 use wavey_dom::{Content, Variant};
 
-use super::chrome::Trigger;
-use super::menu::{self, MenuId};
 use super::{tooltip, Document, Shell};
 use crate::shortcuts::{self, Command};
 use crate::tokens;
 use draw::{blank, Mask};
+use layers::Layer;
 
 /// A new canvas's side, in pixels, until another size is picked.
 const SIDE: u32 = 1024;
@@ -82,7 +85,8 @@ const PALETTE: [[u8; 3]; 32] = [
 const UV_GRAB: f32 = 8.0;
 /// Where applied textures and meshes are kept: `rbxasset://` + this.
 const CACHE_FOLDER: &str = "wavey-local/paint";
-/// Smart UV Unwrap's angle limit and island margin, Blender's defaults.
+/// Smart UV Unwrap's angle limit and island margin, Blender's defaults
+/// until the UV settings change them.
 const ANGLE_LIMIT: f32 = 66.0;
 const MARGIN: f32 = 0.01;
 /// What the undo history may hold, in bytes of image: a 4096² canvas keeps
@@ -101,22 +105,121 @@ pub(super) enum Tool {
     Rect,
     Ellipse,
     Uv,
+    /// wavey: selects the colour region clicked, within the tolerance.
+    Wand,
+    /// wavey: letters the settings panel's text where clicked.
+    Text,
+    /// wavey: softens what it strokes over.
+    Blur,
 }
 
 /// The tool column, top to bottom: tool, element id, name, icon, key.
-const TOOLS: [(Tool, &str, &str, IconName, Command); 8] = [
-    (Tool::Brush, "texture-brush", key!("wavey-texture-brush"), IconName::Paintbrush, Command::TexBrush),
-    (Tool::Eraser, "texture-eraser", key!("wavey-texture-eraser"), IconName::Eraser, Command::TexEraser),
-    (Tool::Fill, "texture-fill", key!("wavey-texture-fill"), IconName::PaintBucket, Command::TexFill),
-    (Tool::Picker, "texture-picker", key!("wavey-texture-picker"), IconName::Pipette, Command::TexPicker),
-    (Tool::Line, "texture-line", key!("wavey-texture-line"), IconName::Slash, Command::TexLine),
-    (Tool::Rect, "texture-rect", key!("wavey-texture-rect"), IconName::Square, Command::TexRect),
-    (Tool::Ellipse, "texture-ellipse", key!("wavey-texture-ellipse"), IconName::Circle, Command::TexEllipse),
-    (Tool::Uv, "texture-uv", key!("wavey-texture-edit-uv"), IconName::LayoutGrid, Command::TexUv),
+const TOOLS: [(Tool, &str, &str, IconName, Command); 11] = [
+    (
+        Tool::Brush,
+        "texture-brush",
+        key!("wavey-texture-brush"),
+        IconName::Paintbrush,
+        Command::TexBrush,
+    ),
+    (
+        Tool::Eraser,
+        "texture-eraser",
+        key!("wavey-texture-eraser"),
+        IconName::Eraser,
+        Command::TexEraser,
+    ),
+    (
+        Tool::Fill,
+        "texture-fill",
+        key!("wavey-texture-fill"),
+        IconName::PaintBucket,
+        Command::TexFill,
+    ),
+    (
+        Tool::Picker,
+        "texture-picker",
+        key!("wavey-texture-picker"),
+        IconName::Pipette,
+        Command::TexPicker,
+    ),
+    (
+        Tool::Line,
+        "texture-line",
+        key!("wavey-texture-line"),
+        IconName::Slash,
+        Command::TexLine,
+    ),
+    (
+        Tool::Rect,
+        "texture-rect",
+        key!("wavey-texture-rect"),
+        IconName::Square,
+        Command::TexRect,
+    ),
+    (
+        Tool::Ellipse,
+        "texture-ellipse",
+        key!("wavey-texture-ellipse"),
+        IconName::Circle,
+        Command::TexEllipse,
+    ),
+    (
+        Tool::Wand,
+        "texture-wand",
+        key!("wavey-texture-wand"),
+        IconName::WandSparkles,
+        Command::TexWand,
+    ),
+    (
+        Tool::Text,
+        "texture-text",
+        key!("wavey-texture-text"),
+        IconName::Type,
+        Command::TexText,
+    ),
+    (
+        Tool::Blur,
+        "texture-blur",
+        key!("wavey-texture-blur"),
+        IconName::Droplet,
+        Command::TexBlur,
+    ),
+    (
+        Tool::Uv,
+        "texture-uv",
+        key!("wavey-texture-edit-uv"),
+        IconName::LayoutGrid,
+        Command::TexUv,
+    ),
 ];
 
 pub(super) struct Paint {
+    /// The active layer's pixels, where every tool draws. Its slot in
+    /// `layers` holds an empty image meanwhile (see `Shell::select_layer`).
     image: RgbaImage,
+    /// wavey: the stack, bottom first.
+    layers: Vec<Layer>,
+    active: usize,
+    /// wavey: what is selected, 0..255 a pixel; `None` is everything.
+    selection: Option<Arc<Vec<u8>>>,
+    /// The selection's tint over the canvas, rebuilt when it changes.
+    selection_picture: Option<Arc<RenderImage>>,
+    selection_stale: bool,
+    /// The pointer over the canvas, in image pixels: the brush ring.
+    hover: Option<[f32; 2]>,
+    /// The Blur brush's source: the layer blurred, made on the press.
+    blurred: Option<RgbaImage>,
+    text_size: f32,
+    /// 1..100: how far Blur, Sharpen and the adjustments go.
+    strength: f32,
+    show_uv: bool,
+    angle_limit: f32,
+    margin: f32,
+    dialog: Option<dialogs::Dialog>,
+    inputs: Option<dialogs::Inputs>,
+    /// Whether the layer opacity slider shows the active layer's.
+    layer_synced: bool,
     /// What GPUI draws of `image`; rebuilt after each change.
     picture: Option<Arc<RenderImage>>,
     stale: bool,
@@ -141,8 +244,8 @@ pub(super) struct Paint {
     /// The UV vertex being dragged.
     dragging: Option<usize>,
     status: Option<SharedString>,
-    undo: Vec<RgbaImage>,
-    redo: Vec<RgbaImage>,
+    undo: Vec<Snapshot>,
+    redo: Vec<Snapshot>,
     /// Built on the first draw, which has the window they need.
     focus: Option<FocusHandle>,
     controls: Option<Controls>,
@@ -152,6 +255,24 @@ impl Default for Paint {
     fn default() -> Self {
         Paint {
             image: blank(SIDE, SIDE, false),
+            layers: vec![Layer::new(
+                t!("wavey-texture-layer-background").to_owned(),
+                RgbaImage::new(0, 0),
+            )],
+            active: 0,
+            selection: None,
+            selection_picture: None,
+            selection_stale: false,
+            hover: None,
+            blurred: None,
+            text_size: 48.0,
+            strength: 30.0,
+            show_uv: true,
+            angle_limit: ANGLE_LIMIT,
+            margin: MARGIN,
+            dialog: None,
+            inputs: None,
+            layer_synced: false,
             picture: None,
             stale: true,
             tool: Tool::Brush,
@@ -176,6 +297,14 @@ impl Default for Paint {
     }
 }
 
+/// The whole document as it was, for Undo.
+#[derive(Clone)]
+struct Snapshot {
+    image: RgbaImage,
+    layers: Vec<Layer>,
+    active: usize,
+}
+
 struct Live {
     mask: Mask,
     anchor: [f32; 2],
@@ -189,6 +318,15 @@ struct Controls {
     hardness: Entity<SliderState>,
     tolerance: Entity<SliderState>,
     color: Entity<ColorPickerState>,
+    /// wavey: the primary colour's red, green, blue and alpha, 0..255.
+    channels: [Entity<SliderState>; 4],
+    hex: Entity<gpui_kit::component::input::InputState>,
+    text: Entity<gpui_kit::component::input::InputState>,
+    text_size: Entity<SliderState>,
+    strength: Entity<SliderState>,
+    layer_opacity: Entity<SliderState>,
+    angle_limit: Entity<SliderState>,
+    margin: Entity<SliderState>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -370,11 +508,37 @@ fn color_of(color: Hsla) -> [u8; 4] {
     ]
 }
 
+/// `#rrggbb`, or `#rrggbbaa` when not opaque.
+fn hex_of(color: [u8; 4]) -> String {
+    match color[3] {
+        255 => format!("#{:02x}{:02x}{:02x}", color[0], color[1], color[2]),
+        a => format!("#{:02x}{:02x}{:02x}{a:02x}", color[0], color[1], color[2]),
+    }
+}
+
+/// A colour typed as `rgb`, `rrggbb` or `rrggbbaa`, `#` optional.
+fn parse_hex(text: &str) -> Option<[u8; 4]> {
+    let hex = text.trim().trim_start_matches('#');
+    let digit = |i: usize, n: usize| u8::from_str_radix(hex.get(i..i + n)?, 16).ok();
+    match hex.len() {
+        3 => Some([digit(0, 1)? * 17, digit(1, 1)? * 17, digit(2, 1)? * 17, 255]),
+        6 => Some([digit(0, 2)?, digit(2, 2)?, digit(4, 2)?, 255]),
+        8 => Some([digit(0, 2)?, digit(2, 2)?, digit(4, 2)?, digit(6, 2)?]),
+        _ => None,
+    }
+}
+
 fn rgb_of(color: [u8; 4]) -> Rgba {
     rgb(u32::from_be_bytes([0, color[0], color[1], color[2]]))
 }
 
-fn slider(min: f32, max: f32, step: f32, value: f32, cx: &mut Context<Shell>) -> Entity<SliderState> {
+fn slider(
+    min: f32,
+    max: f32,
+    step: f32,
+    value: f32,
+    cx: &mut Context<Shell>,
+) -> Entity<SliderState> {
     cx.new(|_| {
         SliderState::new()
             .min(min)
@@ -416,11 +580,23 @@ impl Shell {
         let opacity = slider(1.0, 100.0, 1.0, p.opacity * 100.0, cx);
         let hardness = slider(0.0, 100.0, 1.0, p.hardness * 100.0, cx);
         let tolerance = slider(0.0, 255.0, 1.0, f32::from(p.tolerance), cx);
+        let channels = p.primary.map(|c| slider(0.0, 255.0, 1.0, f32::from(c), cx));
+        let text_size = slider(4.0, 512.0, 1.0, p.text_size, cx);
+        let strength = slider(1.0, 100.0, 1.0, p.strength, cx);
+        let layer_opacity = slider(0.0, 100.0, 1.0, 100.0, cx);
+        let angle_limit = slider(1.0, 89.0, 1.0, p.angle_limit, cx);
+        let margin = slider(0.0, 10.0, 0.1, p.margin * 100.0, cx);
+        let hex_text = hex_of(p.primary);
+        let hex = cx.new(|cx| {
+            gpui_kit::component::input::InputState::new(window, cx).default_value(hex_text)
+        });
+        let text = cx.new(|cx| {
+            gpui_kit::component::input::InputState::new(window, cx)
+                .placeholder(t!("wavey-texture-text-placeholder"))
+        });
         let primary = hsla_of(p.primary);
         let color = cx.new(|cx| ColorPickerState::new(window, cx).default_value(primary));
-        let on = |state: &Entity<SliderState>,
-                  set: fn(&mut Paint, f32),
-                  cx: &mut Context<Self>| {
+        let on = |state: &Entity<SliderState>, set: fn(&mut Paint, f32), cx: &mut Context<Self>| {
             cx.subscribe(state, move |shell, _, event: &SliderEvent, cx| {
                 if let SliderEvent::Change(SliderValue::Single(v)) = event {
                     set(&mut shell.paint, *v);
@@ -428,24 +604,78 @@ impl Shell {
                 }
             })
         };
-        let subscriptions = vec![
+        let mut subscriptions = vec![
             on(&size, |p, v| p.radius = v / 2.0, cx),
             on(&opacity, |p, v| p.opacity = v / 100.0, cx),
             on(&hardness, |p, v| p.hardness = v / 100.0, cx),
             on(&tolerance, |p, v| p.tolerance = v as u8, cx),
-            cx.subscribe(&color, |shell, _, event: &ColorPickerEvent, cx| {
-                if let ColorPickerEvent::Change(Some(picked)) = event {
-                    shell.paint.primary = color_of(*picked);
-                    cx.notify();
-                }
-            }),
+            on(&text_size, |p, v| p.text_size = v, cx),
+            on(&strength, |p, v| p.strength = v, cx),
+            on(&angle_limit, |p, v| p.angle_limit = v, cx),
+            on(&margin, |p, v| p.margin = v / 100.0, cx),
+            on(
+                &layer_opacity,
+                |p, v| {
+                    if let Some(layer) = p.layers.get_mut(p.active) {
+                        layer.opacity = v / 100.0;
+                    }
+                    p.stale = true;
+                },
+                cx,
+            ),
+            cx.subscribe_in(
+                &color,
+                window,
+                |shell, _, event: &ColorPickerEvent, window, cx| {
+                    if let ColorPickerEvent::Change(Some(picked)) = event {
+                        let color = color_of(*picked);
+                        shell.sync_primary(color, false, window, cx);
+                    }
+                },
+            ),
+            cx.subscribe_in(
+                &hex,
+                window,
+                |shell, input, event: &gpui_kit::component::input::InputEvent, window, cx| {
+                    use gpui_kit::component::input::InputEvent;
+                    if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+                        let typed = input.read(cx).value().to_string();
+                        if let Some(color) = parse_hex(&typed) {
+                            shell.sync_primary(color, true, window, cx);
+                        }
+                    }
+                },
+            ),
         ];
+        for (k, channel) in channels.iter().enumerate() {
+            subscriptions.push(cx.subscribe_in(
+                channel,
+                window,
+                move |shell, _, event: &SliderEvent, window, cx| {
+                    if let SliderEvent::Change(SliderValue::Single(v)) = event {
+                        let mut color = shell.paint.primary;
+                        color[k] = v.round().clamp(0.0, 255.0) as u8;
+                        if color != shell.paint.primary {
+                            shell.sync_primary(color, true, window, cx);
+                        }
+                    }
+                },
+            ));
+        }
         self.paint.controls = Some(Controls {
             size,
             opacity,
             hardness,
             tolerance,
             color,
+            channels,
+            hex,
+            text,
+            text_size,
+            strength,
+            layer_opacity,
+            angle_limit,
+            margin,
             _subscriptions: subscriptions,
         });
     }
@@ -462,13 +692,37 @@ impl Shell {
             .get_or_insert_with(|| cx.focus_handle())
             .clone();
         if self.paint.stale {
-            let (w, h) = self.paint.image.dimensions();
-            let fresh =
-                crate::render_image::to_render_image(self.paint.image.as_raw().clone(), w, h);
+            let flat = self.flattened();
+            let (w, h) = flat.dimensions();
+            let fresh = crate::render_image::to_render_image(flat.into_raw(), w, h);
             if let Some(old) = std::mem::replace(&mut self.paint.picture, fresh) {
                 cx.drop_image(old, Some(window));
             }
             self.paint.stale = false;
+        }
+        if !self.paint.layer_synced {
+            let p = &self.paint;
+            let value = p.layers.get(p.active).map_or(100.0, |l| l.opacity * 100.0);
+            if let Some(controls) = &p.controls {
+                controls
+                    .layer_opacity
+                    .update(cx, |state, cx| state.set_value(value, window, cx));
+            }
+            self.paint.layer_synced = true;
+        }
+        if self.paint.selection_stale {
+            let (w, h) = self.paint.image.dimensions();
+            let fresh = self.paint.selection.as_ref().and_then(|selection| {
+                let tint: Vec<u8> = selection
+                    .iter()
+                    .flat_map(|&s| [40, 140, 255, s / 3])
+                    .collect();
+                crate::render_image::to_render_image(tint, w, h)
+            });
+            if let Some(old) = std::mem::replace(&mut self.paint.selection_picture, fresh) {
+                cx.drop_image(old, Some(window));
+            }
+            self.paint.selection_stale = false;
         }
         let bounds = self.paint.bounds.clone();
         let laid_out = bounds.get();
@@ -480,7 +734,7 @@ impl Shell {
                 origin[1] + uv[1] * size.1 as f32 * scale,
             ]
         };
-        let (lines, dots) = match &self.paint.uv {
+        let (lines, dots) = match self.paint.uv.as_ref().filter(|_| self.paint.show_uv) {
             Some(map) => {
                 let lines: Vec<[[f32; 2]; 2]> = map
                     .edges()
@@ -497,7 +751,29 @@ impl Shell {
         };
         let shown = [size.0 as f32 * scale, size.1 as f32 * scale];
         let picture = self.paint.picture.clone();
+        let tint = self.paint.selection_picture.clone();
         let canvas_focus = focus.clone();
+        // The brush's reach round the pointer, for the tools that stroke.
+        let ring = self
+            .paint
+            .hover
+            .filter(|_| {
+                matches!(
+                    self.paint.tool,
+                    Tool::Brush
+                        | Tool::Eraser
+                        | Tool::Blur
+                        | Tool::Line
+                        | Tool::Rect
+                        | Tool::Ellipse
+                )
+            })
+            .map(|at| {
+                (
+                    to_screen([at[0] / size.0 as f32, at[1] / size.1 as f32]),
+                    self.paint.radius * scale,
+                )
+            });
 
         let canvas_area = div()
             .id("texture-canvas")
@@ -511,12 +787,21 @@ impl Shell {
                 MouseButton::Left,
                 cx.listener(move |shell, event: &MouseDownEvent, window, cx| {
                     window.focus(&canvas_focus, cx);
-                    shell.paint_press(event.position, window, cx);
+                    shell.paint_press(event.position, event.modifiers.shift, window, cx);
                 }),
             )
             .on_mouse_move(cx.listener(|shell, event: &MouseMoveEvent, _, cx| {
+                shell.paint.hover = Some(shell.image_point(event.position));
                 if event.pressed_button == Some(MouseButton::Left) {
                     shell.paint_drag(event.position, cx);
+                } else {
+                    cx.notify();
+                }
+            }))
+            .on_hover(cx.listener(|shell, hovered: &bool, _, cx| {
+                if !hovered {
+                    shell.paint.hover = None;
+                    cx.notify();
                 }
             }))
             .on_mouse_up(
@@ -546,10 +831,26 @@ impl Shell {
                         .object_fit(ObjectFit::Fill),
                 )
             })
+            .when_some(tint, |this, tint| {
+                this.child(
+                    img(tint)
+                        .absolute()
+                        .left(px(origin[0] - f32::from(laid_out.origin.x)))
+                        .top(px(origin[1] - f32::from(laid_out.origin.y)))
+                        .w(px(shown[0]))
+                        .h(px(shown[1]))
+                        .object_fit(ObjectFit::Fill),
+                )
+            })
             .child(
                 canvas(
                     |_, _, _| {},
-                    move |_, _, window, _| paint_uv_map(&lines, &dots, window),
+                    move |_, _, window, _| {
+                        paint_uv_map(&lines, &dots, window);
+                        if let Some((centre, radius)) = ring {
+                            paint_ring(centre, radius, window);
+                        }
+                    },
                 )
                 .absolute()
                 .size_full(),
@@ -560,16 +861,30 @@ impl Shell {
             .status
             .clone()
             .unwrap_or_else(|| t!("wavey-texture-hint").into());
+        let dialog = self.texture_dialog(window, cx);
         v_flex()
             .id("texture-editor")
+            .relative()
             .size_full()
             .track_focus(&focus)
             .on_key_down(cx.listener(|shell, e: &KeyDownEvent, window, cx| {
-                if shell.paint_key(&e.keystroke, window, cx) {
+                if shell.paint.dialog.is_some() {
+                    if e.keystroke.key == "escape" && shell.close_texture_dialog(cx) {
+                        cx.stop_propagation();
+                    }
+                    return;
+                }
+                // Only the canvas's own keys: typing in a field bubbles here too.
+                let canvas = shell
+                    .paint
+                    .focus
+                    .as_ref()
+                    .is_some_and(|f| f.is_focused(window));
+                if canvas && shell.paint_key(&e.keystroke, window, cx) {
                     cx.stop_propagation();
                 }
             }))
-            .child(self.texture_toolbar(cx))
+            .child(self.texture_menus(cx))
             .child(
                 h_flex()
                     .flex_1()
@@ -577,7 +892,7 @@ impl Shell {
                     .w_full()
                     .child(self.texture_tools(cx))
                     .child(canvas_area)
-                    .child(self.texture_settings(cx)),
+                    .child(self.texture_side(cx)),
             )
             .child(
                 div()
@@ -587,105 +902,8 @@ impl Shell {
                     .text_color(tokens::text3())
                     .child(status),
             )
+            .children(dialog)
             .into_any_element()
-    }
-
-    fn texture_toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let handle = cx.entity();
-        let action =
-            |id: &'static str, label: &'static str, run: fn(&mut Shell, &mut Context<Shell>)| {
-                let handle = handle.clone();
-                Button::new(id)
-                    .label(label)
-                    .xsmall()
-                    .on_click(move |_, _, cx| handle.update(cx, run))
-            };
-        let trigger = |id: &'static str, label: &'static str| {
-            h_flex()
-                .id(id)
-                .gap_1()
-                .items_center()
-                .px_2()
-                .py(px(3.))
-                .rounded(tokens::radius())
-                .text_size(tokens::text_xs())
-                .cursor_pointer()
-                .hover(|this| this.bg(tokens::field_select()))
-                .child(label)
-                .child(Icon::new(IconName::ChevronDown).size(px(10.)))
-        };
-        let (w, h) = self.paint.image.dimensions();
-        let current = (w, h);
-        let mut sizes: Vec<menu::Item> = SIZES
-            .iter()
-            .map(|&(w, h)| {
-                menu::item(format!("{w} × {h}"))
-                    .checked((w, h) == current)
-                    .on_click(move |shell, cx| shell.new_texture(w, h, cx))
-            })
-            .collect();
-        sizes.push(menu::separator());
-        sizes.push(
-            menu::item(t!("wavey-texture-transparent"))
-                .checked(self.paint.transparent)
-                .on_click(|shell, cx| {
-                    shell.paint.transparent = !shell.paint.transparent;
-                    cx.notify();
-                }),
-        );
-        let save = vec![
-            menu::item(t!("wavey-texture-save-asset"))
-                .hint(t!("wavey-texture-save-asset-hint"))
-                .on_click(|shell, cx| shell.save_texture_asset(cx)),
-            menu::item(t!("wavey-texture-save-file"))
-                .hint(t!("wavey-texture-save-file-hint"))
-                .on_click(|shell, cx| shell.save_texture(cx)),
-        ];
-        h_flex()
-            .flex_wrap()
-            .gap_1()
-            .px_2()
-            .py_1()
-            .items_center()
-            .border_b_1()
-            .border_color(tokens::border())
-            .child(menu::dropdown(
-                self,
-                MenuId::TextureNew,
-                Trigger::new(trigger("texture-new", t!("wavey-texture-new"))),
-                sizes,
-                cx,
-            ))
-            .child(action(
-                "texture-open",
-                t!("wavey-texture-open"),
-                Shell::open_texture,
-            ))
-            .child(menu::dropdown(
-                self,
-                MenuId::TextureSave,
-                Trigger::new(trigger("texture-save", t!("wavey-texture-save"))),
-                save,
-                cx,
-            ))
-            .child(div().w(px(12.)))
-            .child(action(
-                "texture-uv-map",
-                t!("wavey-texture-uv-from-selection"),
-                |shell, cx| shell.open_uv_map(false, cx),
-            ))
-            .child(action(
-                "texture-unwrap",
-                t!("wavey-texture-smart-unwrap"),
-                Shell::smart_unwrap,
-            ))
-            .child(div().flex_1())
-            .child(
-                div()
-                    .text_size(tokens::text_xs())
-                    .text_color(tokens::text3())
-                    .child(format!("{w} × {h}")),
-            )
     }
 
     /// The tool column, each tool with its key in its tooltip.
@@ -725,117 +943,40 @@ impl Shell {
             }))
     }
 
-    /// Colours, then the brush and fill settings.
-    fn texture_settings(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = &self.paint;
-        let Some(controls) = p.controls.as_ref() else {
-            return div().into_any_element();
-        };
-        let chip = |id: &'static str, color: [u8; 4]| {
-            div()
-                .id(id)
-                .size(px(26.))
-                .rounded_sm()
-                .border_1()
-                .border_color(tokens::border())
-                .bg(rgb_of(color))
-        };
-        let swap_tip = match shortcuts::hint(Command::TexSwap) {
-            Some(key) => format!("{} ({key})", t!("wavey-texture-swap")),
-            None => t!("wavey-texture-swap").to_owned(),
-        };
-        let palette = PALETTE.iter().enumerate().map(|(i, &[r, g, b])| {
-            let color = [r, g, b, 255];
-            let picked = p.primary == color;
-            div()
-                .id(("texture-swatch", i))
-                .size(px(18.))
-                .rounded_sm()
-                .border_1()
-                .border_color(if picked {
-                    tokens::accent_line()
-                } else {
-                    tokens::border()
-                })
-                .bg(rgb_of(color))
-                .cursor_pointer()
-                .on_click(cx.listener(move |shell, _, window, cx| {
-                    shell.set_primary(color, window, cx);
-                }))
-        });
-        let shapes = matches!(p.tool, Tool::Rect | Tool::Ellipse);
-        v_flex()
-            .id("texture-settings")
-            .flex_none()
-            .w(px(232.))
-            .h_full()
-            .gap_2()
-            .p_2()
-            .overflow_y_scroll()
-            .border_l_1()
-            .border_color(tokens::border())
-            .child(heading(t!("wavey-texture-colours")))
-            .child(
-                h_flex()
-                    .gap_2()
-                    .items_center()
-                    .child(chip("texture-primary", p.primary))
-                    .child(chip("texture-secondary", p.secondary))
-                    .child(
-                        div()
-                            .id("texture-swap")
-                            .cursor_pointer()
-                            .child(Icon::new(IconName::ArrowLeftRight).size(px(14.)))
-                            .tooltip(move |window, cx| tooltip::text(swap_tip.clone(), window, cx))
-                            .on_click(cx.listener(|shell, _, window, cx| shell.swap_colors(window, cx))),
-                    )
-                    .child(ColorPicker::new(&controls.color).small()),
-            )
-            .child(h_flex().flex_wrap().gap_1().children(palette))
-            .child(heading(t!("wavey-texture-brush-settings")))
-            .child(setting(
-                t!("wavey-texture-size", size = (p.radius * 2.0).round()),
-                &controls.size,
-            ))
-            .child(setting(
-                t!("wavey-texture-opacity", value = (p.opacity * 100.0).round()),
-                &controls.opacity,
-            ))
-            .child(setting(
-                t!("wavey-texture-hardness", value = (p.hardness * 100.0).round()),
-                &controls.hardness,
-            ))
-            .child(setting(
-                t!("wavey-texture-tolerance", value = p.tolerance),
-                &controls.tolerance,
-            ))
-            .when(shapes, |this| {
-                this.child(
-                    Button::new("texture-filled")
-                        .label(if p.filled {
-                            t!("wavey-texture-filled")
-                        } else {
-                            t!("wavey-texture-outlined")
-                        })
-                        .xsmall()
-                        .on_click(cx.listener(|shell, _, _, cx| {
-                            shell.paint.filled = !shell.paint.filled;
-                            cx.notify();
-                        })),
-                )
-            })
-            .into_any_element()
-    }
-
     fn set_primary(&mut self, color: [u8; 4], window: &mut Window, cx: &mut Context<Self>) {
-        self.paint.primary = color;
-        if matches!(self.paint.tool, Tool::Eraser | Tool::Uv | Tool::Picker) {
+        if matches!(
+            self.paint.tool,
+            Tool::Eraser | Tool::Uv | Tool::Picker | Tool::Wand
+        ) {
             self.paint.tool = Tool::Brush;
         }
+        self.sync_primary(color, true, window, cx);
+    }
+
+    /// The primary colour, written to every control that shows it: the
+    /// channel sliders, the hex field and, `picker`, the colour picker.
+    fn sync_primary(
+        &mut self,
+        color: [u8; 4],
+        picker: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.paint.primary = color;
         if let Some(controls) = &self.paint.controls {
+            for (k, channel) in controls.channels.iter().enumerate() {
+                let value = f32::from(color[k]);
+                channel.update(cx, |state, cx| state.set_value(value, window, cx));
+            }
+            let hex = hex_of(color);
             controls
-                .color
-                .update(cx, |state, cx| state.set_value(hsla_of(color), window, cx));
+                .hex
+                .update(cx, |state, cx| state.set_value(hex, window, cx));
+            if picker {
+                controls
+                    .color
+                    .update(cx, |state, cx| state.set_value(hsla_of(color), window, cx));
+            }
         }
         cx.notify();
     }
@@ -900,10 +1041,11 @@ impl Shell {
 
     /// Keeps the image as it is now for Undo, before a change.
     fn paint_checkpoint(&mut self) {
+        let snapshot = self.snapshot();
         let p = &mut self.paint;
-        p.undo.push(p.image.clone());
+        p.undo.push(snapshot);
         p.redo.clear();
-        let step = p.image.as_raw().len().max(1);
+        let step = (p.image.as_raw().len() * p.layers.len()).max(1);
         let keep = (UNDO_BYTES / step).max(4);
         if p.undo.len() > keep {
             let extra = p.undo.len() - keep;
@@ -919,10 +1061,9 @@ impl Shell {
         let Some(before) = self.paint.undo.pop() else {
             return false;
         };
-        let now = std::mem::replace(&mut self.paint.image, before);
+        let now = self.snapshot();
         self.paint.redo.push(now);
-        self.paint.stale = true;
-        cx.notify();
+        self.restore(before, cx);
         true
     }
 
@@ -933,21 +1074,31 @@ impl Shell {
         let Some(after) = self.paint.redo.pop() else {
             return false;
         };
-        let now = std::mem::replace(&mut self.paint.image, after);
+        let now = self.snapshot();
         self.paint.undo.push(now);
-        self.paint.stale = true;
-        cx.notify();
+        self.restore(after, cx);
         true
     }
 
-    fn paint_press(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+    fn paint_press(
+        &mut self,
+        at: Point<Pixels>,
+        add: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let point = self.image_point(at);
         let (w, h) = self.paint.image.dimensions();
-        let inside = point[0] >= 0.0 && point[1] >= 0.0 && point[0] < w as f32 && point[1] < h as f32;
+        let inside =
+            point[0] >= 0.0 && point[1] >= 0.0 && point[0] < w as f32 && point[1] < h as f32;
         match self.paint.tool {
             Tool::Picker => {
                 if inside {
-                    let color = self.paint.image.get_pixel(point[0] as u32, point[1] as u32).0;
+                    let color = self
+                        .paint
+                        .image
+                        .get_pixel(point[0] as u32, point[1] as u32)
+                        .0;
                     let tool = self.paint.tool;
                     self.set_primary(color, window, cx);
                     self.paint.tool = tool;
@@ -956,7 +1107,8 @@ impl Shell {
             Tool::Fill => {
                 if inside {
                     self.paint_checkpoint();
-                    let mut mask = Mask::new(self.paint.image.clone());
+                    let mut mask =
+                        Mask::new(self.paint.image.clone()).clipped(self.paint.selection.clone());
                     mask.flood([point[0] as u32, point[1] as u32], self.paint.tolerance);
                     let p = &mut self.paint;
                     mask.compose(&mut p.image, p.primary, p.opacity, false);
@@ -984,10 +1136,51 @@ impl Shell {
                     .min_by(|a, b| a.1.total_cmp(&b.1))
                     .map(|(i, _)| i);
             }
-            Tool::Brush | Tool::Eraser | Tool::Line | Tool::Rect | Tool::Ellipse => {
+            Tool::Wand => {
+                if inside {
+                    let mut mask = Mask::new(self.paint.image.clone());
+                    mask.flood([point[0] as u32, point[1] as u32], self.paint.tolerance);
+                    let mut picked = mask.coverage().to_vec();
+                    if let Some(old) = self.paint.selection.as_ref().filter(|_| add) {
+                        for (p, &o) in picked.iter_mut().zip(old.iter()) {
+                            *p = (*p).max(o);
+                        }
+                    }
+                    self.set_selection(Some(picked), cx);
+                }
+            }
+            Tool::Text => {
+                let typed = self
+                    .paint
+                    .controls
+                    .as_ref()
+                    .map(|c| c.text.read(cx).value().to_string())
+                    .unwrap_or_default();
+                if typed.trim().is_empty() {
+                    return self.paint_status(t!("wavey-texture-text-empty"), cx);
+                }
                 self.paint_checkpoint();
+                let mut mask =
+                    Mask::new(self.paint.image.clone()).clipped(self.paint.selection.clone());
+                text::letter(
+                    &mut mask,
+                    point,
+                    &typed.replace("\\n", "\n"),
+                    self.paint.text_size,
+                );
+                let p = &mut self.paint;
+                mask.compose(&mut p.image, p.primary, p.opacity, false);
+                p.stale = true;
+                cx.notify();
+            }
+            Tool::Brush | Tool::Eraser | Tool::Blur | Tool::Line | Tool::Rect | Tool::Ellipse => {
+                self.paint_checkpoint();
+                if self.paint.tool == Tool::Blur {
+                    let sigma = (self.paint.radius / 3.0).max(1.0);
+                    self.paint.blurred = Some(image::imageops::blur(&self.paint.image, sigma));
+                }
                 self.paint.live = Some(Live {
-                    mask: Mask::new(self.paint.image.clone()),
+                    mask: Mask::new(self.paint.image.clone()).clipped(self.paint.selection.clone()),
                     anchor: point,
                     last: point,
                 });
@@ -1010,14 +1203,14 @@ impl Shell {
                     cx.notify();
                 }
             }
-            Tool::Fill | Tool::Picker => {}
+            Tool::Fill | Tool::Picker | Tool::Wand | Tool::Text => {}
             tool => {
                 let Some(live) = p.live.as_mut() else {
                     return;
                 };
                 let (radius, hardness, filled) = (p.radius, p.hardness, p.filled);
                 match tool {
-                    Tool::Brush | Tool::Eraser => {
+                    Tool::Brush | Tool::Eraser | Tool::Blur => {
                         live.mask.segment(live.last, point, radius, hardness)
                     }
                     Tool::Line => {
@@ -1034,8 +1227,15 @@ impl Shell {
                     }
                 }
                 live.last = point;
-                live.mask
-                    .compose(&mut p.image, p.primary, p.opacity, tool == Tool::Eraser);
+                match (tool, p.blurred.as_ref()) {
+                    (Tool::Blur, Some(blurred)) => {
+                        live.mask.compose_from(&mut p.image, blurred, p.opacity)
+                    }
+                    _ => {
+                        live.mask
+                            .compose(&mut p.image, p.primary, p.opacity, tool == Tool::Eraser)
+                    }
+                }
                 p.stale = true;
                 cx.notify();
             }
@@ -1044,6 +1244,7 @@ impl Shell {
 
     fn paint_release(&mut self, cx: &mut Context<Self>) {
         self.paint.live = None;
+        self.paint.blurred = None;
         self.paint.dragging = None;
         cx.notify();
     }
@@ -1065,67 +1266,8 @@ impl Shell {
     }
 
     fn new_texture(&mut self, width: u32, height: u32, cx: &mut Context<Self>) {
-        self.paint_checkpoint();
-        self.paint.image = blank(width, height, self.paint.transparent);
-        self.paint.stale = true;
+        self.replace_document(blank(width, height, self.paint.transparent), cx);
         self.paint.status = None;
-        cx.notify();
-    }
-
-    fn open_texture(&mut self, cx: &mut Context<Self>) {
-        let prompt = cx.prompt_for_paths(PathPromptOptions {
-            files: true,
-            directories: false,
-            multiple: false,
-            prompt: Some(t!("wavey-texture-open-prompt").into()),
-        });
-        cx.spawn(async move |shell, cx| {
-            let Ok(Ok(Some(paths))) = prompt.await else {
-                return;
-            };
-            let Some(path) = paths.into_iter().next() else {
-                return;
-            };
-            let read = cx
-                .background_spawn(async move { image::open(&path).map(|i| i.to_rgba8()) })
-                .await;
-            let _ = shell.update(cx, |shell, cx| match read {
-                Ok(image) => {
-                    shell.paint_checkpoint();
-                    shell.paint.image = image;
-                    shell.paint.stale = true;
-                    cx.notify();
-                }
-                Err(err) => shell.paint_status(t!("wavey-texture-failed", error = err), cx),
-            });
-        })
-        .detach();
-    }
-
-    /// Save as › File: anywhere, under any name; the extension picks the
-    /// format (PNG for one no encoder knows).
-    fn save_texture(&mut self, cx: &mut Context<Self>) {
-        let directory = self
-            .path
-            .parent()
-            .map(Path::to_path_buf)
-            .unwrap_or_else(|| PathBuf::from("."));
-        let picked = cx.prompt_for_new_path(&directory, Some("texture.png"));
-        let image = self.paint.image.clone();
-        cx.spawn(async move |shell, cx| {
-            let Ok(Ok(Some(path))) = picked.await else {
-                return;
-            };
-            let shown = path.display().to_string();
-            let saved = cx
-                .background_spawn(async move { write_image(&image, &path) })
-                .await;
-            let _ = shell.update(cx, |shell, cx| match saved {
-                Ok(()) => shell.paint_status(t!("wavey-texture-saved", path = shown), cx),
-                Err(err) => shell.paint_status(t!("wavey-texture-failed", error = err), cx),
-            });
-        })
-        .detach();
     }
 
     /// Save as › Asset: into the project's `assets/` folder, where the game
@@ -1136,7 +1278,7 @@ impl Shell {
             None => "Texture".to_owned(),
         };
         let place = self.path.clone();
-        let image = self.paint.image.clone();
+        let image = self.flattened();
         cx.spawn(async move |shell, cx| {
             let saved = cx
                 .background_spawn(async move { save_asset(&place, &name, &image) })
@@ -1197,9 +1339,7 @@ impl Shell {
                     triangles = map.triangles.len()
                 );
                 if let Some(image) = image {
-                    self.paint_checkpoint();
-                    self.paint.image = image;
-                    self.paint.stale = true;
+                    self.replace_document(image, cx);
                 }
                 self.paint.uv = Some(map);
                 self.paint_status(status, cx);
@@ -1227,8 +1367,12 @@ impl Shell {
         let Some(map) = self.paint.uv.as_mut() else {
             return self.paint_status(t!("wavey-texture-no-uv-map"), cx);
         };
-        let out =
-            wavey_mesh::unwrap::smart_unwrap(&map.positions, &map.triangles, ANGLE_LIMIT, MARGIN);
+        let out = wavey_mesh::unwrap::smart_unwrap(
+            &map.positions,
+            &map.triangles,
+            self.paint.angle_limit,
+            self.paint.margin,
+        );
         map.positions = out
             .source
             .iter()
@@ -1253,10 +1397,16 @@ impl Shell {
 /// Grey squares behind the image, so transparent pixels show as such.
 fn paint_checker(origin: [f32; 2], shown: [f32; 2], window: &mut Window) {
     window.paint_quad(gpui_kit::fill(
-        Bounds::new(point(px(origin[0]), px(origin[1])), size(px(shown[0]), px(shown[1]))),
+        Bounds::new(
+            point(px(origin[0]), px(origin[1])),
+            size(px(shown[0]), px(shown[1])),
+        ),
         rgb(0xcccccc),
     ));
-    let (columns, rows) = ((shown[0] / CHECKER).ceil() as u32, (shown[1] / CHECKER).ceil() as u32);
+    let (columns, rows) = (
+        (shown[0] / CHECKER).ceil() as u32,
+        (shown[1] / CHECKER).ceil() as u32,
+    );
     for row in 0..rows {
         for column in (row % 2..columns).step_by(2) {
             let x = column as f32 * CHECKER;
@@ -1264,10 +1414,7 @@ fn paint_checker(origin: [f32; 2], shown: [f32; 2], window: &mut Window) {
             window.paint_quad(gpui_kit::fill(
                 Bounds::new(
                     point(px(origin[0] + x), px(origin[1] + y)),
-                    size(
-                        px(CHECKER.min(shown[0] - x)),
-                        px(CHECKER.min(shown[1] - y)),
-                    ),
+                    size(px(CHECKER.min(shown[0] - x)), px(CHECKER.min(shown[1] - y))),
                 ),
                 rgb(0x999999),
             ));
@@ -1289,6 +1436,32 @@ fn paint_uv_map(lines: &[[[f32; 2]; 2]], dots: &[[f32; 2]], window: &mut Window)
     }
     for d in dots {
         window.paint_quad(fill_quad(d));
+    }
+}
+
+/// The brush ring: a dark circle with a light one inside, seen on any colour.
+fn paint_ring(centre: [f32; 2], radius: f32, window: &mut Window) {
+    for (r, color) in [
+        (radius + 0.5, rgba(0x000000a0)),
+        (radius - 0.5, rgba(0xffffffd0)),
+    ] {
+        if r <= 0.5 {
+            continue;
+        }
+        let mut builder = PathBuilder::stroke(px(1.));
+        let steps = 48;
+        for i in 0..=steps {
+            let a = i as f32 / steps as f32 * std::f32::consts::TAU;
+            let at = point(px(centre[0] + r * a.cos()), px(centre[1] + r * a.sin()));
+            if i == 0 {
+                builder.move_to(at);
+            } else {
+                builder.line_to(at);
+            }
+        }
+        if let Ok(path) = builder.build() {
+            window.paint_path(path, color);
+        }
     }
 }
 
@@ -1326,7 +1499,10 @@ mod tests {
             let path = dir.join(name);
             write_image(&image, &path).unwrap();
             let bytes = std::fs::read(&path).unwrap();
-            assert!(image::load_from_memory(&bytes).is_ok(), "{name} reads back as an image");
+            assert!(
+                image::load_from_memory(&bytes).is_ok(),
+                "{name} reads back as an image"
+            );
         }
         let _ = std::fs::remove_dir_all(&dir);
     }

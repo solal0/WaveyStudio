@@ -31,7 +31,8 @@
 //! `theme=<id>` (switch the theme live, as Settings › Appearance does),
 //! `wait=<ms>` (the rest after a pause),
 //! `texture-unwrap` (Smart UV Unwrap it), `texture-scribble` (paint a
-//! few strokes), 
+//! few strokes), `texture-layer` (a new layer over the current one),
+//! `texture-dialog=new|save-asset|save-file` (open that window),
 //! `done` (the auto-rigger's Done), `delete-rig` (delete the auto-rigged or
 //! bound rig's `Model`, as the Delete key does on its Explorer row),
 //! `write=<path>` (File › Save As to that path), `menu=import|export` (open
@@ -393,6 +394,12 @@ impl Shell {
                 "theme" => self.pick_theme(arg, cx),
                 "texture-unwrap" => self.smart_unwrap(cx),
                 "texture-scribble" => self.scribble(cx),
+                "texture-layer" => self.add_paint_layer(cx),
+                "texture-dialog" => match arg {
+                    "new" => self.open_new_dialog(cx),
+                    "save-asset" => self.open_save_dialog(true, cx),
+                    _ => self.open_save_dialog(false, cx),
+                },
                 // The auto-rigger's Done: the rig stays, the session ends.
                 "done" => self.finish_autorig(cx),
                 "delete-rig" => {

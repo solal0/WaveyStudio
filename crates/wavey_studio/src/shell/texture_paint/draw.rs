@@ -6,6 +6,8 @@
 //! never builds up past the opacity, and a shape dragged about is redrawn
 //! from the base each move.
 
+use std::sync::Arc;
+
 use image::{Rgba, RgbaImage};
 
 /// A new image: white, or fully transparent.
@@ -40,7 +42,12 @@ type Area = [u32; 4];
 
 fn union(a: Option<Area>, b: Area) -> Area {
     match a {
-        Some(a) => [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])],
+        Some(a) => [
+            a[0].min(b[0]),
+            a[1].min(b[1]),
+            a[2].max(b[2]),
+            a[3].max(b[3]),
+        ],
         None => b,
     }
 }
@@ -54,6 +61,8 @@ pub(super) struct Mask {
     ever: Option<Area>,
     /// What [`Mask::compose`] still has to write.
     pending: Option<Area>,
+    /// wavey: the selection, 0..255 per pixel: nothing lands outside it.
+    clip: Option<Arc<Vec<u8>>>,
 }
 
 impl Mask {
@@ -64,6 +73,59 @@ impl Mask {
             cover: vec![0; (w * h) as usize],
             ever: None,
             pending: None,
+            clip: None,
+        }
+    }
+
+    /// Keeps what this mask lays down inside `selection`.
+    pub(super) fn clipped(mut self, selection: Option<Arc<Vec<u8>>>) -> Mask {
+        self.clip = selection;
+        self
+    }
+
+    /// How much of each pixel the press has covered so far.
+    pub(super) fn coverage(&self) -> &[u8] {
+        &self.cover
+    }
+
+    /// Covers pixel `x, y` by at least `amount`, for a shape drawn from
+    /// outside (text). Off the image, nothing.
+    pub(super) fn cover_pixel(&mut self, x: i64, y: i64, amount: u8) {
+        let (w, h) = self.base.dimensions();
+        if x < 0 || y < 0 || x >= i64::from(w) || y >= i64::from(h) || amount == 0 {
+            return;
+        }
+        let (x, y) = (x as u32, y as u32);
+        self.raise(x, y, amount);
+        self.mark([x, y, x, y]);
+    }
+
+    /// The mask's cover at index `i`, through the selection.
+    fn cover_at(&self, i: usize) -> f32 {
+        let cover = f32::from(self.cover[i]) / 255.0;
+        match &self.clip {
+            Some(clip) => cover * f32::from(clip[i]) / 255.0,
+            None => cover,
+        }
+    }
+
+    /// Writes what changed into `image`: the base moved towards `source`
+    /// through the mask (the Blur brush, `source` the blurred base).
+    pub(super) fn compose_from(&mut self, image: &mut RgbaImage, source: &RgbaImage, opacity: f32) {
+        let Some([x0, y0, x1, y1]) = self.pending.take() else {
+            return;
+        };
+        let w = self.base.width();
+        for y in y0..=y1 {
+            for x in x0..=x1 {
+                let base = self.base.get_pixel(x, y).0;
+                let to = source.get_pixel(x, y).0;
+                let t = (self.cover_at((y * w + x) as usize) * opacity).clamp(0.0, 1.0);
+                let pixel = std::array::from_fn(|k| {
+                    (f32::from(base[k]) + (f32::from(to[k]) - f32::from(base[k])) * t).round() as u8
+                });
+                image.put_pixel(x, y, Rgba(pixel));
+            }
         }
     }
 
@@ -144,7 +206,10 @@ impl Mask {
     /// The rectangle with corners `a` and `b`: its outline `radius` thick,
     /// or filled.
     pub(super) fn rect(&mut self, a: [f32; 2], b: [f32; 2], radius: f32, filled: bool) {
-        let (lo, hi) = ([a[0].min(b[0]), a[1].min(b[1])], [a[0].max(b[0]), a[1].max(b[1])]);
+        let (lo, hi) = (
+            [a[0].min(b[0]), a[1].min(b[1])],
+            [a[0].max(b[0]), a[1].max(b[1])],
+        );
         if filled {
             let (w, h) = self.base.dimensions();
             let x0 = lo[0].round().clamp(0.0, w as f32) as u32;
@@ -240,7 +305,13 @@ impl Mask {
 
     /// Writes what changed into `image`: `color` at `opacity` over the base
     /// through the mask, or, `erase`, the base's alpha taken away.
-    pub(super) fn compose(&mut self, image: &mut RgbaImage, color: [u8; 4], opacity: f32, erase: bool) {
+    pub(super) fn compose(
+        &mut self,
+        image: &mut RgbaImage,
+        color: [u8; 4],
+        opacity: f32,
+        erase: bool,
+    ) {
         let Some([x0, y0, x1, y1]) = self.pending.take() else {
             return;
         };
@@ -248,7 +319,7 @@ impl Mask {
         for y in y0..=y1 {
             for x in x0..=x1 {
                 let base = self.base.get_pixel(x, y).0;
-                let cover = f32::from(self.cover[(y * w + x) as usize]) / 255.0 * opacity;
+                let cover = self.cover_at((y * w + x) as usize) * opacity;
                 let pixel = if cover <= 0.0 {
                     base
                 } else if erase {
@@ -281,7 +352,11 @@ mod tests {
         mask.segment([4.0, 8.0], [60.0, 8.0], 2.0, 1.0);
         let image = painted(&mut mask, [0, 0, 0, 255], 1.0);
         assert!((4..60).all(|x| image.get_pixel(x, 8).0 == [0, 0, 0, 255]));
-        assert_eq!(image.get_pixel(30, 1).0, [255; 4], "nothing outside the brush");
+        assert_eq!(
+            image.get_pixel(30, 1).0,
+            [255; 4],
+            "nothing outside the brush"
+        );
     }
 
     #[test]
@@ -340,6 +415,20 @@ mod tests {
         loose.flood([2, 2], 32);
         let image = painted(&mut loose, RED, 1.0);
         assert_eq!(image.get_pixel(12, 3).0, RED);
+    }
+
+    #[test]
+    fn nothing_lands_outside_the_selection() {
+        let base = blank(4, 1, false);
+        let mut selection = vec![0; 4];
+        selection[..2].fill(255);
+        let mut mask = Mask::new(base).clipped(Some(std::sync::Arc::new(selection)));
+        for x in 0..4 {
+            mask.cover_pixel(x, 0, 255);
+        }
+        let image = painted(&mut mask, RED, 1.0);
+        assert_eq!(image.get_pixel(1, 0).0, RED);
+        assert_eq!(image.get_pixel(2, 0).0, [255; 4]);
     }
 
     #[test]
