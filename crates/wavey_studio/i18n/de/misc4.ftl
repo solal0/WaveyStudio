@@ -73,9 +73,6 @@ misc4-window-maximize = Maximieren
 misc4-close = Schließen
 misc4-offline = Offline
 misc4-documents = Dokumente
-misc4-document-add = Neuer Ort, Datei öffnen oder Editor erneut öffnen
-misc4-document-close = { $name } schließen
-
 # Close Place
 misc4-new-failed = Neu: { $error }
 misc4-open-failed = Öffnen: { $error }

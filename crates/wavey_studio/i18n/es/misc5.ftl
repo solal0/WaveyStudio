@@ -32,8 +32,6 @@ misc5-discord-ui-editor = Editor de interfaz
 misc5-discord-animation-editor = Editor de animación: { $name }
 misc5-discord-script-editor = Editor de scripts
 # Menú "+" de pestañas de documentos
-misc5-documents-new-place = Nuevo lugar
-misc5-documents-open = Abrir…
 # Arrastre en la vista y ediciones en Propiedades
 misc5-drag-failed = arrastre en la vista: { $error }
 misc5-edit-nothing-selected = no hay nada seleccionado

@@ -165,9 +165,6 @@ pub(crate) struct Settings {
     /// The Device Simulator's keyboard cover layout; the system locale's
     /// until one is picked.
     pub(crate) device_keyboard_layout: crate::device_sim::KeyboardLayout,
-    /// Row A's editors whose tab was closed, by key (`shell::documents`),
-    /// the document tabs' answer to [`SavedLayout::closed`].
-    pub(crate) closed_documents: Vec<String>,
     /// Whether Home lays Recent out as icons rather than the list.
     pub(crate) recent_icons: bool,
     /// The in-game Escape menu's Settings (Local Run's `UserGameSettings`).
@@ -273,7 +270,6 @@ impl Default for Settings {
             device_custom: crate::device_sim::CustomDevice::default(),
             device_scaling: crate::device_sim::DisplayScaling::default(),
             device_keyboard_layout: crate::device_sim::KeyboardLayout::system(),
-            closed_documents: Vec::new(),
             recent_icons: false,
             game: crate::game_settings::GameSettings::default(),
         }
@@ -533,14 +529,6 @@ fn load_from(path: &Path) -> Settings {
             .as_str()
             .and_then(crate::device_sim::KeyboardLayout::from_key)
             .unwrap_or_else(crate::device_sim::KeyboardLayout::system),
-        closed_documents: value["closed_documents"]
-            .as_array()
-            .map(|keys| {
-                keys.iter()
-                    .filter_map(|key| key.as_str().map(str::to_owned))
-                    .collect()
-            })
-            .unwrap_or_default(),
         recent_icons: value["recent_icons"].as_bool().unwrap_or(false),
         game: crate::game_settings::GameSettings::read(&value),
     }
@@ -856,7 +844,6 @@ fn save_to(settings: &Settings, path: &Path) -> Result<(), SettingsError> {
     value["device_scaling"] = settings.device_scaling.key().into();
     value["device_keyboard_layout"] = settings.device_keyboard_layout.key().into();
     value["offline"] = settings.offline.into();
-    value["closed_documents"] = settings.closed_documents.clone().into();
     value["recent_icons"] = settings.recent_icons.into();
     value["local_run_settings"] = settings.game.json();
     // A fixed-shape object always serializes; nothing here can fail.
@@ -1508,19 +1495,6 @@ mod tests {
         assert!(!load_from(&path).recent_icons);
     }
 
-    #[test]
-    fn closed_documents_round_trip_and_default_to_none() {
-        let path = temp_settings_path();
-        let settings = Settings {
-            closed_documents: vec!["scripts".to_owned(), "animation".to_owned()],
-            ..Settings::default()
-        };
-        save_to(&settings, &path).expect("save settings");
-        assert_eq!(load_from(&path).closed_documents, settings.closed_documents);
-
-        std::fs::write(&path, b"{}").expect("write settings");
-        assert!(load_from(&path).closed_documents.is_empty());
-    }
 
     #[test]
     fn named_layouts_round_trip_and_a_nameless_or_repeated_one_is_dropped() {

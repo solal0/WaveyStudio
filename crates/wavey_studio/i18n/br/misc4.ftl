@@ -76,9 +76,6 @@ misc4-window-maximize = Brasaat
 misc4-close = Serriñ
 misc4-offline = Ezlinenn
 misc4-documents = Teulioù
-misc4-document-add = Lec'h nevez, digeriñ ur restr pe addigeriñ un aozer
-misc4-document-close = Serriñ { $name }
-
 # Serriñ al lec'h
 misc4-new-failed = Nevez: { $error }
 misc4-open-failed = Digeriñ: { $error }

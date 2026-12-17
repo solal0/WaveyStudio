@@ -337,7 +337,8 @@ impl Shell {
         }
         let active = self.document;
         let place = self.title.clone();
-        let tabs = self.documents.tabs();
+        // wavey: every editor always has its tab: none closes.
+        let tabs = Document::ALL;
         let count = tabs.len();
         self.document_nav.begin(&self.tab_order, Some(count), cx);
 
@@ -354,18 +355,6 @@ impl Shell {
                 if shell.document_nav.key(&event.keystroke, window, cx) {
                     cx.stop_propagation();
                     cx.notify();
-                } else if event.keystroke.key == "delete" && shell.document_nav.holds_focus(window)
-                {
-                    let tabs = shell.documents.tabs();
-                    let index = shell.document_nav.current();
-                    if let Some(document) = tabs.get(index).filter(|tab| tab.closable()) {
-                        shell.close_document(*document, cx);
-                        // The tab that slid into its place, or the new last.
-                        shell
-                            .document_nav
-                            .focus(index.min(tabs.len() - 2), window, cx);
-                        cx.stop_propagation();
-                    }
                 }
             }))
             .children(tabs.into_iter().enumerate().map(|(index, document)| {
@@ -381,33 +370,6 @@ impl Shell {
                     cx,
                 )
             }))
-            // The frame's "+": another place, a new Baseplate or a file,
-            // the same as File › New and Open…, and below that whichever
-            // editors were closed.
-            .child(super::menu::dropdown(
-                self,
-                super::menu::MenuId::DocumentAdd,
-                Trigger::new(
-                    h_flex()
-                        .id("document-tab-add")
-                        .flex_none()
-                        .w(tokens::tab_add_width())
-                        // A fixed height, not `h_full`: the menu's wrapper
-                        // divs have no height of their own, so a full-height
-                        // trigger collapsed to the icon. The strip's height
-                        // less its bottom border.
-                        .h(tokens::menu_bar_height() - px(1.))
-                        .items_center()
-                        .justify_center()
-                        .cursor_pointer()
-                        .text_color(tokens::text3())
-                        .hover(|this| this.text_color(tokens::text()))
-                        .child(Icon::new(IconName::Plus).size(px(10.))),
-                )
-                .tooltip(t!("misc4-document-add")),
-                self.document_add_items(),
-                cx,
-            ))
             .into_any_element()
     }
 
@@ -535,17 +497,13 @@ fn document_tab(
     (index, count): (usize, usize),
     cx: &mut Context<Shell>,
 ) -> Stateful<Div> {
-    let closable = document.closable();
-    // wavey: the place's own tab closes the place, back to Home, asking to
-    // save first (File › Close Place); only its × does, never Delete.
-    let crossed = closable || document == Document::Viewport;
     h_flex()
         .id(("document-tab", document as usize))
         .flex_none()
         .items_center()
         .gap(px(7.))
         .pl(px(16.))
-        .pr(if crossed { px(8.) } else { px(16.) })
+        .pr(px(16.))
         .h_full()
         .relative()
         .cursor_pointer()
@@ -555,7 +513,6 @@ fn document_tab(
         .aria_selected(active)
         .aria_position_in_set(index + 1)
         .aria_size_of_set(count)
-        .when(closable, |this| this.aria_keyshortcuts("Delete"))
         .text_size(tokens::text_sm())
         .line_height(tokens::line_sm())
         .text_color(if active {
@@ -580,49 +537,8 @@ fn document_tab(
             this.hover(|this| tokens::hover_fx(this).bg(tokens::hover_subtle()))
         })
         .on_click(cx.listener(move |shell, _, _, cx| shell.set_document(document, cx)))
-        .when(closable, |this| {
-            this.on_mouse_up(
-                MouseButton::Middle,
-                cx.listener(move |shell, _, _, cx| shell.close_document(document, cx)),
-            )
-        })
         .child(Icon::new(document.icon()).size(px(13.)))
         .child(div().truncate().child(label))
-        .when(crossed, |this| this.child(document_close(document, cx)))
-}
-
-/// A document tab's ×: Studio's 16px square hover box, sharp-cornered,
-/// with the glyph's colour left alone. Its own click stops there: the tab
-/// under it would otherwise take the same click and open the editor
-/// straight back up.
-fn document_close(document: Document, cx: &mut Context<Shell>) -> impl IntoElement {
-    let place = document == Document::Viewport;
-    let label = SharedString::from(if place {
-        t!("wavey-close-place").to_owned()
-    } else {
-        t!("misc4-document-close", name = document.name())
-    });
-    h_flex()
-        .id(("document-close", document as usize))
-        .flex_none()
-        .size(px(16.))
-        .items_center()
-        .justify_center()
-        .role(Role::Button)
-        .aria_label(label.clone())
-        .when(!place, |this| this.aria_keyshortcuts("Delete"))
-        .text_color(tokens::text_label())
-        .hover(|this| tokens::hover_fx(this).bg(tokens::hover()))
-        .tooltip(move |window, cx| super::tooltip::text(label.clone(), window, cx))
-        .on_click(cx.listener(move |shell, _, _, cx| {
-            cx.stop_propagation();
-            if place {
-                shell.close_place(cx);
-            } else {
-                shell.close_document(document, cx);
-            }
-        }))
-        .child(Icon::new(IconName::X).size(px(8.)))
 }
 
 /// The title bar every window of this app wears: logo, "Wavey Studio | title"

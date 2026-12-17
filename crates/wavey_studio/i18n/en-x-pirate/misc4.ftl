@@ -73,9 +73,6 @@ misc4-window-maximize = Enlarge
 misc4-close = Batten down
 misc4-offline = Adrift
 misc4-documents = Scrolls
-misc4-document-add = New place, open a file or reopen an editor, matey
-misc4-document-close = Close { $name }
-
 # Close Place
 misc4-new-failed = New: { $error }
 misc4-open-failed = Open: { $error }

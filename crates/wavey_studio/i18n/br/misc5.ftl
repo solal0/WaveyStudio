@@ -32,8 +32,6 @@ misc5-discord-ui-editor = Aozer etrefas
 misc5-discord-animation-editor = Aozer bevaat: { $name }
 misc5-discord-script-editor = Aozer skriptoù
 # Lañser "+" an ivinelloù
-misc5-documents-new-place = Lec'h nevez
-misc5-documents-open = Digeriñ…
 # Riklañ er gwelva ha kemmoù ar Perzhioù
 misc5-drag-failed = riklañ er gwelva: { $error }
 misc5-edit-nothing-selected = netra diuzet

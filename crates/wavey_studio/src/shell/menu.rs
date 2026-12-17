@@ -127,7 +127,6 @@ pub(crate) enum MenuId {
     AnimTransitionFrom(usize),
     AnimTransitionTo(usize),
     /// The document strip's "+".
-    DocumentAdd,
     /// One plugin dock widget's overflow menu.
     PluginDockOverflow(wavey_lua::plugin::UiId),
     /// A right-click on the ribbon or a custom toolbar, at the pointer.
@@ -216,7 +215,6 @@ impl MenuId {
             MenuId::AnimAutorigJoint => "menu-anim-autorig-joint",
             MenuId::AnimTransitionFrom(_) => "menu-anim-transition-from",
             MenuId::AnimTransitionTo(_) => "menu-anim-transition-to",
-            MenuId::DocumentAdd => "menu-document-add",
             MenuId::BarContext => "menu-bar-context",
         }
     }
