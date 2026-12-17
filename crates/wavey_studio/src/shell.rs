@@ -229,6 +229,8 @@ pub(crate) struct Shell {
     /// The window went fullscreen for a game's Fullscreen setting (and goes
     /// back when the game stops or the setting goes off).
     play_fullscreen: bool,
+    /// wavey: the window's state as last written to the settings.
+    window_state: Option<crate::settings::WindowState>,
     /// Whether the viewport's main camera is orthographic rather than
     /// perspective. Persisted (see `settings`); every write goes through
     /// [`Shell::save_settings`].
@@ -768,6 +770,7 @@ impl Shell {
             device_scaling,
             device_keyboard_layout,
             recent_icons: _,
+            window_state: _,
             game,
         } = settings;
         wavey_viewer::lod::set(lod);
@@ -1018,6 +1021,7 @@ impl Shell {
             service_overrides,
             quality_choice: quality,
             play_fullscreen: false,
+            window_state: None,
             orthographic,
             fullbright: false,
             axis_indicator,
@@ -2400,6 +2404,8 @@ impl Shell {
             device_keyboard_layout: self.device_sim.layout,
             // Home's choice, which the editor never changes: keep the file's.
             recent_icons: Settings::load().recent_icons,
+            // Kept by `WindowState::remember` as the window changes.
+            window_state: Settings::load().window_state,
             game: crate::game_settings::get(),
         };
         if let Err(err) = settings.save() {
@@ -2572,6 +2578,13 @@ impl Render for Shell {
             .collect();
         let toolbar_editor = self.toolbar_editor_overlay(&registry, cx);
         let fullscreen = self.sync_play_fullscreen(window);
+        // wavey: the next launch opens as this window is now; Play's own
+        // fullscreen is the game's, not the user's.
+        let state = crate::settings::WindowState::of(window);
+        if !self.play_fullscreen && self.window_state != Some(state) {
+            self.window_state = Some(state);
+            state.remember();
+        }
         self.dialog_up =
             !dialogs.is_empty() || !plugin_dialogs.is_empty() || toolbar_editor.is_some();
         v_flex()

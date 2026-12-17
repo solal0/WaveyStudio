@@ -150,6 +150,7 @@ impl HomeWindow {
         self._subscriptions
             .push(cx.observe_window_bounds(window, |_, window, cx| {
                 super::remember_home_bounds(window.window_bounds(), cx);
+                crate::settings::WindowState::of(window).remember();
             }));
     }
 }

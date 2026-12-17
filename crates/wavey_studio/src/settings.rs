@@ -167,8 +167,67 @@ pub(crate) struct Settings {
     pub(crate) device_keyboard_layout: crate::device_sim::KeyboardLayout,
     /// Whether Home lays Recent out as icons rather than the list.
     pub(crate) recent_icons: bool,
+    /// wavey: how the last Home or editor window was, for the next launch.
+    pub(crate) window_state: WindowState,
     /// The in-game Escape menu's Settings (Local Run's `UserGameSettings`).
     pub(crate) game: crate::game_settings::GameSettings,
+}
+
+/// wavey: a window's state the next launch opens it in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum WindowState {
+    Normal,
+    Maximized,
+    Fullscreen,
+}
+
+impl WindowState {
+    pub(crate) fn of(window: &gpui_kit::Window) -> WindowState {
+        if window.is_fullscreen() {
+            WindowState::Fullscreen
+        } else if window.is_maximized() {
+            WindowState::Maximized
+        } else {
+            WindowState::Normal
+        }
+    }
+
+    fn key(self) -> &'static str {
+        match self {
+            WindowState::Normal => "normal",
+            WindowState::Maximized => "maximized",
+            WindowState::Fullscreen => "fullscreen",
+        }
+    }
+
+    fn from_key(key: &str) -> WindowState {
+        match key {
+            "maximized" => WindowState::Maximized,
+            "fullscreen" => WindowState::Fullscreen,
+            _ => WindowState::Normal,
+        }
+    }
+
+    /// `bounds` (a windowed rectangle) opened in this state.
+    pub(crate) fn bounds(
+        self,
+        bounds: gpui_kit::Bounds<gpui_kit::Pixels>,
+    ) -> gpui_kit::WindowBounds {
+        match self {
+            WindowState::Normal => gpui_kit::WindowBounds::Windowed(bounds),
+            WindowState::Maximized => gpui_kit::WindowBounds::Maximized(bounds),
+            WindowState::Fullscreen => gpui_kit::WindowBounds::Fullscreen(bounds),
+        }
+    }
+
+    /// Writes `self` to the settings file when it differs from what is there.
+    pub(crate) fn remember(self) {
+        let mut settings = Settings::load();
+        if settings.window_state != self {
+            settings.window_state = self;
+            let _ = settings.save();
+        }
+    }
 }
 
 /// A dock layout saved under a name.
@@ -271,6 +330,7 @@ impl Default for Settings {
             device_scaling: crate::device_sim::DisplayScaling::default(),
             device_keyboard_layout: crate::device_sim::KeyboardLayout::system(),
             recent_icons: false,
+            window_state: WindowState::Normal,
             game: crate::game_settings::GameSettings::default(),
         }
     }
@@ -530,6 +590,9 @@ fn load_from(path: &Path) -> Settings {
             .and_then(crate::device_sim::KeyboardLayout::from_key)
             .unwrap_or_else(crate::device_sim::KeyboardLayout::system),
         recent_icons: value["recent_icons"].as_bool().unwrap_or(false),
+        window_state: value["window_state"]
+            .as_str()
+            .map_or(WindowState::Normal, WindowState::from_key),
         game: crate::game_settings::GameSettings::read(&value),
     }
 }
@@ -845,6 +908,7 @@ fn save_to(settings: &Settings, path: &Path) -> Result<(), SettingsError> {
     value["device_keyboard_layout"] = settings.device_keyboard_layout.key().into();
     value["offline"] = settings.offline.into();
     value["recent_icons"] = settings.recent_icons.into();
+    value["window_state"] = settings.window_state.key().into();
     value["local_run_settings"] = settings.game.json();
     // A fixed-shape object always serializes; nothing here can fail.
     let bytes = serde_json::to_vec_pretty(&value).expect("settings JSON always serializes");
@@ -1479,6 +1543,19 @@ mod tests {
             read.reduce_motion, None,
             "no recorded choice means follow the desktop, not 'off'"
         );
+    }
+
+    #[test]
+    fn the_window_state_round_trips_and_defaults_to_normal() {
+        let path = temp_settings_path();
+        let settings = Settings {
+            window_state: super::WindowState::Fullscreen,
+            ..Settings::default()
+        };
+        save_to(&settings, &path).expect("save settings");
+        assert_eq!(load_from(&path).window_state, super::WindowState::Fullscreen);
+        std::fs::write(&path, b"{}").expect("write settings");
+        assert_eq!(load_from(&path).window_state, super::WindowState::Normal);
     }
 
     #[test]

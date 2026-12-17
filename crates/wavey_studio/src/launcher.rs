@@ -63,6 +63,15 @@ pub(crate) fn open_home_maximized(boot: Boot, maximized: bool, cx: &mut App) {
     if let Some(WindowBounds::Windowed(bounds)) = last {
         options.window_bounds = Some(WindowBounds::Windowed(bounds));
     }
+    // wavey: the first Home of a launch opens as the last window was.
+    let saved = last
+        .is_none()
+        .then(|| crate::settings::Settings::load().window_state);
+    if saved == Some(crate::settings::WindowState::Fullscreen) {
+        let bounds = options.window_bounds.map_or_else(Bounds::default, |b| b.get_bounds());
+        options.window_bounds = Some(WindowBounds::Fullscreen(bounds));
+    }
+    let maximized = maximized || saved == Some(crate::settings::WindowState::Maximized);
     if maximized || matches!(last, Some(WindowBounds::Maximized(_))) {
         let wanted = match last {
             Some(WindowBounds::Maximized(restore)) => restore,

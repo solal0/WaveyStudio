@@ -610,8 +610,8 @@ fn cloud_row(
     }
 }
 
-/// One row's chrome. Delete is the one destructive row: 44 tall (WCAG 2.5.5)
-/// while the rest keep the menu's 24.
+/// One row's chrome, every row the menu's height (Delete included: the
+/// owner found a taller Delete row out of place).
 pub(super) fn chrome(
     id: &'static str,
     icon: IconName,
@@ -621,9 +621,6 @@ pub(super) fn chrome(
     let name = SharedString::from(format!("row-menu-{id}"));
     menu::row_chrome(name.clone(), Some(icon), label.into(), enabled, false)
         .debug_selector(move || name.to_string())
-        .when(id == "delete", |this| {
-            this.h(crate::tokens::primary_target())
-        })
 }
 
 impl Row {

@@ -322,19 +322,28 @@ impl Shell {
         };
         let p = &self.paint;
         let open = vec![
-            menu::item(t!("wavey-texture-place-asset"))
-                .hint(t!("wavey-texture-place-hint"))
-                .on_click(|shell, cx| shell.open_asset_picker(Purpose::Place, cx)),
-            menu::item(t!("wavey-texture-place-file"))
-                .hint(t!("wavey-texture-place-hint"))
-                .on_click(|shell, cx| shell.open_image_file(Purpose::Place, cx)),
-            menu::separator(),
-            menu::item(t!("wavey-texture-replace-asset"))
-                .hint(t!("wavey-texture-replace-hint"))
-                .on_click(|shell, cx| shell.open_asset_picker(Purpose::Replace, cx)),
-            menu::item(t!("wavey-texture-replace-file"))
-                .hint(t!("wavey-texture-replace-hint"))
-                .on_click(|shell, cx| shell.open_image_file(Purpose::Replace, cx)),
+            menu::submenu(
+                t!("wavey-texture-open-place"),
+                vec![
+                    menu::item(t!("wavey-texture-from-asset"))
+                        .hint(t!("wavey-texture-place-hint"))
+                        .on_click(|shell, cx| shell.open_asset_picker(Purpose::Place, cx)),
+                    menu::item(t!("wavey-texture-from-file"))
+                        .hint(t!("wavey-texture-place-hint"))
+                        .on_click(|shell, cx| shell.open_image_file(Purpose::Place, cx)),
+                ],
+            ),
+            menu::submenu(
+                t!("wavey-texture-replace"),
+                vec![
+                    menu::item(t!("wavey-texture-from-asset"))
+                        .hint(t!("wavey-texture-replace-hint"))
+                        .on_click(|shell, cx| shell.open_asset_picker(Purpose::Replace, cx)),
+                    menu::item(t!("wavey-texture-from-file"))
+                        .hint(t!("wavey-texture-replace-hint"))
+                        .on_click(|shell, cx| shell.open_image_file(Purpose::Replace, cx)),
+                ],
+            ),
         ];
         let save = vec![
             menu::item(t!("wavey-texture-save-asset"))

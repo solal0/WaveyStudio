@@ -252,6 +252,8 @@ pub(super) struct MenuNav {
     focus: FocusHandle,
     pub(super) cursor: Option<usize>,
     scroll: ScrollHandle,
+    /// wavey: the row whose submenu is open, if one is.
+    sub: Option<usize>,
 }
 
 impl MenuNav {
@@ -260,6 +262,7 @@ impl MenuNav {
             focus: cx.focus_handle(),
             cursor: None,
             scroll: ScrollHandle::new(),
+            sub: None,
         }
     }
 }
@@ -277,6 +280,8 @@ pub(super) struct Item {
     separator: bool,
     /// What the row does, in a sentence, shown as its tooltip.
     hint: Option<SharedString>,
+    /// wavey: a submenu's rows, opened to the right while the row is hovered.
+    children: Vec<Item>,
 }
 
 pub(super) fn item(label: impl Into<SharedString>) -> Item {
@@ -289,6 +294,18 @@ pub(super) fn item(label: impl Into<SharedString>) -> Item {
         action: None,
         separator: false,
         hint: None,
+        children: Vec::new(),
+    }
+}
+
+/// wavey: a row that opens `children` beside it rather than running
+/// anything, Studio's "›" rows. Left out when none of its rows shows.
+pub(super) fn submenu(label: impl Into<SharedString>, children: Vec<Item>) -> Item {
+    let children = shown(children);
+    Item {
+        enabled: !children.is_empty(),
+        children,
+        ..item(label)
     }
 }
 
@@ -302,7 +319,7 @@ pub(super) fn separator() -> Item {
 
 impl Item {
     fn is_enabled(&self) -> bool {
-        self.enabled && self.action.is_some()
+        self.enabled && (self.action.is_some() || !self.children.is_empty())
     }
 
     pub(super) fn icon(mut self, icon: IconName) -> Self {
@@ -459,6 +476,7 @@ fn popover(
     let focus = shell.menu_nav.focus.clone();
     let cursor = clamp(shell.menu_nav.cursor.filter(|_| open), len);
     let scroll = shell.menu_nav.scroll.clone();
+    let sub = shell.menu_nav.sub.filter(|_| open);
 
     Popover::new(menu.element_id())
         .anchor(anchor)
@@ -479,6 +497,7 @@ fn popover(
                     if open {
                         shell.menu_nav.scroll.set_offset(Point::default());
                     }
+                    shell.menu_nav.sub = None;
                     shell.open_menu = open.then_some(menu);
                     shell.menu_nav.cursor = (open && keyboard)
                         .then(|| Move::First.from(None, len))
@@ -536,7 +555,7 @@ fn popover(
                 .child(container(
                     handle.clone(),
                     &items,
-                    cursor,
+                    (cursor, sub),
                     &scroll,
                     max_height,
                 ))
@@ -595,7 +614,7 @@ pub(super) fn at_pointer(
         .child(container(
             cx.entity(),
             &items,
-            cursor,
+            (cursor, shell.menu_nav.sub),
             &shell.menu_nav.scroll,
             max_height,
         ))
@@ -621,6 +640,7 @@ pub(super) fn focus_for_pointer_menu(
 ) {
     shell.open_menu = Some(menu);
     shell.menu_nav.cursor = None;
+    shell.menu_nav.sub = None;
     shell.menu_nav.scroll.set_offset(Point::default());
     shell.menu_nav.focus.focus(window, cx);
 }
@@ -638,11 +658,11 @@ const WINDOW_MARGIN: Pixels = px(8.);
 fn container(
     shell: Entity<Shell>,
     items: &[Item],
-    cursor: Option<usize>,
+    (cursor, sub): (Option<usize>, Option<usize>),
     scroll: &ScrollHandle,
     max_height: Pixels,
 ) -> impl IntoElement {
-    menu_surface(shell, items, cursor)
+    menu_surface(shell, items, cursor, sub)
         .id("menu-scroll")
         .max_h(max_height)
         .overflow_y_scroll()
@@ -655,7 +675,12 @@ fn container(
         )
 }
 
-fn menu_surface(shell: Entity<Shell>, items: &[Item], cursor: Option<usize>) -> Div {
+fn menu_surface(
+    shell: Entity<Shell>,
+    items: &[Item],
+    cursor: Option<usize>,
+    sub: Option<usize>,
+) -> Div {
     surface().children(items.iter().enumerate().map(|(index, item)| {
         match item.separator {
             true => div()
@@ -663,7 +688,14 @@ fn menu_surface(shell: Entity<Shell>, items: &[Item], cursor: Option<usize>) -> 
                 .my(px(3.))
                 .bg(tokens::border())
                 .into_any_element(),
-            false => row(shell.clone(), index, item, cursor == Some(index)).into_any_element(),
+            false => row(
+                shell.clone(),
+                index,
+                item,
+                cursor == Some(index),
+                sub == Some(index),
+            )
+            .into_any_element(),
         }
     }))
 }
@@ -689,9 +721,16 @@ pub(super) fn surface() -> Div {
 /// action and closes the menu. A real click holds for roughly that long
 /// anyway, and tying the flash to the press means it can never outlive the
 /// menu it is confirming.
-fn row(shell: Entity<Shell>, index: usize, item: &Item, highlighted: bool) -> impl IntoElement {
+fn row(
+    shell: Entity<Shell>,
+    index: usize,
+    item: &Item,
+    highlighted: bool,
+    sub_open: bool,
+) -> impl IntoElement {
     let enabled = item.is_enabled();
     let action = item.action.clone();
+    let has_children = !item.children.is_empty();
 
     row_chrome_with(
         ("menu-item", index),
@@ -717,12 +756,20 @@ fn row(shell: Entity<Shell>, index: usize, item: &Item, highlighted: bool) -> im
             if *hovered {
                 shell.update(cx, |shell, cx| {
                     shell.menu_nav.cursor = Some(index);
+                    shell.menu_nav.sub = has_children.then_some(index);
                     cx.notify();
                 });
             }
         }
     })
-    .when(enabled, |this| {
+    .when(has_children, |this| {
+        this.relative()
+            .child(Icon::new(IconName::ChevronRight).size(px(10.)))
+            .when(sub_open, |this| {
+                this.child(submenu_surface(shell.clone(), &item.children))
+            })
+    })
+    .when(enabled && !has_children, |this| {
         this.on_click(move |_, _, cx| {
             let action = action.clone();
             shell.update(cx, |shell, cx| {
@@ -734,6 +781,54 @@ fn row(shell: Entity<Shell>, index: usize, item: &Item, highlighted: bool) -> im
             });
         })
     })
+}
+
+/// wavey: a submenu's rows, drawn above everything from the row's right
+/// edge (a menu clips what overflows it). Its rows run on press: the press
+/// lands outside the parent menu, which closes on it.
+fn submenu_surface(shell: Entity<Shell>, items: &[Item]) -> impl IntoElement {
+    let rows = items.iter().enumerate().map(|(index, item)| {
+        if item.separator {
+            return div()
+                .h(px(1.))
+                .my(px(3.))
+                .bg(tokens::border())
+                .into_any_element();
+        }
+        let action = item.action.clone();
+        let shell = shell.clone();
+        row_chrome(
+            ("menu-sub-item", index),
+            item.icon,
+            item.label.clone(),
+            item.is_enabled(),
+            item.checked,
+        )
+        .when_some(item.hint.clone(), |this, hint| {
+            this.tooltip(move |window, cx| super::tooltip::text(hint.clone(), window, cx))
+        })
+        .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+            cx.stop_propagation();
+            let action = action.clone();
+            shell.update(cx, |shell, cx| {
+                shell.open_menu = None;
+                shell.menu_nav.sub = None;
+                if let Some(action) = action {
+                    action(shell, cx);
+                }
+                cx.notify();
+            });
+        })
+        .into_any_element()
+    });
+    div().absolute().top(px(-4.)).right(px(-4.)).size_0().child(
+        deferred(
+            anchored()
+                .snap_to_window_with_margin(WINDOW_MARGIN)
+                .child(surface().occlude().children(rows)),
+        )
+        .with_priority(2),
+    )
 }
 
 /// One menu row's chrome, without a handler on it. Shared with the
@@ -793,7 +888,19 @@ fn row_chrome_with(
 
 #[cfg(test)]
 mod shown_tests {
-    use super::{item, separator, shown};
+    use super::{item, separator, shown, submenu};
+
+    #[test]
+    fn a_submenu_shows_while_one_of_its_rows_does() {
+        let open = submenu(
+            "Open",
+            vec![item("a").on_click(|_, _| {}), item("b").disabled()],
+        );
+        assert!(open.is_enabled());
+        assert_eq!(open.children.len(), 1);
+        let empty = submenu("Empty", vec![item("b").disabled()]);
+        assert!(shown(vec![empty]).is_empty());
+    }
 
     #[test]
     fn disabled_rows_and_the_separators_they_strand_are_left_out() {

@@ -1033,7 +1033,7 @@ fn window_options(title: &SharedString, cx: &App) -> WindowOptions {
 
     WindowOptions {
         app_id: Some(crate::APP_ID.to_owned()),
-        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        window_bounds: Some(Settings::load().window_state.bounds(bounds)),
         // The editor draws its own title bar (see `shell::chrome::topbar`),
         // so the window manager is asked not to. The title itself still
         // goes through `TitlebarOptions`: that is what names the window in
