@@ -303,6 +303,9 @@ impl Shell {
         registry: &[super::palette::Command],
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
+        if self.document_is_focused() {
+            return Vec::new();
+        }
         let ribbon = (self.layout.bars().ribbon == place)
             .then(|| vec![self.ribbon_tabs(false, cx), self.ribbon(place, cx)]);
         let toolbars = self.toolbar_row(place, registry, cx);
@@ -322,6 +325,9 @@ impl Shell {
         registry: &[super::palette::Command],
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
+        if self.document_is_focused() {
+            return Vec::new();
+        }
         let ribbon = (self.layout.bars().ribbon == place).then(|| self.side_ribbon(place, cx));
         let toolbars = self.toolbar_column(place, registry, cx);
         match place {

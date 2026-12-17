@@ -2750,34 +2750,36 @@ impl Shell {
         v_flex()
             .w_full()
             .children(bottom_bars)
-            .children((!self.layout.command_bar_hidden()).then(|| {
-                div()
-                    // Studio's keys (see `command_bar`), captured before the
-                    // field's own: its Ctrl+Enter would insert a line first.
-                    .capture_action(cx.listener(|shell, enter: &Enter, _, cx| {
-                        if enter.secondary {
-                            shell.run_typed_command(cx);
-                            cx.stop_propagation();
-                        }
-                    }))
-                    .capture_key_down(cx.listener(|shell, event: &KeyDownEvent, window, cx| {
-                        if let Some(older) = crate::command_bar::history_key(&event.keystroke) {
-                            shell.walk_command_history(older, window, cx);
-                            cx.stop_propagation();
-                        } else if crate::shortcuts::pressed(
-                            crate::shortcuts::Command::FormatDocument,
-                            &event.keystroke,
-                        ) {
-                            shell.format_command_bar(window, cx);
-                            cx.stop_propagation();
-                        }
-                    }))
-                    .child(self.command_bar.render(
-                        self.tab_order.next(),
-                        self.output_collapsed,
-                        cx,
-                    ))
-            }))
+            .children(
+                (!self.layout.command_bar_hidden() && !self.document_is_focused()).then(|| {
+                    div()
+                        // Studio's keys (see `command_bar`), captured before the
+                        // field's own: its Ctrl+Enter would insert a line first.
+                        .capture_action(cx.listener(|shell, enter: &Enter, _, cx| {
+                            if enter.secondary {
+                                shell.run_typed_command(cx);
+                                cx.stop_propagation();
+                            }
+                        }))
+                        .capture_key_down(cx.listener(|shell, event: &KeyDownEvent, window, cx| {
+                            if let Some(older) = crate::command_bar::history_key(&event.keystroke) {
+                                shell.walk_command_history(older, window, cx);
+                                cx.stop_propagation();
+                            } else if crate::shortcuts::pressed(
+                                crate::shortcuts::Command::FormatDocument,
+                                &event.keystroke,
+                            ) {
+                                shell.format_command_bar(window, cx);
+                                cx.stop_propagation();
+                            }
+                        }))
+                        .child(self.command_bar.render(
+                            self.tab_order.next(),
+                            self.output_collapsed,
+                            cx,
+                        ))
+                }),
+            )
             .into_any_element()
     }
 }

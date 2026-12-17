@@ -352,12 +352,20 @@ impl Shell {
     pub(super) fn document_hides(&self) -> Vec<Panel> {
         match self.document {
             Document::Scripts => vec![Panel::Viewport],
-            // The 3D view is part of this document's own layout.
-            Document::Animation | Document::Texture => {
-                [Panel::Viewport].into_iter().chain(SCRIPT_TOOLS).collect()
-            }
+            // wavey: an editor of its own takes the whole window, every
+            // dock set aside; one asked back by name still comes back.
+            _ if self.document_is_focused() => Panel::ALL.to_vec(),
             _ => SCRIPT_TOOLS.to_vec(),
         }
+    }
+
+    /// wavey: the UI, Animation and Texture editors, which leave only the
+    /// document tabs and themselves on screen: no ribbon, toolbars or docks.
+    pub(super) fn document_is_focused(&self) -> bool {
+        matches!(
+            self.document,
+            Document::UiEditor | Document::Animation | Document::Texture
+        )
     }
 
     /// A dock asked back by name while the canvas has it set aside.

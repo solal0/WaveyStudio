@@ -97,7 +97,7 @@ impl Shell {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        if self.layout.bars().ribbon != BarPlace::Floating {
+        if self.layout.bars().ribbon != BarPlace::Floating || self.document_is_focused() {
             return None;
         }
         let corner = self.float_corner(&BarId::Ribbon, self.layout.bars().ribbon_at, window);

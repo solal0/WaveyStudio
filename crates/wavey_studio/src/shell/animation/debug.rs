@@ -28,6 +28,8 @@
 //! would), `document=viewport|animation|ui|texture` (switch the central document),
 //! `texture-uv` (the first MeshPart's UV map in the Texture Painter),
 //! `layout=roblox-studio` (the docks as Roblox Studio arranges them),
+//! `theme=<id>` (switch the theme live, as Settings › Appearance does),
+//! `wait=<ms>` (the rest after a pause),
 //! `texture-unwrap` (Smart UV Unwrap it), `texture-scribble` (paint a
 //! few strokes), `texture-apply` (put the canvas and UVs on the part),
 //! `done` (the auto-rigger's Done), `delete-rig` (delete the auto-rigged or
@@ -388,6 +390,7 @@ impl Shell {
                     }
                 }
                 "layout" if arg == "roblox-studio" => self.roblox_studio_layout(cx),
+                "theme" => self.pick_theme(arg, cx),
                 "texture-unwrap" => self.smart_unwrap(cx),
                 "texture-scribble" => self.scribble(cx),
                 "texture-apply" => self.apply_texture(cx),
@@ -423,6 +426,21 @@ impl Shell {
                     self.request_animation_id_prompt(cx);
                     self.anim.debug_rest = Some(steps[i + 1..].to_vec());
                     cx.notify();
+                    return;
+                }
+                // `wait=<ms>`: the rest after a pause, for a step that must
+                // land on a place already drawn.
+                "wait" => {
+                    let rest = steps[i + 1..].to_vec();
+                    let ms = arg.parse().unwrap_or(1000);
+                    cx.spawn(async move |this, cx| {
+                        cx.background_executor()
+                            .timer(std::time::Duration::from_millis(ms))
+                            .await;
+                        this.update(cx, |shell, cx| shell.run_debug_steps(rest, cx))
+                            .ok();
+                    })
+                    .detach();
                     return;
                 }
                 "export-rbxm" => self.write_animation_rbxm(std::path::Path::new(arg), cx),

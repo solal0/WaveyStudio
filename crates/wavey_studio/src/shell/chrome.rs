@@ -526,13 +526,16 @@ fn document_tab(
     cx: &mut Context<Shell>,
 ) -> Stateful<Div> {
     let closable = document.closable();
+    // wavey: the place's own tab closes the place, back to Home, asking to
+    // save first (File › Close Place); only its × does, never Delete.
+    let crossed = closable || document == Document::Viewport;
     h_flex()
         .id(("document-tab", document as usize))
         .flex_none()
         .items_center()
         .gap(px(7.))
         .pl(px(16.))
-        .pr(if closable { px(8.) } else { px(16.) })
+        .pr(if crossed { px(8.) } else { px(16.) })
         .py(px(8.))
         .rounded_t(tokens::radius_tile())
         .relative()
@@ -576,7 +579,7 @@ fn document_tab(
         })
         .child(Icon::new(document.icon()).size(px(13.)))
         .child(div().truncate().child(label))
-        .when(closable, |this| this.child(document_close(document, cx)))
+        .when(crossed, |this| this.child(document_close(document, cx)))
 }
 
 /// A document tab's ×: Studio's 16px square hover box, sharp-cornered,
@@ -584,7 +587,12 @@ fn document_tab(
 /// under it would otherwise take the same click and open the editor
 /// straight back up.
 fn document_close(document: Document, cx: &mut Context<Shell>) -> impl IntoElement {
-    let label = SharedString::from(t!("misc4-document-close", name = document.name()));
+    let place = document == Document::Viewport;
+    let label = SharedString::from(if place {
+        t!("wavey-close-place").to_owned()
+    } else {
+        t!("misc4-document-close", name = document.name())
+    });
     h_flex()
         .id(("document-close", document as usize))
         .flex_none()
@@ -593,13 +601,17 @@ fn document_close(document: Document, cx: &mut Context<Shell>) -> impl IntoEleme
         .justify_center()
         .role(Role::Button)
         .aria_label(label.clone())
-        .aria_keyshortcuts("Delete")
+        .when(!place, |this| this.aria_keyshortcuts("Delete"))
         .text_color(tokens::text_label())
         .hover(|this| tokens::hover_fx(this).bg(tokens::hover()))
         .tooltip(move |window, cx| super::tooltip::text(label.clone(), window, cx))
         .on_click(cx.listener(move |shell, _, _, cx| {
             cx.stop_propagation();
-            shell.close_document(document, cx);
+            if place {
+                shell.close_place(cx);
+            } else {
+                shell.close_document(document, cx);
+            }
         }))
         .child(Icon::new(IconName::X).size(px(8.)))
 }
