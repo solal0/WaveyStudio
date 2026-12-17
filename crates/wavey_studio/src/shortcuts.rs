@@ -31,6 +31,7 @@ pub(crate) enum Category {
     Graph,
     UiEditor,
     Animation,
+    Texture,
 }
 
 /// Where a command's key is listened for. Two commands only clash when
@@ -46,6 +47,7 @@ pub(crate) enum Scope {
     Graph,
     UiEditor,
     Animation,
+    Texture,
 }
 
 /// A row's defaults: one list, or one for every OS then macOS's own.
@@ -200,6 +202,18 @@ commands! {
     AnimFit, "anim_fit", key!("shortcuts-anim-fit"), Animation, ["f"];
     AnimCopy, "anim_copy", key!("shortcuts-anim-copy"), Animation, ["secondary-c"];
     AnimPaste, "anim_paste", key!("shortcuts-anim-paste"), Animation, ["secondary-v"];
+    TexBrush, "tex_brush", key!("wavey-texture-brush"), Texture, ["b"];
+    TexEraser, "tex_eraser", key!("wavey-texture-eraser"), Texture, ["e"];
+    TexFill, "tex_fill", key!("wavey-texture-fill"), Texture, ["g"];
+    TexPicker, "tex_picker", key!("wavey-texture-picker"), Texture, ["i"];
+    TexLine, "tex_line", key!("wavey-texture-line"), Texture, ["l"];
+    TexRect, "tex_rect", key!("wavey-texture-rect"), Texture, ["r"];
+    TexEllipse, "tex_ellipse", key!("wavey-texture-ellipse"), Texture, ["o"];
+    TexUv, "tex_uv", key!("wavey-texture-edit-uv"), Texture, ["u"];
+    TexSmaller, "tex_smaller", key!("wavey-shortcuts-tex-smaller"), Texture, ["["];
+    TexBigger, "tex_bigger", key!("wavey-shortcuts-tex-bigger"), Texture, ["]"];
+    TexSwap, "tex_swap", key!("wavey-texture-swap"), Texture, ["x"];
+    TexFilled, "tex_filled", key!("wavey-shortcuts-tex-filled"), Texture, ["f"];
 }
 
 /// One row of [`ALL`].
@@ -232,6 +246,7 @@ impl Category {
             Category::Graph => t!("shortcuts-category-graph"),
             Category::UiEditor => t!("shortcuts-category-ui-editor"),
             Category::Animation => t!("shortcuts-category-animation"),
+            Category::Texture => t!("wavey-texture-document"),
         }
     }
 
@@ -245,6 +260,7 @@ impl Category {
             Category::Graph => Scope::Graph,
             Category::UiEditor => Scope::UiEditor,
             Category::Animation => Scope::Animation,
+            Category::Texture => Scope::Texture,
         }
     }
 }

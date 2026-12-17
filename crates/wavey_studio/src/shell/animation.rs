@@ -196,6 +196,9 @@ pub(super) struct Animation {
     pub(super) channels_scroll: ScrollHandle,
     /// The rig the 3D view is staged around, once the grid is sent.
     pub(super) staged: Option<Ref>,
+    /// wavey: the stock R15 put on the stage because there was no rig to
+    /// animate, and the place's history revision right after it went in.
+    pub(super) default_rig: Option<(Ref, u64)>,
     /// Whether the rig's bones are drawn over it (Blender shows them in
     /// its animation workspace, so on by default), and what was last sent.
     pub(super) skeleton: bool,
@@ -237,6 +240,7 @@ impl Animation {
             rows_scroll: ScrollHandle::new(),
             channels_scroll: ScrollHandle::new(),
             staged: None,
+            default_rig: None,
             skeleton: true,
             skeleton_sent: Vec::new(),
             markers_sent: (Vec::new(), None),
@@ -269,6 +273,35 @@ impl Shell {
         self.unpose_rig(cx);
         self.unstage(cx);
         self.set_posing(false, cx);
+    }
+
+    /// wavey: opening the Animation Editor with no rig selected or bound
+    /// puts a stock R15 on the stage, as Blender opens on its default cube,
+    /// rather than showing the whole place.
+    pub(super) fn stage_default_rig(&mut self, cx: &mut Context<Self>) {
+        if self.anim.bound.is_some() || self.bind_selected_rig(cx) {
+            return;
+        }
+        self.insert_stock_rig(crate::shell::rig::RigType::R15, None, cx);
+        if self.bind_selected_rig(cx) {
+            let revision = self.history.revision();
+            self.anim.default_rig = self.anim.bound.as_ref().map(|b| (b.model, revision));
+        }
+    }
+
+    /// wavey: leaving the Animation Editor takes the stock R15 away again
+    /// (undoing its insert) when nothing was done since it went in.
+    pub(super) fn drop_default_rig(&mut self, cx: &mut Context<Self>) {
+        let Some((model, revision)) = self.anim.default_rig.take() else {
+            return;
+        };
+        let untouched = self.history.revision() == revision
+            && !self.anim.editor.dirty
+            && self.dom.get(model).is_some();
+        if untouched {
+            self.anim.bound = None;
+            self.undo(cx);
+        }
     }
 
     /// Stages the bound rig in the 3D view: alone, on a floor grid at its
