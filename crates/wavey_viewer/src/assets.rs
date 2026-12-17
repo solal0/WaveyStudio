@@ -577,10 +577,15 @@ pub(crate) fn editable_mesh(triangles: &wavey_dom::editable::Triangles) -> wavey
 
 pub(crate) fn mesh(reference: &AssetRef, bytes: &[u8]) -> Result<wavey_mesh::SkinnedMesh, Failure> {
     // The bytes are on disk by now, so a parse that fails would fail again.
-    wavey_mesh::parse_skinned(bytes).map_err(|err| Failure {
+    let mesh = wavey_mesh::parse_skinned(bytes).map_err(|err| Failure {
         warning: format!("{}: {err}", describe(reference)),
         transient: false,
-    })
+    })?;
+    // On the loader's worker: a posed (skinned) mesh is always drawn whole.
+    if mesh.skin.is_none() {
+        crate::lod::build(reference, &mesh);
+    }
+    Ok(mesh)
 }
 
 /// The bytes `uri` names, the way a load gets them: the shared disk cache

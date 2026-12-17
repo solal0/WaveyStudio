@@ -10312,6 +10312,7 @@ dependencies = [
  "glam 0.33.7",
  "harfrust",
  "js-sys",
+ "meshopt",
  "png 0.18.1",
  "pollster 1.0.1",
  "serde_json",

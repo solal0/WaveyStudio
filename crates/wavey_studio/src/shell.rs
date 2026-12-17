@@ -282,6 +282,8 @@ pub(crate) struct Shell {
     camera_feel: wavey_viewer::CameraFeel,
     /// See `Settings::calibration`; persisted.
     calibration: wavey_viewer::Calibration,
+    /// See `Settings::lod`; persisted, applied process-wide.
+    lod: wavey_viewer::LodSettings,
     /// The three composite widgets that are one Tab stop each: the
     /// document tab strip, the ribbon's category tabs, and the ribbon's own
     /// controls. See `shell::roving`.
@@ -732,6 +734,7 @@ impl Shell {
             unfocused_fps,
             font_scale,
             calibration,
+            lod,
             auto_recovery,
             recovery_minutes,
             script_font_size,
@@ -769,6 +772,7 @@ impl Shell {
             recent_icons: _,
             game,
         } = settings;
+        wavey_viewer::lod::set(lod);
         crate::game_settings::set(game);
         // Before anything renders: every size token is read through these,
         // so a scale or target floor applied after the first frame would
@@ -1054,6 +1058,7 @@ impl Shell {
             dragger,
             camera_feel: controls.camera,
             calibration,
+            lod,
             document_nav: roving::Roving::horizontal(),
             ribbon_tabs_nav: roving::Roving::horizontal(),
             ribbon_nav: roving::Roving::horizontal(),
@@ -1759,6 +1764,17 @@ impl Shell {
         cx.notify();
     }
 
+    /// wavey: Settings › Viewport › Level of detail.
+    pub(super) fn set_lod(&mut self, lod: wavey_viewer::LodSettings, cx: &mut Context<Self>) {
+        if lod == self.lod {
+            return;
+        }
+        self.lod = lod;
+        wavey_viewer::lod::set(lod);
+        self.save_settings();
+        cx.notify();
+    }
+
     /// How the free camera turns, flies and eases.
     fn set_camera_feel(&mut self, feel: wavey_viewer::CameraFeel, cx: &mut Context<Self>) {
         if feel == self.camera_feel {
@@ -2371,6 +2387,7 @@ impl Shell {
             unfocused_fps: self.unfocused_fps,
             font_scale: tokens::font_scale(),
             calibration: self.calibration,
+            lod: self.lod,
             auto_recovery: self.recovery.enabled(),
             recovery_minutes: self.recovery.minutes(),
             script_font_size: self.script_font_size,

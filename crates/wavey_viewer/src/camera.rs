@@ -670,7 +670,7 @@ pub(crate) fn look_at_pose(eye: Vec3, look_at: Vec3) -> Pose {
 /// The field of view a frame is drawn with: a free pose carries its own (set to the
 /// default everywhere except the place-camera path in `Headless::open_at`), while
 /// orbit framing always uses the crate-wide default, it has no pose to carry one in.
-fn fov_degrees(from: Viewpoint) -> f32 {
+pub(crate) fn fov_degrees(from: Viewpoint) -> f32 {
     match from {
         Viewpoint::Free(pose) => pose.fov_degrees,
         Viewpoint::Orbit(_) => FIELD_OF_VIEW_DEGREES,

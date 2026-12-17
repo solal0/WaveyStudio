@@ -73,6 +73,8 @@ pub(crate) struct Settings {
     /// The renderer's tuned constants (Studio Settings › Viewport ›
     /// Advanced). The default is the tuned set; see `wavey_viewer::Calibration`.
     pub(crate) calibration: wavey_viewer::Calibration,
+    /// wavey: level of detail, detail culling and the render distance.
+    pub(crate) lod: wavey_viewer::LodSettings,
     /// Whether Auto-Recovery writes a background copy of the open place
     /// (see `crate::recovery`), and how many minutes apart.
     pub(crate) auto_recovery: bool,
@@ -236,6 +238,7 @@ impl Default for Settings {
             unfocused_fps: UnfocusedFps::DEFAULT,
             font_scale: 1.,
             calibration: wavey_viewer::Calibration::default(),
+            lod: wavey_viewer::LodSettings::default(),
             auto_recovery: true,
             recovery_minutes: crate::recovery::INTERVAL_DEFAULT,
             script_font_size: SCRIPT_FONT_SIZE,
@@ -432,6 +435,7 @@ fn load_from(path: &Path) -> Settings {
         unfocused_fps,
         font_scale,
         calibration: read_calibration(&value),
+        lod: read_lod(&value),
         auto_recovery: value
             .get("auto_recovery")
             .and_then(|v| v.as_bool())
@@ -634,6 +638,38 @@ fn parse_unfocused_fps(fps: u64) -> UnfocusedFps {
     UnfocusedFps::new(u16::try_from(fps).unwrap_or(u16::MAX))
 }
 
+/// wavey: the level-of-detail settings, each clamped to its slider and
+/// falling back to its default when missing or not a number.
+fn read_lod(value: &serde_json::Value) -> wavey_viewer::LodSettings {
+    let base = wavey_viewer::LodSettings::default();
+    let Some(lod) = value.get("lod") else {
+        return base;
+    };
+    let number = |key: &str| lod.get(key).and_then(|v| v.as_f64()).map(|v| v as f32);
+    wavey_viewer::LodSettings {
+        enabled: lod
+            .get("enabled")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(base.enabled),
+        distance_scale: number("distance_scale")
+            .filter(|v| v.is_finite())
+            .map_or(base.distance_scale, |v| v.clamp(LOD_SCALE.0, LOD_SCALE.1)),
+        detail_cull_px: number("detail_cull_px")
+            .filter(|v| v.is_finite())
+            .map_or(base.detail_cull_px, |v| v.clamp(0.0, DETAIL_CULL_MAX)),
+        render_distance: match number("render_distance") {
+            Some(v) if v < 0.0 => f32::INFINITY,
+            Some(v) if v.is_finite() => v.min(RENDER_DISTANCE_MAX),
+            _ => base.render_distance,
+        },
+    }
+}
+
+/// The Level of detail sliders' ends.
+pub(crate) const LOD_SCALE: (f32, f32) = (0.25, 4.0);
+pub(crate) const DETAIL_CULL_MAX: f32 = 8.0;
+pub(crate) const RENDER_DISTANCE_MAX: f32 = 20_000.0;
+
 /// The calibration, each value falling back to its tuned default when
 /// missing, not a number, or outside [`calibration_range`].
 fn read_calibration(value: &serde_json::Value) -> wavey_viewer::Calibration {
@@ -757,6 +793,17 @@ fn save_to(settings: &Settings, path: &Path) -> Result<(), SettingsError> {
         "icon_pack": format_icon_pack(settings.icon_pack),
         "unfocused_fps": settings.unfocused_fps.fps(),
         "font_scale": settings.font_scale,
+        "lod": {
+            "enabled": settings.lod.enabled,
+            "distance_scale": settings.lod.distance_scale,
+            "detail_cull_px": settings.lod.detail_cull_px,
+            // JSON has no infinity: -1 is "the whole world".
+            "render_distance": if settings.lod.render_distance.is_finite() {
+                settings.lod.render_distance
+            } else {
+                -1.0
+            },
+        },
         "calibration": {
             "sun_base": settings.calibration.sun_base,
             "atmosphere_density_scale": settings.calibration.atmosphere_density_scale,
@@ -1071,6 +1118,26 @@ mod tests {
         assert_eq!(load_from(&path).unfocused_fps.fps(), UnfocusedFps::MAX);
         std::fs::write(&path, br#"{"unfocused_fps": "fast"}"#).unwrap();
         assert_eq!(load_from(&path).unfocused_fps, UnfocusedFps::DEFAULT);
+    }
+
+    #[test]
+    fn level_of_detail_reads_clamped_and_the_whole_world_survives_json() {
+        let path = temp_settings_path();
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(
+            &path,
+            br#"{"lod": {"enabled": false, "distance_scale": 99, "detail_cull_px": 2, "render_distance": -1}}"#,
+        )
+        .unwrap();
+        let lod = load_from(&path).lod;
+        assert!(!lod.enabled);
+        assert_eq!(lod.distance_scale, LOD_SCALE.1);
+        assert_eq!(lod.detail_cull_px, 2.0);
+        assert!(lod.render_distance.is_infinite());
+        let mut settings = load_from(&path);
+        settings.lod.render_distance = f32::INFINITY;
+        save_to(&settings, &path).unwrap();
+        assert!(load_from(&path).lod.render_distance.is_infinite());
     }
 
     #[test]

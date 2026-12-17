@@ -51,14 +51,16 @@ struct Geometry {
     buffers: super::geometry::MeshBuffers,
     index_count: u32,
     skin: Skin,
+    /// wavey: each level of detail's index range, the full mesh first.
+    lods: Vec<Range<u32>>,
 }
 
 /// One batch's draw calls: its geometry, and the runs of its instances
-/// worth drawing this frame.
+/// worth drawing this frame, each with the indices (level) it draws.
 struct Draw<'a> {
     geometry: &'a Geometry,
     instances: wgpu::BufferSlice<'a>,
-    runs: Vec<Range<u32>>,
+    runs: Vec<(Range<u32>, Range<u32>)>,
 }
 
 /// The opaque batches, one per (mesh, skin), with the referent index a
@@ -363,16 +365,33 @@ impl FileMeshes {
         bindings: Bindings<'_>,
         cull: Option<&MainCull<'_>>,
     ) {
-        let batches = self.opaque.groups().iter().map(|group| Draw {
-            geometry: &group.extra,
-            instances: group.slots.instances(),
-            runs: match cull {
-                Some(cull) => visible_runs(group.slots.count(), |index| {
-                    let (center, radius) = group.slots.side(index);
-                    cull.visible(center, radius)
-                }),
-                None => std::iter::once(0..group.slots.count()).collect(),
-            },
+        let batches = self.opaque.groups().iter().map(|group| {
+            let geometry = &group.extra;
+            let count = group.slots.count();
+            let runs = match cull {
+                Some(cull) => {
+                    let levels = geometry.lods.len();
+                    let picked: Vec<Option<usize>> = (0..count)
+                        .map(|index| {
+                            let (center, radius) = group.slots.side(index);
+                            cull.level(center, radius, levels)
+                        })
+                        .collect();
+                    (0..levels)
+                        .flat_map(|level| {
+                            visible_runs(count, |index| picked[index as usize] == Some(level))
+                                .into_iter()
+                                .map(move |run| (geometry.lods[level].clone(), run))
+                        })
+                        .collect()
+                }
+                None => vec![(0..geometry.index_count, 0..count)],
+            };
+            Draw {
+                geometry,
+                instances: group.slots.instances(),
+                runs,
+            }
         });
         self.run(pass, bindings, &self.opaque_pipelines, batches);
     }
@@ -385,7 +404,7 @@ impl FileMeshes {
             Draw {
                 geometry: &blended.geometry,
                 instances: blended.instances.slice(..),
-                runs: std::iter::once(0..blended.drawn).collect(),
+                runs: vec![(0..blended.geometry.index_count, 0..blended.drawn)],
             }
         });
         self.run(pass, bindings, &self.blended_pipelines, batches);
@@ -402,7 +421,7 @@ impl FileMeshes {
         // A batch an edit emptied (see `FileMeshes::sync`) keeps its buffers
         // but has nothing to draw, and no reason to bind them; nor has one
         // the cull left nothing of.
-        for batch in batches.filter(|batch| batch.runs.iter().any(|run| !run.is_empty())) {
+        for batch in batches.filter(|batch| batch.runs.iter().any(|(_, run)| !run.is_empty())) {
             let geometry = batch.geometry;
             let pipeline = pipelines.get(geometry.skin);
             if !bound.is_some_and(|previous| std::ptr::eq(previous, pipeline)) {
@@ -430,9 +449,9 @@ impl FileMeshes {
             // shapes are, so indices stay 32-bit rather than risking silent
             // truncation.
             pass.set_index_buffer(geometry.buffers.index_slice(), wgpu::IndexFormat::Uint32);
-            for run in batch.runs {
-                super::submitted::count(geometry.index_count, run.clone());
-                pass.draw_indexed(0..geometry.index_count, 0, run);
+            for (indices, run) in batch.runs {
+                super::submitted::count(indices.end - indices.start, run.clone());
+                pass.draw_indexed(indices, 0, run);
             }
         }
     }
@@ -528,12 +547,30 @@ fn build(
     rigged: bool,
 ) -> Geometry {
     let vertices = vertex_bytes(mesh, skin, crate::scene::is_painted_union(asset));
-    let indices = mesh.lod0();
+    let full = mesh.lod0();
+    let count = full.len() as u32;
+    // wavey: the coarser levels after the full mesh, in the same buffer; a
+    // posed mesh is always drawn whole.
+    let coarser = (!rigged).then(|| crate::lod::of(asset)).flatten();
+    let mut lods = vec![0..count];
+    let indices: std::borrow::Cow<'_, [u32]> = match &coarser {
+        Some(coarser) => {
+            lods.extend(
+                coarser
+                    .ranges
+                    .iter()
+                    .map(|r| r.start + count..r.end + count),
+            );
+            [full, &coarser.indices[..]].concat().into()
+        }
+        None => full.into(),
+    };
 
     Geometry {
-        buffers: super::geometry::MeshBuffers::new(packer, &vertices, indices, rigged),
-        index_count: indices.len() as u32,
+        buffers: super::geometry::MeshBuffers::new(packer, &vertices, &indices, rigged),
+        index_count: count,
         skin,
+        lods,
     }
 }
 

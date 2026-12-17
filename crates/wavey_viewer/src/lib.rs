@@ -46,6 +46,7 @@ mod input;
 mod joints;
 mod lighting;
 mod load;
+pub mod lod;
 mod pacing;
 pub mod pick;
 mod quality;
@@ -69,6 +70,7 @@ pub use changes::{Applied, Rebuild};
 pub use cli::Options;
 pub use controller::{focus_distance, CameraFeel, CameraMode, CameraStyle, Flight};
 pub use gizmo::Gizmo;
+pub use lod::LodSettings;
 pub use renderer::submitted::{Drawn, Submitted};
 // Only so a report (`examples/bench`) can label its numbers with the GPU that
 // produced them; nothing in the render path itself asks for this.

@@ -9,7 +9,7 @@ use gpui_kit::*;
 use wavey_viewer::{CameraFeel, QualityLevel};
 
 use crate::pacing::UnfocusedFps;
-use crate::settings::FEEL_SCALE_RANGE;
+use crate::settings::{DETAIL_CULL_MAX, FEEL_SCALE_RANGE, LOD_SCALE, RENDER_DISTANCE_MAX};
 use crate::tokens;
 
 use super::super::toolbar::snap::NumberField;
@@ -33,6 +33,24 @@ pub(super) struct Sliders {
     smoothing: Entity<SliderState>,
     /// The frame rate while another window has focus.
     unfocused: Entity<SliderState>,
+    /// wavey: Level of detail: how far detail is kept, how small an
+    /// object is still drawn, and how far anything is.
+    lod_scale: Entity<SliderState>,
+    detail_cull: Entity<SliderState>,
+    reach: Entity<SliderState>,
+}
+
+/// One Level of detail value: which field of the settings a slider moves.
+type LodField = fn(&mut wavey_viewer::LodSettings, f32);
+
+/// The render distance slider's value for a setting: its top end is "the
+/// whole world", its bottom the quality level's own.
+fn reach_of(lod: &wavey_viewer::LodSettings) -> f32 {
+    if lod.render_distance.is_finite() {
+        lod.render_distance
+    } else {
+        RENDER_DISTANCE_MAX
+    }
 }
 
 /// One camera feel value: which field of [`CameraFeel`] a slider moves.
@@ -44,9 +62,14 @@ impl Sliders {
         window: &mut Window,
         cx: &mut Context<SettingsWindow>,
     ) -> (Self, Vec<Subscription>) {
-        let (mode, feel, unfocused) = {
+        let (mode, feel, unfocused, lod) = {
             let shell = shell.read(cx);
-            (shell.quality_choice, shell.camera_feel, shell.unfocused_fps)
+            (
+                shell.quality_choice,
+                shell.camera_feel,
+                shell.unfocused_fps,
+                shell.lod,
+            )
         };
         let level = match mode {
             QualityLevel::Level(level) => level,
@@ -91,6 +114,9 @@ impl Sliders {
                 1.,
                 f32::from(unfocused.fps()),
             ),
+            lod_scale: rail(cx, LOD_SCALE.0, LOD_SCALE.1, 0.25, lod.distance_scale),
+            detail_cull: rail(cx, 0., DETAIL_CULL_MAX, 0.5, lod.detail_cull_px),
+            reach: rail(cx, 0., RENDER_DISTANCE_MAX, 250., reach_of(&lod)),
         };
         let mut subscriptions = vec![
             quality_typed,
@@ -114,6 +140,30 @@ impl Sliders {
             (&sliders.speed, |feel| &mut feel.speed),
             (&sliders.smoothing, |feel| &mut feel.smoothing),
         ];
+        let lod_fields: [(&Entity<SliderState>, LodField); 3] = [
+            (&sliders.lod_scale, |lod, v| lod.distance_scale = v),
+            (&sliders.detail_cull, |lod, v| lod.detail_cull_px = v),
+            (&sliders.reach, |lod, v| {
+                lod.render_distance = if v >= RENDER_DISTANCE_MAX {
+                    f32::INFINITY
+                } else {
+                    v
+                }
+            }),
+        ];
+        for (state, field) in lod_fields {
+            subscriptions.push(
+                cx.subscribe(state, move |this, _, event: &SliderEvent, cx| {
+                    if let SliderEvent::Change(SliderValue::Single(value)) = event {
+                        this.shell.update(cx, |shell, cx| {
+                            let mut lod = shell.lod;
+                            field(&mut lod, (value * 100.).round() / 100.);
+                            shell.set_lod(lod, cx);
+                        });
+                    }
+                }),
+            );
+        }
         for (state, field) in feel_fields {
             subscriptions.push(
                 cx.subscribe(state, move |this, _, event: &SliderEvent, cx| {
@@ -143,6 +193,7 @@ impl Sliders {
         mode: QualityLevel,
         feel: CameraFeel,
         unfocused: UnfocusedFps,
+        lod: wavey_viewer::LodSettings,
         window: &mut Window,
         cx: &mut App,
     ) {
@@ -158,12 +209,15 @@ impl Sliders {
         put(&self.speed, feel.speed);
         put(&self.smoothing, feel.smoothing);
         put(&self.unfocused, f32::from(unfocused.fps()));
+        put(&self.lod_scale, lod.distance_scale);
+        put(&self.detail_cull, lod.detail_cull_px);
+        put(&self.reach, reach_of(&lod));
     }
 }
 
 impl SettingsWindow {
     pub(super) fn viewport(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<Section> {
-        let (mode, fps, axis, occluded, guides, ortho, feel) = {
+        let (mode, fps, axis, occluded, guides, ortho, feel, lod) = {
             let shell = self.shell.read(cx);
             (
                 shell.quality_choice,
@@ -173,9 +227,10 @@ impl SettingsWindow {
                 shell.light_guides_shown(),
                 shell.orthographic,
                 shell.camera_feel,
+                shell.lod,
             )
         };
-        self.sliders.sync(mode, feel, fps, window, cx);
+        self.sliders.sync(mode, feel, fps, lod, window, cx);
         let defaults = CameraFeel::default();
 
         let manual_level = self.sliders.manual_level(cx) as u8;
@@ -330,7 +385,115 @@ impl SettingsWindow {
             ],
         );
 
-        vec![rendering, overlays, camera, self.advanced(window, cx)]
+        let defaults_lod = wavey_viewer::LodSettings::default();
+        let lod_row = |state: &Entity<SliderState>, shown: String, cx: &mut Context<Self>| {
+            h_flex()
+                .gap(px(10.))
+                .items_center()
+                .child(slider(state, cx))
+                .child(readout(shown))
+        };
+        let reach_shown = if lod.render_distance.is_infinite() {
+            t!("wavey-lod-whole-world").to_owned()
+        } else if lod.render_distance <= 0.0 {
+            t!("wavey-lod-auto").to_owned()
+        } else {
+            format!("{}", lod.render_distance.round())
+        };
+        let level_of_detail = Section::new(
+            t!("wavey-lod-section"),
+            vec![
+                Row::new(
+                    t!("wavey-lod-enabled"),
+                    toggle(
+                        "lod",
+                        lod.enabled,
+                        self.set(move |shell, cx| {
+                            shell.set_lod(
+                                wavey_viewer::LodSettings {
+                                    enabled: !lod.enabled,
+                                    ..lod
+                                },
+                                cx,
+                            )
+                        }),
+                    ),
+                )
+                .describe(t!("wavey-lod-enabled-describe"))
+                .changed(!lod.enabled, move |shell, cx| {
+                    shell.set_lod(
+                        wavey_viewer::LodSettings {
+                            enabled: true,
+                            ..shell.lod
+                        },
+                        cx,
+                    )
+                }),
+                Row::new(
+                    t!("wavey-lod-distance"),
+                    lod_row(
+                        &self.sliders.lod_scale,
+                        format!("{:.2}×", lod.distance_scale),
+                        cx,
+                    ),
+                )
+                .describe(t!("wavey-lod-distance-describe"))
+                .changed(
+                    lod.distance_scale != defaults_lod.distance_scale,
+                    move |shell, cx| {
+                        shell.set_lod(
+                            wavey_viewer::LodSettings {
+                                distance_scale: defaults_lod.distance_scale,
+                                ..shell.lod
+                            },
+                            cx,
+                        )
+                    },
+                ),
+                Row::new(
+                    t!("wavey-lod-detail"),
+                    lod_row(
+                        &self.sliders.detail_cull,
+                        format!("{} px", lod.detail_cull_px),
+                        cx,
+                    ),
+                )
+                .describe(t!("wavey-lod-detail-describe"))
+                .changed(
+                    lod.detail_cull_px != defaults_lod.detail_cull_px,
+                    move |shell, cx| {
+                        shell.set_lod(
+                            wavey_viewer::LodSettings {
+                                detail_cull_px: defaults_lod.detail_cull_px,
+                                ..shell.lod
+                            },
+                            cx,
+                        )
+                    },
+                ),
+                Row::new(
+                    t!("wavey-lod-reach"),
+                    lod_row(&self.sliders.reach, reach_shown, cx),
+                )
+                .describe(t!("wavey-lod-reach-describe"))
+                .changed(lod.render_distance != 0.0, move |shell, cx| {
+                    shell.set_lod(
+                        wavey_viewer::LodSettings {
+                            render_distance: 0.0,
+                            ..shell.lod
+                        },
+                        cx,
+                    )
+                }),
+            ],
+        );
+        vec![
+            rendering,
+            level_of_detail,
+            overlays,
+            camera,
+            self.advanced(window, cx),
+        ]
     }
 
     /// Advanced › Renderer calibration: the renderer's three tuned constants

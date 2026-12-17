@@ -29,6 +29,8 @@ wavey_reflection = { path = "../wavey_reflection", features = ["embedded-dump"] 
 wavey_assets = { path = "../wavey_assets" }
 wavey_materials = { path = "../wavey_materials" }
 wavey_mesh = { path = "../wavey_mesh" }
+# wavey: level-of-detail index lists (`lod`), the importer's simplifier.
+meshopt = "0.7"
 wavey_csg = { path = "../wavey_csg" }
 wavey_terrain = { path = "../wavey_terrain" }
 # `noop` for a hidden host's viewer, see `Headless::load_undrawn`.

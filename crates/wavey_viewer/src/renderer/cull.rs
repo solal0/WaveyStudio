@@ -74,6 +74,10 @@ pub(super) struct MainCull<'a> {
     frustum: &'a Frustum,
     eye: Vec3,
     max_distance: f32,
+    /// Pixels on screen per unit of radius over distance; 0 (orthographic)
+    /// turns the size tests off.
+    pixels: f32,
+    lod: crate::lod::LodSettings,
 }
 
 impl<'a> MainCull<'a> {
@@ -82,7 +86,41 @@ impl<'a> MainCull<'a> {
             frustum,
             eye,
             max_distance,
+            pixels: 0.0,
+            lod: crate::lod::LodSettings {
+                enabled: false,
+                detail_cull_px: 0.0,
+                ..Default::default()
+            },
         }
+    }
+
+    /// wavey: with level of detail: `pixels` is the screen's pixels per unit
+    /// of radius over distance, and `lod` the user's settings.
+    pub(super) fn sized(mut self, pixels: f32, lod: crate::lod::LodSettings) -> Self {
+        self.pixels = pixels;
+        self.lod = lod;
+        self
+    }
+
+    /// How big a sphere looks, its radius in pixels.
+    fn on_screen(&self, center: Vec3, radius: f32) -> f32 {
+        radius * self.pixels / self.eye.distance(center).max(1e-3)
+    }
+
+    /// The level of detail to draw a sphere at, `None` when it is not drawn.
+    pub(super) fn level(&self, center: Vec3, radius: f32, levels: usize) -> Option<usize> {
+        if !self.visible(center, radius) {
+            return None;
+        }
+        if self.pixels <= 0.0 {
+            return Some(0);
+        }
+        Some(crate::lod::level(
+            self.on_screen(center, radius),
+            levels,
+            &self.lod,
+        ))
     }
 
     pub(super) fn eye(&self) -> Vec3 {
@@ -95,6 +133,16 @@ impl<'a> MainCull<'a> {
     /// band) skips the distance half of the test.
     pub(super) fn visible(&self, center: Vec3, radius: f32) -> bool {
         if self.max_distance.is_finite() && self.eye.distance(center) - radius >= self.max_distance
+        {
+            return false;
+        }
+        // wavey: too small on screen to see (a radius of infinity, what may
+        // be anywhere, never is).
+        if self.pixels > 0.0
+            && self.lod.detail_cull_px > 0.0
+            && radius.is_finite()
+            && self.eye.distance(center) > radius
+            && self.on_screen(center, radius) < self.lod.detail_cull_px
         {
             return false;
         }

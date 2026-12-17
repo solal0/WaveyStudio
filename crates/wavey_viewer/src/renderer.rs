@@ -857,7 +857,19 @@ impl Renderer {
         self.draggers
             .update(queue, self.handles(from, size.1 as f32), self.gizmo, eye);
         let frustum = Frustum::new(&self.camera, from, aspect);
-        let cull = MainCull::new(&frustum, eye, self.quality.render_distance);
+        let lod = crate::lod::current();
+        let reach = match lod.render_distance {
+            distance if distance > 0.0 => distance,
+            _ => self.quality.render_distance,
+        };
+        // Pixels per unit of radius over distance, for the size tests.
+        let pixels = match self.camera.orthographic_range(from) {
+            Some(_) => 0.0,
+            None => {
+                size.1 as f32 * 0.5 / (crate::camera::fov_degrees(from).to_radians() * 0.5).tan()
+            }
+        };
+        let cull = MainCull::new(&frustum, eye, reach).sized(pixels, lod);
         let drawn = self.surroundings();
         let (mut lighting, probe, lit_quality) =
             isolation::lit(self.isolated, &self.lighting, self.env.probe, self.quality);
