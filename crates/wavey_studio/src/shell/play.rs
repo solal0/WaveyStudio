@@ -153,6 +153,21 @@ impl Shell {
         self.play_local(cx);
     }
 
+    /// wavey: the Test tab's Play tile: whatever its Mode menu picked.
+    pub(in crate::shell) fn play_mode_start(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use super::local_run::PlayMode;
+        match self.play.live.local.mode {
+            PlayMode::Play => self.play_start(window, cx),
+            PlayMode::PlayHere => self.play_here(cx),
+            PlayMode::Run => self.run_local(cx),
+            PlayMode::ServerClients => self.server_and_clients(cx),
+        }
+    }
+
     /// `RBX_PLAY_EMBED_TEST=<exe>` (see `wavey_play::embed::win32`): embeds
     /// that program's window over the 3D view the way Play embeds Roblox,
     /// and keeps it on the view as it moves, so the z-order against the

@@ -297,7 +297,9 @@ impl Shell {
             this.bg(tokens::accent_soft())
                 .text_color(tokens::check_on())
         });
-        menu::dropdown(
+        // In the ribbon's roving group already: a Tab stop of its own
+        // would wrap the tile in a box shorter than its neighbours.
+        menu::dropdown_in_group(
             self,
             MenuId::Device,
             super::chrome::Trigger::new(tile),

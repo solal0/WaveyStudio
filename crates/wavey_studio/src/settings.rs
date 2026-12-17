@@ -628,15 +628,10 @@ fn read_layout(docks: &serde_json::Value) -> SavedLayout {
     }
 }
 
-/// Any value other than exactly 25 falls back to the default preset rather
-/// than erroring, a hand-edited or future-version settings file must not
-/// stop the editor from opening.
+/// Clamped into the slider's range rather than refused: a hand-edited
+/// settings file must not stop the editor from opening.
 fn parse_unfocused_fps(fps: u64) -> UnfocusedFps {
-    if fps == u64::from(UnfocusedFps::Fps25.fps()) {
-        UnfocusedFps::Fps25
-    } else {
-        UnfocusedFps::DEFAULT
-    }
+    UnfocusedFps::new(u16::try_from(fps).unwrap_or(u16::MAX))
 }
 
 /// The calibration, each value falling back to its tuned default when
@@ -1005,7 +1000,7 @@ mod tests {
             light_guides: false,
             icon_pack: IconPack::Light,
             icon_pack_picked: Some(true),
-            unfocused_fps: UnfocusedFps::Fps25,
+            unfocused_fps: UnfocusedFps::new(5),
             font_scale: 1.25,
             argon_address: "argon.example.com:9000".to_owned(),
             ..Settings::default()
@@ -1067,12 +1062,14 @@ mod tests {
     }
 
     #[test]
-    fn unfocused_fps_falls_back_to_default_for_anything_but_25() {
+    fn unfocused_fps_is_read_and_clamped_to_the_slider() {
         let path = temp_settings_path();
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, br#"{"unfocused_fps": 30}"#).unwrap();
-        assert_eq!(load_from(&path).unfocused_fps, UnfocusedFps::Fps30);
+        std::fs::write(&path, br#"{"unfocused_fps": 7}"#).unwrap();
+        assert_eq!(load_from(&path).unfocused_fps, UnfocusedFps::new(7));
         std::fs::write(&path, br#"{"unfocused_fps": 999}"#).unwrap();
+        assert_eq!(load_from(&path).unfocused_fps.fps(), UnfocusedFps::MAX);
+        std::fs::write(&path, br#"{"unfocused_fps": "fast"}"#).unwrap();
         assert_eq!(load_from(&path).unfocused_fps, UnfocusedFps::DEFAULT);
     }
 

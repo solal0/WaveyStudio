@@ -29,7 +29,7 @@ const KEPT: usize = 10;
 const TAIL: usize = 200;
 
 /// Where a crash gets reported: GitHub issues, with the log attached.
-pub(crate) const ISSUES_URL: &str = "https://github.com/chteau/rbx-native/issues/new";
+pub(crate) const ISSUES_URL: &str = "https://github.com/solal0/Wavey/issues/new";
 /// The community Discord, for help and feedback.
 pub(crate) const DISCORD_URL: &str = "https://discord.gg/5KSmhcqHt5";
 

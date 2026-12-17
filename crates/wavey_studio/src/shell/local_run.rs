@@ -118,8 +118,10 @@ pub(crate) struct LocalRun {
     running: Option<Running>,
     /// Play is fetching the avatar.
     pub(in crate::shell) starting: bool,
-    /// Test › Players: how many local players Play starts with.
+    /// Test › Players: how many test players Server & Clients starts.
     pub(in crate::shell) players: usize,
+    /// wavey: Test › Mode: what the Play tile starts.
+    pub(in crate::shell) mode: PlayMode,
     /// A teleport's landing, taken by the run it restarts.
     arriving: Option<Arriving>,
     /// Test › Offline: the open place's offline pack.
@@ -143,12 +145,50 @@ pub(crate) struct LocalRun {
     card: Option<Arc<Card>>,
 }
 
+/// wavey: what the Test tab's Play tile starts, picked from its Mode menu.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum PlayMode {
+    Play,
+    PlayHere,
+    Run,
+    ServerClients,
+}
+
+impl PlayMode {
+    pub(crate) const ALL: [PlayMode; 4] = [
+        PlayMode::Play,
+        PlayMode::PlayHere,
+        PlayMode::Run,
+        PlayMode::ServerClients,
+    ];
+
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            PlayMode::Play => t!("ribbon-play"),
+            PlayMode::PlayHere => t!("ribbon-play-here"),
+            PlayMode::Run => t!("ribbon-run"),
+            PlayMode::ServerClients => t!("ribbon-server-clients"),
+        }
+    }
+
+    /// What picking it in the Mode menu means, as the row's tooltip.
+    pub(crate) fn hint(self) -> &'static str {
+        match self {
+            PlayMode::Play => t!("ribbon-play-tooltip"),
+            PlayMode::PlayHere => t!("ribbon-play-here-tooltip"),
+            PlayMode::Run => t!("ribbon-run"),
+            PlayMode::ServerClients => t!("ribbon-server-clients-tooltip"),
+        }
+    }
+}
+
 impl Default for LocalRun {
     fn default() -> Self {
         LocalRun {
             running: None,
             starting: false,
             players: 1,
+            mode: PlayMode::Play,
             arriving: None,
             offline: offline::Offline::default(),
             recording: None,
@@ -966,12 +1006,13 @@ impl Shell {
                         );
                     }
                 }
+                // The player count is Server & Clients' alone: Play is you.
                 None => queue_players(
                     &mut session,
                     &player.name,
                     player.user_id,
                     player.character,
-                    self.play.live.local.players,
+                    1,
                 ),
             }
             note = Some(match windows {
@@ -2046,9 +2087,7 @@ mod tests {
         for tile in [
             TestTile::Play,
             TestTile::Stop,
-            TestTile::PlayHere,
-            TestTile::ServerClients,
-            TestTile::Replay,
+            TestTile::Mode,
             TestTile::Players,
             TestTile::Data,
             TestTile::Offline,

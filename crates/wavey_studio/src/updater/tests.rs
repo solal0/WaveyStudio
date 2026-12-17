@@ -30,7 +30,7 @@ fn scratch(name: &str) -> PathBuf {
 
 fn release(tag: &str, prerelease: bool) -> Release {
     Release::parse(&format!(
-        r#"{{"tag_name":"{tag}","html_url":"https://github.com/chteau/rbx-native/releases/tag/{tag}",
+        r#"{{"tag_name":"{tag}","html_url":"https://github.com/solal0/Wavey/releases/tag/{tag}",
             "prerelease":{prerelease},"draft":false,"assets":[
             {{"name":"Wavey Studio-0.2.0-x86_64-unknown-linux-gnu.tar.gz","browser_download_url":"https://x/linux"}},
             {{"name":"Wavey Studio-0.2.0-aarch64-apple-darwin.tar.gz","browser_download_url":"https://x/mac"}},
@@ -390,12 +390,12 @@ fn a_fresh_staging_folder_survives_another_copys_launch() {
 
 #[test]
 fn only_this_repos_release_pages_are_opened() {
-    let page = "https://github.com/chteau/rbx-native/releases/tag/v0.3.0";
+    let page = "https://github.com/solal0/Wavey/releases/tag/v0.3.0";
     assert_eq!(release::notes_page(page), page);
-    let list = "https://github.com/chteau/rbx-native/releases";
+    let list = "https://github.com/solal0/Wavey/releases";
     for bad in [
         "https://evil.example/",
-        "https://github.com/chteau/rbx-native/releases.evil.example/x",
+        "https://github.com/solal0/Wavey/releases.evil.example/x",
         "file:///etc/passwd",
     ] {
         assert_eq!(release::notes_page(bad), list);

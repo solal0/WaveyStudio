@@ -98,6 +98,9 @@ pub(crate) enum MenuId {
     /// Test › Offline: update or remove the place's offline pack.
     OfflinePack,
     TestPlayers,
+    /// wavey: Test › Mode: Play, Play Here, Run, Server & Clients and the
+    /// run's own controls, in one menu.
+    TestPlayMode,
     TestData,
     UiInsert,
     UiConstraint,
@@ -184,6 +187,7 @@ impl MenuId {
             MenuId::UiResolution => "menu-ui-resolution",
             MenuId::OfflinePack => "menu-offline-pack",
             MenuId::TestPlayers => "menu-test-players",
+            MenuId::TestPlayMode => "menu-test-play-mode",
             MenuId::TestData => "menu-test-data",
             MenuId::UiInsert => "menu-ui-insert",
             MenuId::UiConstraint => "menu-ui-constraint",

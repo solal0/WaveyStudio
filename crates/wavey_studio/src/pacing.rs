@@ -7,8 +7,8 @@
 //! override, the way to pin the rate while measuring, or to work around a
 //! display the query reads wrong.
 //!
-//! Losing OS focus lowers the target further, to one of two user-chosen
-//! presets ([`UnfocusedFps`]), nobody is watching a backgrounded editor
+//! Losing OS focus lowers the target further, to a user-chosen rate
+//! ([`UnfocusedFps`]), nobody is watching a backgrounded editor
 //! render at the display's full rate, and Studio itself doesn't either.
 //! [`FocusPacing`] holds that state and the transitions in and out of it;
 //! `workspace_view` feeds it window activation and input events, then pushes
@@ -55,22 +55,30 @@ fn interval(hz: f32) -> Duration {
 /// fixed constant: this is *how much* to throttle by, never *whether* to
 /// (the roadmap item this exists for always throttles once unfocused).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum UnfocusedFps {
-    Fps25,
-    Fps30,
-}
+pub(crate) struct UnfocusedFps(u16);
 
 impl UnfocusedFps {
-    /// Matches real Studio closer than the more aggressive preset while
-    /// still cutting the common case (an editor sitting behind a browser)
-    /// most of the way to idle.
-    pub(crate) const DEFAULT: UnfocusedFps = UnfocusedFps::Fps30;
+    /// Matches real Studio while still cutting the common case (an editor
+    /// sitting behind a browser) most of the way to idle.
+    pub(crate) const DEFAULT: UnfocusedFps = UnfocusedFps(30);
+    /// The slider's ends: one frame a second is "barely alive", and past
+    /// 60 a backgrounded window is not being throttled at all.
+    pub(crate) const MIN: u16 = 1;
+    pub(crate) const MAX: u16 = 60;
+
+    /// Any rate, clamped into [`Self::MIN`]..=[`Self::MAX`].
+    pub(crate) const fn new(fps: u16) -> Self {
+        UnfocusedFps(if fps < Self::MIN {
+            Self::MIN
+        } else if fps > Self::MAX {
+            Self::MAX
+        } else {
+            fps
+        })
+    }
 
     pub(crate) const fn fps(self) -> u16 {
-        match self {
-            UnfocusedFps::Fps25 => 25,
-            UnfocusedFps::Fps30 => 30,
-        }
+        self.0
     }
 }
 
@@ -202,19 +210,19 @@ mod tests {
     #[test]
     fn focused_ignores_the_unfocused_preset_entirely() {
         let full = interval(144.0);
-        assert_eq!(target_interval(full, UnfocusedFps::Fps25, true), full);
-        assert_eq!(target_interval(full, UnfocusedFps::Fps30, true), full);
+        assert_eq!(target_interval(full, UnfocusedFps::new(25), true), full);
+        assert_eq!(target_interval(full, UnfocusedFps::new(30), true), full);
     }
 
     #[test]
     fn unfocused_caps_at_the_chosen_preset() {
         let full = interval(144.0);
         assert_eq!(
-            target_interval(full, UnfocusedFps::Fps25, false),
+            target_interval(full, UnfocusedFps::new(25), false),
             interval(25.0)
         );
         assert_eq!(
-            target_interval(full, UnfocusedFps::Fps30, false),
+            target_interval(full, UnfocusedFps::new(30), false),
             interval(30.0)
         );
     }
@@ -225,20 +233,20 @@ mod tests {
         // budget looser than either preset, losing focus must not claw
         // that back to something faster.
         let full = interval(10.0);
-        assert_eq!(target_interval(full, UnfocusedFps::Fps30, false), full);
+        assert_eq!(target_interval(full, UnfocusedFps::new(30), false), full);
     }
 
     #[test]
     fn focus_pacing_starts_focused_regardless_of_preset() {
         let full = interval(60.0);
-        let pacing = FocusPacing::new(UnfocusedFps::Fps25);
+        let pacing = FocusPacing::new(UnfocusedFps::new(25));
         assert_eq!(pacing.interval(full), full);
     }
 
     #[test]
     fn losing_focus_caps_the_rate() {
         let full = interval(60.0);
-        let mut pacing = FocusPacing::new(UnfocusedFps::Fps30);
+        let mut pacing = FocusPacing::new(UnfocusedFps::new(30));
         assert!(pacing.set_active(false));
         assert_eq!(pacing.interval(full), interval(30.0));
     }
@@ -246,7 +254,7 @@ mod tests {
     #[test]
     fn regaining_activation_restores_the_full_rate() {
         let full = interval(60.0);
-        let mut pacing = FocusPacing::new(UnfocusedFps::Fps30);
+        let mut pacing = FocusPacing::new(UnfocusedFps::new(30));
         pacing.set_active(false);
         assert!(pacing.set_active(true));
         assert_eq!(pacing.interval(full), full);
@@ -254,7 +262,7 @@ mod tests {
 
     #[test]
     fn an_activation_call_that_does_not_change_anything_reports_so() {
-        let mut pacing = FocusPacing::new(UnfocusedFps::Fps30);
+        let mut pacing = FocusPacing::new(UnfocusedFps::new(30));
         // Already focused: a redundant "still active" observation.
         assert!(!pacing.set_active(true));
         pacing.set_active(false);
@@ -265,7 +273,7 @@ mod tests {
     #[test]
     fn input_restores_the_full_rate_ahead_of_any_activation_event() {
         let full = interval(60.0);
-        let mut pacing = FocusPacing::new(UnfocusedFps::Fps25);
+        let mut pacing = FocusPacing::new(UnfocusedFps::new(25));
         pacing.set_active(false);
         assert_eq!(pacing.interval(full), interval(25.0));
 
@@ -275,27 +283,39 @@ mod tests {
 
     #[test]
     fn input_while_already_focused_is_a_no_op() {
-        let mut pacing = FocusPacing::new(UnfocusedFps::Fps30);
+        let mut pacing = FocusPacing::new(UnfocusedFps::new(30));
         assert!(!pacing.mark_input());
     }
 
     #[test]
     fn changing_the_preset_takes_effect_immediately_while_unfocused() {
         let full = interval(60.0);
-        let mut pacing = FocusPacing::new(UnfocusedFps::Fps30);
+        let mut pacing = FocusPacing::new(UnfocusedFps::new(30));
         pacing.set_active(false);
 
-        assert!(pacing.set_unfocused(UnfocusedFps::Fps25));
+        assert!(pacing.set_unfocused(UnfocusedFps::new(25)));
         assert_eq!(pacing.interval(full), interval(25.0));
     }
 
     #[test]
     fn changing_the_preset_while_focused_only_reports_a_future_change() {
-        let mut pacing = FocusPacing::new(UnfocusedFps::Fps30);
+        let mut pacing = FocusPacing::new(UnfocusedFps::new(30));
         // Focused: the interval in effect right now doesn't change...
-        assert!(!pacing.set_unfocused(UnfocusedFps::Fps25));
+        assert!(!pacing.set_unfocused(UnfocusedFps::new(25)));
         // ...but the next time focus is lost, the new preset applies.
         pacing.set_active(false);
         assert_eq!(pacing.interval(interval(60.0)), interval(25.0));
+    }
+}
+
+#[cfg(test)]
+mod unfocused_tests {
+    use super::UnfocusedFps;
+
+    #[test]
+    fn the_unfocused_rate_is_clamped_to_its_slider() {
+        assert_eq!(UnfocusedFps::new(0).fps(), UnfocusedFps::MIN);
+        assert_eq!(UnfocusedFps::new(5).fps(), 5);
+        assert_eq!(UnfocusedFps::new(999).fps(), UnfocusedFps::MAX);
     }
 }

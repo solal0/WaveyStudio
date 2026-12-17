@@ -31,6 +31,8 @@ pub(super) struct Sliders {
     sensitivity: Entity<SliderState>,
     speed: Entity<SliderState>,
     smoothing: Entity<SliderState>,
+    /// The frame rate while another window has focus.
+    unfocused: Entity<SliderState>,
 }
 
 /// One camera feel value: which field of [`CameraFeel`] a slider moves.
@@ -42,9 +44,9 @@ impl Sliders {
         window: &mut Window,
         cx: &mut Context<SettingsWindow>,
     ) -> (Self, Vec<Subscription>) {
-        let (mode, feel) = {
+        let (mode, feel, unfocused) = {
             let shell = shell.read(cx);
-            (shell.quality_choice, shell.camera_feel)
+            (shell.quality_choice, shell.camera_feel, shell.unfocused_fps)
         };
         let level = match mode {
             QualityLevel::Level(level) => level,
@@ -82,6 +84,13 @@ impl Sliders {
             sensitivity: rail(cx, low, high, 0.1, feel.sensitivity),
             speed: rail(cx, low, high, 0.1, feel.speed),
             smoothing: rail(cx, 0., 1., 0.05, feel.smoothing),
+            unfocused: rail(
+                cx,
+                f32::from(UnfocusedFps::MIN),
+                f32::from(UnfocusedFps::MAX),
+                1.,
+                f32::from(unfocused.fps()),
+            ),
         };
         let mut subscriptions = vec![
             quality_typed,
@@ -90,6 +99,13 @@ impl Sliders {
                     let mode = QualityLevel::Level(value.round() as u8);
                     this.shell
                         .update(cx, |shell, cx| shell.set_quality(mode, cx));
+                }
+            }),
+            cx.subscribe(&sliders.unfocused, |this, _, event: &SliderEvent, cx| {
+                if let SliderEvent::Change(SliderValue::Single(value)) = event {
+                    let fps = UnfocusedFps::new(value.round() as u16);
+                    this.shell
+                        .update(cx, |shell, cx| shell.set_unfocused_fps(fps, cx));
                 }
             }),
         ];
@@ -122,7 +138,14 @@ impl Sliders {
     }
 
     /// Puts each setting's current value back on its slider.
-    fn sync(&self, mode: QualityLevel, feel: CameraFeel, window: &mut Window, cx: &mut App) {
+    fn sync(
+        &self,
+        mode: QualityLevel,
+        feel: CameraFeel,
+        unfocused: UnfocusedFps,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
         let mut put = |state: &Entity<SliderState>, value: f32| {
             if (state.read(cx).value().end() - value).abs() > 1e-4 {
                 state.update(cx, |state, cx| state.set_value(value, window, cx));
@@ -134,6 +157,7 @@ impl Sliders {
         put(&self.sensitivity, feel.sensitivity);
         put(&self.speed, feel.speed);
         put(&self.smoothing, feel.smoothing);
+        put(&self.unfocused, f32::from(unfocused.fps()));
     }
 }
 
@@ -151,7 +175,7 @@ impl SettingsWindow {
                 shell.camera_feel,
             )
         };
-        self.sliders.sync(mode, feel, window, cx);
+        self.sliders.sync(mode, feel, fps, window, cx);
         let defaults = CameraFeel::default();
 
         let manual_level = self.sliders.manual_level(cx) as u8;
@@ -187,24 +211,11 @@ impl SettingsWindow {
                         .child(number(&quality_input, "", quality_focused)),
                 )
             });
-        let fps_control = segmented(
-            "unfocused-fps",
-            26.,
-            [UnfocusedFps::Fps25, UnfocusedFps::Fps30]
-                .into_iter()
-                .map(|preset| {
-                    let label = match preset {
-                        UnfocusedFps::Fps25 => "25 fps",
-                        UnfocusedFps::Fps30 => "30 fps",
-                    };
-                    (
-                        label,
-                        fps == preset,
-                        self.shell_fn(move |shell, cx| shell.set_unfocused_fps(preset, cx)),
-                    )
-                })
-                .collect(),
-        );
+        let fps_control = h_flex()
+            .gap(px(10.))
+            .items_center()
+            .child(slider(&self.sliders.unfocused, cx))
+            .child(readout(format!("{} fps", fps.fps())));
         let rendering = Section::new(
             t!("settingswindow6-rendering"),
             vec![

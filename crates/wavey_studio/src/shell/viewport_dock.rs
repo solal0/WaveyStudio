@@ -95,9 +95,9 @@ impl ViewportDock {
 impl Shell {
     fn set_unfocused_cap(&mut self, capped: bool, cx: &mut Context<Self>) {
         let preset = if capped {
-            UnfocusedFps::Fps25
+            UnfocusedFps::new(25)
         } else {
-            UnfocusedFps::Fps30
+            UnfocusedFps::DEFAULT
         };
         self.set_unfocused_fps(preset, cx);
     }
@@ -172,7 +172,7 @@ impl Shell {
         let [camera, overlays, dragging] = self.viewport_toggles();
         let cap: Toggle = (
             key!("viewportdock-unfocused-cap"),
-            self.unfocused_fps == UnfocusedFps::Fps25,
+            self.unfocused_fps.fps() < UnfocusedFps::DEFAULT.fps(),
             Shell::set_unfocused_cap,
         );
         let total = 1 + camera.len() + overlays.len() + dragging.len();

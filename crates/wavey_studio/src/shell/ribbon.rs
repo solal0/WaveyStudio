@@ -438,10 +438,11 @@ impl Shell {
                 t!("ribbon-reason-local-run-already"),
             )
         } else if idle {
+            let mode = self.play.live.local.mode;
             let tip = t!("ribbon-play-tooltip");
-            tile(nav, "ribbon-play", IconName::Play, t!("ribbon-play"), cx)
+            tile(nav, "ribbon-play", mode_icon(mode), mode.label(), cx)
                 .tooltip(move |window, cx| super::tooltip::text(tip, window, cx))
-                .on_click(cx.listener(|shell, _, window, cx| shell.play_start(window, cx)))
+                .on_click(cx.listener(|shell, _, window, cx| shell.play_mode_start(window, cx)))
         } else {
             unavailable_tile(
                 "ribbon-play",
@@ -477,20 +478,15 @@ impl Shell {
                 .on_click(cx.listener(|shell, _, _, cx| shell.play_stop(StopReason::Stopped, cx)))
         };
         let (mut play, mut stop) = (Some(play), Some(stop));
-        let mut stacks = Some(self.local_run_stacks(cx).map(Some));
         let mut tiles = Vec::new();
         for slot in test_tile_order() {
-            let mut stack_at = |i: usize| stacks.as_mut().and_then(|s| s[i].take());
             let element = match slot {
                 TestTile::Play => play
                     .take()
                     .map(|t| primary("ribbon-play", t).into_any_element()),
-                TestTile::PlayHere => stack_at(0),
-                TestTile::ServerClients => stack_at(1),
-                TestTile::Replay => stack_at(2),
-                // Stop is a tile of its own rather than a third stack row:
-                // three rows in an 80px ribbon are ~25px each, and Stop is
-                // the control a person reaches for in a hurry.
+                TestTile::Mode => Some(self.play_mode_tile(cx)),
+                // Stop stays a tile of its own: it is the control a person
+                // reaches for in a hurry, never one menu away.
                 TestTile::Stop => stop
                     .take()
                     .map(|t| primary("ribbon-stop", t).into_any_element()),
@@ -508,156 +504,102 @@ impl Shell {
         tiles
     }
 
-    /// Local Run's three stacks: Play Here over Run, Server & Clients over
-    /// Pause, Replay over Save run.
-    fn local_run_stacks(&self, cx: &mut Context<Self>) -> [AnyElement; 3] {
-        let nav = &self.ribbon_nav;
-        let idle = self.play.phase == Phase::Idle;
+    /// wavey: Test › Mode: what Play starts (Play, Play Here, Run, Server
+    /// & Clients) and the run's own controls (Pause, Step, Replay, Save
+    /// run), one menu where Studio's ribbon had six buttons.
+    fn play_mode_tile(&self, cx: &mut Context<Self>) -> AnyElement {
+        use super::local_run::PlayMode;
+        let mode = self.play.live.local.mode;
         let local_active = self.local_run_active();
-        // Paused, the Run row steps the game one frame at a time.
-        let run = if local_active && self.local_run_paused() {
-            live_stack_row(
-                nav,
-                "ribbon-run",
-                IconName::SkipForward,
-                t!("ribbon-step"),
-                cx,
-            )
-            .tooltip(|window, cx| super::tooltip::text(t!("ribbon-step-tooltip"), window, cx))
-            .on_click(cx.listener(|shell, _, _, cx| shell.local_run_step_frame(cx)))
-        } else if local_active {
-            unavailable_row(
-                "ribbon-run",
-                IconName::SquarePlay,
-                t!("ribbon-run"),
-                t!("ribbon-reason-local-run-already"),
-            )
-        } else if idle {
-            live_stack_row(
-                nav,
-                "ribbon-run",
-                IconName::SquarePlay,
-                t!("ribbon-run"),
-                cx,
-            )
-            .on_click(cx.listener(|shell, _, _, cx| shell.run_local(cx)))
-        } else {
-            unavailable_row(
-                "ribbon-run",
-                IconName::SquarePlay,
-                t!("ribbon-run"),
-                t!("ribbon-reason-test-running"),
-            )
-        };
-        let play_here = if local_active || self.play.live.local.starting {
-            unavailable_row(
-                "ribbon-play-here",
-                IconName::PersonStanding,
-                t!("ribbon-play-here"),
-                t!("ribbon-reason-local-run-already"),
-            )
-        } else if idle {
-            live_stack_row(
-                nav,
-                "ribbon-play-here",
-                IconName::PersonStanding,
-                t!("ribbon-play-here"),
-                cx,
-            )
-            .tooltip(|window, cx| super::tooltip::text(t!("ribbon-play-here-tooltip"), window, cx))
-            .on_click(cx.listener(|shell, _, _, cx| shell.play_here(cx)))
-        } else {
-            unavailable_row(
-                "ribbon-play-here",
-                IconName::PersonStanding,
-                t!("ribbon-play-here"),
-                t!("ribbon-reason-test-running"),
-            )
-        };
-        let server_clients = if idle && !local_active {
-            live_stack_row(
-                nav,
-                "ribbon-server-clients",
-                IconName::Users,
-                t!("ribbon-server-clients"),
-                cx,
-            )
-            .tooltip(|window, cx| {
-                super::tooltip::text(t!("ribbon-server-clients-tooltip"), window, cx)
+        let paused = local_active && self.local_run_paused();
+        let recorded = self.local_run_has_recording();
+        let mut items: Vec<menu::Item> = PlayMode::ALL
+            .into_iter()
+            .map(|choice| {
+                menu::item(choice.label())
+                    .icon(mode_icon(choice))
+                    .hint(choice.hint())
+                    .checked(choice == mode)
+                    .on_click(move |shell, cx| {
+                        shell.play.live.local.mode = choice;
+                        cx.notify();
+                    })
             })
-            .on_click(cx.listener(|shell, _, _, cx| shell.server_and_clients(cx)))
-        } else {
-            unavailable_row(
-                "ribbon-server-clients",
-                IconName::Users,
-                t!("ribbon-server-clients"),
-                t!("ribbon-reason-test-running"),
-            )
+            .collect();
+        items.push(menu::separator());
+        // Each control's tooltip says what it does, or, greyed, why not.
+        let control = |label: &'static str,
+                       icon,
+                       (on, hint): (bool, &'static str),
+                       action: fn(&mut Shell, &mut Context<Shell>)| {
+            let item = menu::item(label).icon(icon).hint(hint);
+            if on {
+                item.on_click(action)
+            } else {
+                item.disabled()
+            }
         };
         let pause = if local_active {
-            let paused = self.local_run_paused();
-            live_stack_row(nav, "ribbon-pause", IconName::Pause, t!("ribbon-pause"), cx)
-                .when(paused, |this| {
-                    this.bg(tokens::accent_soft())
-                        .text_color(tokens::check_on())
-                })
-                .on_click(cx.listener(|shell, _, _, cx| shell.local_run_pause(cx)))
+            (true, t!("ribbon-pause"))
         } else {
-            unavailable_row(
-                "ribbon-pause",
-                IconName::Pause,
-                t!("ribbon-pause"),
-                t!("ribbon-reason-no-run-to-pause"),
-            )
+            (false, t!("ribbon-reason-no-run-to-pause"))
         };
-        // Every Local Run is recorded: Replay plays it back frame for
-        // frame, Save run keeps its recording.
-        let recorded = self.local_run_has_recording();
-        let replay = if recorded && !self.local_run_replaying() {
-            live_stack_row(
-                nav,
-                "ribbon-replay",
-                IconName::Film,
-                t!("ribbon-replay"),
-                cx,
-            )
-            .tooltip(|window, cx| super::tooltip::text(t!("ribbon-replay-tooltip"), window, cx))
-            .on_click(cx.listener(|shell, _, _, cx| shell.local_run_replay(cx)))
+        items.push(
+            control(t!("ribbon-pause"), IconName::Pause, pause, |shell, cx| {
+                shell.local_run_pause(cx)
+            })
+            .checked(paused),
+        );
+        let step = if paused {
+            (true, t!("ribbon-step-tooltip"))
         } else {
-            unavailable_row(
-                "ribbon-replay",
-                IconName::Film,
-                t!("ribbon-replay"),
-                if recorded {
-                    t!("ribbon-reason-replay-running")
-                } else {
-                    t!("ribbon-reason-run-first")
-                },
-            )
+            (false, t!("ribbon-reason-no-run-to-pause"))
         };
-        let save_recording = if recorded {
-            live_stack_row(
-                nav,
-                "ribbon-save-recording",
-                IconName::Save,
-                t!("ribbon-save-run"),
-                cx,
-            )
-            .tooltip(|window, cx| super::tooltip::text(t!("ribbon-save-run-tooltip"), window, cx))
-            .on_click(cx.listener(|shell, _, _, cx| shell.local_run_save_recording(cx)))
+        items.push(control(
+            t!("ribbon-step"),
+            IconName::SkipForward,
+            step,
+            |shell, cx| shell.local_run_step_frame(cx),
+        ));
+        let replay = if !recorded {
+            (false, t!("ribbon-reason-run-first"))
+        } else if self.local_run_replaying() {
+            (false, t!("ribbon-reason-replay-running"))
         } else {
-            unavailable_row(
-                "ribbon-save-recording",
-                IconName::Save,
-                t!("ribbon-save-run"),
-                t!("ribbon-reason-run-first"),
-            )
+            (true, t!("ribbon-replay-tooltip"))
         };
-        [
-            stack(vec![play_here, run]).into_any_element(),
-            stack(vec![server_clients, pause]).into_any_element(),
-            stack(vec![replay, save_recording]).into_any_element(),
-        ]
+        items.push(control(
+            t!("ribbon-replay"),
+            IconName::Film,
+            replay,
+            |shell, cx| shell.local_run_replay(cx),
+        ));
+        let save = if recorded {
+            (true, t!("ribbon-save-run-tooltip"))
+        } else {
+            (false, t!("ribbon-reason-run-first"))
+        };
+        items.push(control(
+            t!("ribbon-save-run"),
+            IconName::Save,
+            save,
+            |shell, cx| shell.local_run_save_recording(cx),
+        ));
+        let trigger = tile(
+            &self.ribbon_nav,
+            "ribbon-play-mode",
+            IconName::ChevronDown,
+            t!("wavey-play-mode"),
+            cx,
+        );
+        menu::dropdown_in_group(
+            self,
+            MenuId::TestPlayMode,
+            super::chrome::Trigger::new(trigger).tooltip(t!("wavey-play-mode-tooltip")),
+            items,
+            cx,
+        )
+        .into_any_element()
     }
 }
 
@@ -741,6 +683,15 @@ impl Shell {
             )
             .into_any_element();
         }
+        if self.play.live.local.mode != super::local_run::PlayMode::ServerClients {
+            return unavailable_tile(
+                "ribbon-players",
+                IconName::Users,
+                label,
+                t!("wavey-play-players-server-only"),
+            )
+            .into_any_element();
+        }
         let trigger = tile(
             &self.ribbon_nav,
             "ribbon-players",
@@ -814,13 +765,22 @@ impl Shell {
     }
 }
 
+/// wavey: a Play mode's icon, here so the ribbon's drawing check sees it.
+fn mode_icon(mode: super::local_run::PlayMode) -> IconName {
+    use super::local_run::PlayMode;
+    match mode {
+        PlayMode::Play => IconName::Play,
+        PlayMode::PlayHere => IconName::PersonStanding,
+        PlayMode::Run => IconName::SquarePlay,
+        PlayMode::ServerClients => IconName::Users,
+    }
+}
+
 /// The Test tab's tiles, in order.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum TestTile {
     Play,
-    PlayHere,
-    ServerClients,
-    Replay,
+    Mode,
     Stop,
     View,
     Players,
@@ -834,18 +794,7 @@ pub(super) enum TestTile {
 pub(super) fn test_tile_order() -> Vec<TestTile> {
     use TestTile::*;
     vec![
-        Play,
-        PlayHere,
-        ServerClients,
-        Replay,
-        Stop,
-        View,
-        Players,
-        Data,
-        Offline,
-        Network,
-        Device,
-        Controller,
+        Play, Mode, Stop, View, Players, Data, Offline, Network, Device, Controller,
     ]
 }
 

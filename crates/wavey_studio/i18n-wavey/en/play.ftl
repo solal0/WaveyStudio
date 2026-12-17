@@ -1,0 +1,5 @@
+# Test › Mode: what the Play tile starts, and the run's controls (`src/shell/ribbon.rs`).
+wavey-play-mode = Mode
+wavey-play-mode-tooltip = Choose what Play starts, pause, step or replay the run
+# Test › Players, greyed while another mode is picked.
+wavey-play-players-server-only = only for Server & Clients

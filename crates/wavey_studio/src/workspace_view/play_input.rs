@@ -237,7 +237,11 @@ impl PlayInput {
         let mut chars = text.chars();
         if let (Some(c), None) = (chars.next(), chars.next()) {
             if let Some(code) = key_code(&c.to_string(), azerty) {
-                self.tap(&code);
+                // A held key's repeat, its key-down batched ahead of it by a
+                // stalled frame: tapping it would let go of a key still held.
+                if !self.keys.contains(&code) {
+                    self.tap(&code);
+                }
             }
         }
     }
@@ -389,6 +393,21 @@ mod tests {
             assert_eq!(key_code(key, true).as_deref(), Some(code), "{key}");
         }
         assert_eq!(key_code("<", true), None);
+    }
+
+    #[test]
+    fn a_held_key_s_late_repeat_text_does_not_let_it_go() {
+        let mut play = PlayInput::default();
+        assert!(play.key("w", true, false));
+        play.take();
+        // After a freeze: two repeats' key-downs, then both their texts,
+        // the second with no key-down of its own left before it.
+        play.key("w", true, false);
+        play.tap_typed("w", false);
+        assert!(play
+            .take()
+            .iter()
+            .all(|input| !matches!(input, Input::Key { down: false, .. })));
     }
 
     #[test]

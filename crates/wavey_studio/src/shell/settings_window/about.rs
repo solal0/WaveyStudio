@@ -9,8 +9,8 @@ use crate::updater;
 use super::kit::{ghost_icon, Row, Section};
 use super::SettingsWindow;
 
-const REPOSITORY: &str = "https://github.com/chteau/rbx-native";
-const RELEASES: &str = "https://github.com/chteau/rbx-native/releases";
+const REPOSITORY: &str = "https://github.com/solal0/Wavey";
+const RELEASES: &str = "https://github.com/solal0/Wavey/releases";
 
 /// "v0.2.3" for a release, with a note for a local build.
 pub(super) fn version() -> String {

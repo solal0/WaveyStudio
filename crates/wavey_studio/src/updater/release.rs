@@ -4,7 +4,7 @@
 use semver::Version;
 use serde::Deserialize;
 
-pub(super) const REPO: &str = "chteau/rbx-native";
+pub(super) const REPO: &str = "solal0/Wavey";
 pub(super) const SUMS: &str = "SHA256SUMS";
 pub(super) const SIGNATURE: &str = "SHA256SUMS.minisig";
 
