@@ -59,6 +59,7 @@ wavey-gs-build-voice-describe = Players can talk to each other. Saved now; voice
 wavey-gs-build-saved = Build settings saved to wavey.project.json.
 
 wavey-content-picker-empty = Nothing of this kind in the project or the place yet.
+wavey-content-picker-new = New…
 
 # Asset Manager › Project › Filter
 wavey-assets-filter = Filter

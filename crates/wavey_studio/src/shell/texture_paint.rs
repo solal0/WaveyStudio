@@ -1048,6 +1048,22 @@ impl Shell {
         cx.notify();
     }
 
+    /// wavey: an image field's New…: the Texture Painter on a fresh canvas,
+    /// over the selected MeshPart's UV map when that is what is selected.
+    pub(super) fn paint_new_for_selection(&mut self, cx: &mut Context<Self>) {
+        self.set_document(Document::Texture, cx);
+        self.new_texture(SIDE, SIDE, cx);
+        let meshpart = self
+            .selected()
+            .and_then(|r| self.dom.get(r))
+            .is_some_and(|instance| instance.class() == "MeshPart");
+        if meshpart {
+            self.open_uv_map(false, cx);
+        } else {
+            self.paint.uv = None;
+        }
+    }
+
     fn new_texture(&mut self, width: u32, height: u32, cx: &mut Context<Self>) {
         self.paint_checkpoint();
         self.paint.image = blank(width, height, self.paint.transparent);

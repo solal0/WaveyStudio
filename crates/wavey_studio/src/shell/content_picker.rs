@@ -100,6 +100,7 @@ impl Shell {
             .collect();
         let search = picker.search.clone();
         let empty = picker.choices.is_empty();
+        let paints = project_kind(row) == wavey_project::Kind::Texture;
         self.want_previews(shown.iter().map(|c| c.preview.clone()).collect(), cx);
         let rows: Vec<AnyElement> = shown
             .into_iter()
@@ -182,9 +183,30 @@ impl Shell {
             .shadow_lg()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(
-                Input::new(&search)
-                    .text_size(tokens::text_sm())
-                    .h(tokens::input_height()),
+                h_flex()
+                    .gap(px(4.))
+                    .child(
+                        div().flex_1().min_w_0().child(
+                            Input::new(&search)
+                                .text_size(tokens::text_sm())
+                                .h(tokens::input_height()),
+                        ),
+                    )
+                    .when(paints, |this| {
+                        this.child(
+                            super::chrome::button("content-picker-new", t!("wavey-content-picker-new"), false)
+                                .h(tokens::input_height())
+                                .on_mouse_down(
+                                    MouseButton::Left,
+                                    cx.listener(|shell, _, window, cx| {
+                                        shell.content_picker = None;
+                                        window.blur(cx);
+                                        shell.paint_new_for_selection(cx);
+                                        cx.stop_propagation();
+                                    }),
+                                ),
+                        )
+                    }),
             )
             .child(
                 v_flex()
