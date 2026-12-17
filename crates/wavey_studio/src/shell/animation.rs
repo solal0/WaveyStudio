@@ -304,7 +304,7 @@ impl Shell {
         if self.anim.scratch.is_empty() {
             return;
         }
-        let workspace = crate::explorer::find_by_name(&self.dom, "Workspace");
+        let workspace = crate::explorer::find_service(&self.dom, "Workspace");
         if !shown && self.selected_all().iter().any(|r| self.anim.scratch.contains(r)) {
             self.reselect(Vec::new(), cx);
         }

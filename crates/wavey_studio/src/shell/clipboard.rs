@@ -414,7 +414,7 @@ impl Shell {
         if self.clipboard.is_empty() {
             return;
         }
-        let parent = explorer::find_by_name(&self.dom, WORKSPACE_NAME);
+        let parent = explorer::find_service(&self.dom, WORKSPACE_NAME);
         self.paste_under(&[parent], Landing::Clear, cx);
     }
 
@@ -424,7 +424,7 @@ impl Shell {
         if self.clipboard.is_empty() {
             return;
         }
-        let parent = explorer::find_by_name(&self.dom, WORKSPACE_NAME);
+        let parent = explorer::find_service(&self.dom, WORKSPACE_NAME);
         self.paste_under(&[parent], Landing::Original, cx);
     }
 

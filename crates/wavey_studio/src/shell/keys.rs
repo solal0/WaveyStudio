@@ -296,7 +296,7 @@ impl Shell {
         let aim = self.aim_past(&skipped, cx);
         let snap = self.transform.translate;
         let step = snap.enabled.then_some(snap.increment);
-        let workspace = explorer::find_by_name(&self.dom, "Workspace");
+        let workspace = explorer::find_service(&self.dom, "Workspace");
         let block = class == "Part" && shape.is_none_or(|shape| shape == PART_TYPE_BLOCK);
         let inserted = std::cell::Cell::new(None);
         self.insert_instance_placed(class, shape, workspace, false, cx, |dom, part| {
@@ -376,7 +376,7 @@ impl Shell {
     ) {
         let parent = under
             .or_else(|| self.selected())
-            .or_else(|| explorer::find_by_name(&self.dom, "Workspace"));
+            .or_else(|| explorer::find_service(&self.dom, "Workspace"));
         // A new instance is named after its class; the increment preference
         // is what turns a second `Part` into `Part1` (see
         // `explorer::insert::incremented_name`).

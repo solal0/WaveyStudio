@@ -360,7 +360,7 @@ impl Shell {
     pub(super) fn add_input_context(&mut self, cx: &mut Context<Self>) {
         self.apply_input_edit(
             |dom, _| {
-                let parent = explorer::find_by_name(dom, "ReplicatedStorage")
+                let parent = explorer::find_service(dom, "ReplicatedStorage")
                     .or_else(|| dom.root_refs().first().copied());
                 let name = explorer::insert::incremented_name(dom, parent, CONTEXT_CLASS);
                 Ok(Some(dom.new_instance(CONTEXT_CLASS, &name, parent)))

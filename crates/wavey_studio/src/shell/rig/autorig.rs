@@ -423,7 +423,7 @@ impl Shell {
     /// Replaces the previous cut's rig (if any) with one built from `cut`,
     /// and binds the Animation Editor to it.
     fn place_autorig(&mut self, cut: Cut, cx: &mut Context<Self>) {
-        let Some(workspace) = explorer::find_by_name(&self.dom, "Workspace") else {
+        let Some(workspace) = explorer::find_service(&self.dom, "Workspace") else {
             return self.autorig_report(Err(t!("rig-no-workspace").into()), cx);
         };
         let Some((source, old)) = self.anim_autorig().map(|r| (r.source.clone(), r.model)) else {

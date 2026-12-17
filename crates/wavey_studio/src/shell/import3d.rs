@@ -159,7 +159,7 @@ impl Shell {
             Ok(imported) => imported,
             Err(err) => return self.import_report(Err(err), cx),
         };
-        let Some(workspace) = explorer::find_by_name(&self.dom, "Workspace") else {
+        let Some(workspace) = explorer::find_service(&self.dom, "Workspace") else {
             return self.import_report(Err(t!("import3d-no-workspace").into()), cx);
         };
         self.push_history();
@@ -223,7 +223,7 @@ impl Shell {
         let selected = self
             .selected()
             .filter(|&r| is_base_part(&self.dom, &self.database, r));
-        let Some(workspace) = explorer::find_by_name(&self.dom, "Workspace") else {
+        let Some(workspace) = explorer::find_service(&self.dom, "Workspace") else {
             return self.import_report(Err(t!("import3d-no-workspace").into()), cx);
         };
         self.push_history();

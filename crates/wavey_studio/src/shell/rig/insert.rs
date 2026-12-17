@@ -113,7 +113,7 @@ impl Shell {
         import: Option<Import>,
         cx: &mut Context<Self>,
     ) {
-        let Some(workspace) = explorer::find_by_name(&self.dom, "Workspace") else {
+        let Some(workspace) = explorer::find_service(&self.dom, "Workspace") else {
             return self.rig_report(Err(t!("rig4-no-workspace").into()), cx);
         };
         options.feet = spawn_top(&self.dom, workspace);

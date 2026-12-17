@@ -402,7 +402,7 @@ pub(crate) fn add_rule(dom: &mut WeakDom, sheet: Ref) -> Ref {
 /// A new `StyleSheet` under [`SHEET_SERVICE`], creating that service when the
 /// place has none.
 pub(crate) fn add_sheet(dom: &mut WeakDom) -> Ref {
-    let parent = explorer::find_by_name(dom, SHEET_SERVICE)
+    let parent = explorer::find_service(dom, SHEET_SERVICE)
         .unwrap_or_else(|| dom.new_instance(SHEET_SERVICE, SHEET_SERVICE, None));
     let sheet = dom.new_instance(SHEET_CLASS, SHEET_CLASS, Some(parent));
     // Tokens are this property's attributes; an empty blob is a sheet with

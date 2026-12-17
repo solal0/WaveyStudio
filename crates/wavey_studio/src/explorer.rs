@@ -356,6 +356,15 @@ fn descend(dom: &WeakDom, siblings: &[Ref], pieces: &[&str]) -> Option<Ref> {
 
 /// The first instance called `name`, depth-first in file order. A debugging
 /// aid for scripted launches, not a search: names are not unique.
+/// wavey: the place's service of `class`, whatever it is named: services
+/// can be renamed, and `GetService` finds them by class too.
+pub(crate) fn find_service(dom: &WeakDom, class: &str) -> Option<Ref> {
+    dom.root_refs()
+        .iter()
+        .copied()
+        .find(|&r| dom.get(r).is_some_and(|instance| instance.class() == class))
+}
+
 pub(crate) fn find_by_name(dom: &WeakDom, name: &str) -> Option<Ref> {
     fn visit(dom: &WeakDom, references: &[Ref], name: &str) -> Option<Ref> {
         references.iter().find_map(|&reference| {

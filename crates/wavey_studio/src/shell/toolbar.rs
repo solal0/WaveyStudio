@@ -198,6 +198,43 @@ impl Shell {
     }
 }
 
+impl Shell {
+    /// wavey: the same two increments in one row, for the Animation
+    /// Editor's top bar: the joint gizmo rounds to them as well.
+    pub(super) fn snap_inline(&self, cx: &mut Context<Self>) -> AnyElement {
+        let handle = cx.entity();
+        let translate = self.transform.translate;
+        let rotate = self.transform.rotate;
+        Popover::new("anim-snap-popover")
+            .appearance(false)
+            .mt(px(4.))
+            .trigger(
+                super::chrome::Trigger::with_open(move |open| {
+                    h_flex()
+                        .id("anim-snap")
+                        .flex_none()
+                        .gap(px(4.))
+                        .cursor_pointer()
+                        .child(div().w(px(96.)).child(snap_readout(
+                            IconName::Magnet,
+                            snap::studs(translate.increment),
+                            translate.enabled,
+                            open,
+                        )))
+                        .child(div().w(px(72.)).child(snap_readout(
+                            IconName::RotateCw,
+                            format!("{}°", rotate.increment),
+                            rotate.enabled,
+                            open,
+                        )))
+                })
+                .tooltip(t!("misc10-snap-increments")),
+            )
+            .content(move |_, _, cx| handle.update(cx, |shell, cx| shell.snap_fields_popover(cx)))
+            .into_any_element()
+    }
+}
+
 /// One row of the snap stack. A disabled increment is still *shown*, it is
 /// what snapping would round to the moment it is switched back on, but it
 /// reads as inactive rather than as the value in force. While the popover

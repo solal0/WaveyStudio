@@ -241,6 +241,29 @@ impl Shell {
         let posed = self.pose_in();
         let hits = pick::parts_along(&self.dom, &self.database, &meshes, ray);
         self.pose_out(posed);
+        // wavey: in the Animation Editor a press off the rig turns the
+        // camera round it for as long as the button is held.
+        if self.document == super::Document::Animation {
+            if let Some(bound) = &self.anim.bound {
+                let model = bound.model;
+                let on_rig = hits.iter().any(|&hit| {
+                    let mut at = Some(hit);
+                    while let Some(r) = at {
+                        if r == model {
+                            return true;
+                        }
+                        at = self.dom.parent(r);
+                    }
+                    false
+                });
+                if !on_rig {
+                    let p = bound.root.position;
+                    let centre = Vec3::new(p.x, p.y, p.z);
+                    self.viewport.update(cx, |view, _| view.begin_orbit(centre));
+                    return;
+                }
+            }
+        }
         // An armed `Ref` row takes the click as its value instead (see
         // `shell::ref_pick`). The sky picks nothing and keeps the pick armed:
         // a miss is not a selection change, and must not deselect the

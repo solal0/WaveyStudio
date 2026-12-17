@@ -125,6 +125,30 @@ impl Render for DraggedAsset {
     }
 }
 
+/// wavey: an orbit in progress: where the camera sits round `centre`.
+struct Orbit {
+    centre: Vec3,
+    distance: f32,
+    yaw: f32,
+    pitch: f32,
+    last: Option<Point<Pixels>>,
+}
+
+impl Orbit {
+    /// Radians per pixel dragged.
+    const RATE: f32 = 0.008;
+
+    fn turn(&mut self, dx: f32, dy: f32) {
+        self.yaw -= dx * Self::RATE;
+        self.pitch = (self.pitch + dy * Self::RATE).clamp(-1.5, 1.5);
+    }
+
+    fn eye(&self) -> Vec3 {
+        let flat = self.pitch.cos() * self.distance;
+        self.centre + Vec3::new(self.yaw.sin() * flat, self.pitch.sin() * self.distance, self.yaw.cos() * flat)
+    }
+}
+
 /// Something the 3D view asks of the editor.
 ///
 /// The view owns the cursor and knows the camera; `Shell` owns the DOM and the
@@ -394,6 +418,9 @@ pub(crate) struct WorkspaceView {
     /// multiplier as the render thread last reported it, and the feel the
     /// settings asked for, which the mode is laid over (see `camera_row`).
     camera_mode: Option<wavey_viewer::CameraMode>,
+    /// wavey: a left-drag turning the camera round a point (the Animation
+    /// Editor's rig), see [`WorkspaceView::begin_orbit`].
+    orbit: Option<Orbit>,
     multiplier: Option<f32>,
     feel: wavey_viewer::CameraFeel,
     /// The quality mode the user picked, and the level the render thread last
@@ -675,6 +702,7 @@ impl WorkspaceView {
             speed_shown_until: None,
             camera_mode: crate::beta::enabled(camera_row::BETA_ID)
                 .then_some(wavey_viewer::CameraMode::Adaptive),
+            orbit: None,
             multiplier: None,
             feel: wavey_viewer::CameraFeel::default(),
             quality,
@@ -1522,6 +1550,40 @@ impl WorkspaceView {
     /// Moves the free camera to `eye`, looking at `target`, keeping its
     /// field of view: the Animation Editor framing the rig it binds, and a
     /// snapped view.
+    /// wavey: from this left press on, until its release, dragging turns
+    /// the camera round `centre` at its current distance.
+    pub(crate) fn begin_orbit(&mut self, centre: Vec3) {
+        let Some(pose) = self.view else {
+            return;
+        };
+        let offset = pose.position - centre;
+        let distance = offset.length().max(0.5);
+        self.orbit = Some(Orbit {
+            centre,
+            distance,
+            yaw: offset.x.atan2(offset.z),
+            pitch: (offset.y / distance).clamp(-1.0, 1.0).asin(),
+            last: None,
+        });
+    }
+
+    /// One left-drag move of an orbit: true when it took the move.
+    fn orbit_moved(&mut self, position: Point<Pixels>) -> bool {
+        let Some(orbit) = self.orbit.as_mut() else {
+            return false;
+        };
+        if let Some(last) = orbit.last {
+            orbit.turn(f32::from(position.x - last.x), f32::from(position.y - last.y));
+            let eye = orbit.eye();
+            let centre = orbit.centre;
+            orbit.last = Some(position);
+            self.look_at(eye.to_array(), centre.to_array());
+        } else {
+            orbit.last = Some(position);
+        }
+        true
+    }
+
     pub(crate) fn look_at(&self, eye: [f32; 3], target: [f32; 3]) {
         let fov = self.view.map_or(70.0, |pose| pose.fov_degrees);
         self.pump.look_at(eye, target, fov);
@@ -1862,6 +1924,7 @@ impl Render for WorkspaceView {
             .on_mouse_up(
                 MouseButton::Left,
                 cx.listener(|view, event: &MouseUpEvent, window, cx| {
+                    view.orbit = None;
                     if view.play_button(1, false, event.position, window, cx) {
                         return;
                     }
@@ -1878,6 +1941,7 @@ impl Render for WorkspaceView {
             .on_mouse_up_out(
                 MouseButton::Left,
                 cx.listener(|view, event: &MouseUpEvent, window, cx| {
+                    view.orbit = None;
                     if view.play_button(1, false, event.position, window, cx) {
                         return;
                     }
@@ -1952,6 +2016,9 @@ impl Render for WorkspaceView {
             }))
             .on_mouse_move(cx.listener(|view, event: &MouseMoveEvent, window, cx| {
                 view.note_input();
+                if event.pressed_button == Some(MouseButton::Left) && view.orbit_moved(event.position) {
+                    return;
+                }
                 if let Some(play) = view.play.as_mut() {
                     // A move with no button down lets go of any the game
                     // still holds: macOS sends a Ctrl-click's release as
@@ -2546,4 +2613,22 @@ fn key_help_card(keys: Vec<(SharedString, SharedString)>) -> impl IntoElement {
                 )
                 .child(what)
         }))
+}
+
+#[cfg(test)]
+mod orbit_tests {
+    use super::Orbit;
+    use glam::Vec3;
+
+    #[test]
+    fn an_orbit_keeps_its_distance_and_turns_round_the_centre() {
+        let centre = Vec3::new(1.0, 2.0, 3.0);
+        let mut orbit = Orbit { centre, distance: 10.0, yaw: 0.0, pitch: 0.0, last: None };
+        assert!((orbit.eye() - Vec3::new(1.0, 2.0, 13.0)).length() < 1e-4);
+        orbit.turn(-std::f32::consts::FRAC_PI_2 / Orbit::RATE, 0.0);
+        assert!((orbit.eye() - Vec3::new(11.0, 2.0, 3.0)).length() < 1e-3);
+        orbit.turn(0.0, 10_000.0);
+        assert!((orbit.eye() - centre).length() - 10.0 < 1e-3);
+        assert!(orbit.pitch <= 1.5);
+    }
 }

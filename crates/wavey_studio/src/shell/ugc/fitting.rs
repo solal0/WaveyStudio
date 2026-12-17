@@ -225,7 +225,7 @@ pub(crate) fn strip_preview(dom: &mut WeakDom) -> Vec<wavey_dom::Change> {
 }
 
 fn workspace(dom: &WeakDom) -> Option<Ref> {
-    explorer::find_by_name(dom, "Workspace")
+    explorer::find_service(dom, "Workspace")
 }
 
 impl FittingWindow {

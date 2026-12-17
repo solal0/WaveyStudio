@@ -212,11 +212,13 @@ impl Shell {
         cx.notify();
     }
 
+    /// The side panels: rig, clip and import on the left; keys, IK, events
+    /// and face on the right.
     pub(super) fn animation_panel(
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> AnyElement {
+    ) -> (Option<AnyElement>, AnyElement) {
         self.ensure_fields(window, cx);
         self.follow_field_language(window, cx);
         let joint = self.anim.editor.joint.clone();
@@ -233,7 +235,7 @@ impl Shell {
             )
         });
         let Some((name, rotation, position, marker)) = fields else {
-            return div().into_any_element();
+            return (None, div().into_any_element());
         };
         resync(&name, &self.anim.editor.clip.name, window, cx);
         if let Some(f) = &mut self.anim.fields {
@@ -261,17 +263,20 @@ impl Shell {
             (self.anim.mode == super::Mode::Curves).then(|| self.anim_curve_section(window, cx));
         let face = self.anim_face_section(window, cx);
         let ik = self.anim_ik_section(cx);
-        v_flex()
-            .id("anim-panel")
-            .flex_none()
-            .w(px(WIDTH))
-            .h_full()
-            .overflow_y_scroll()
-            .p(px(8.))
-            .gap(px(10.))
-            .bg(tokens::dock())
-            .border_l(px(1.))
-            .border_color(tokens::border())
+        let column = |id: &'static str| {
+            v_flex()
+                .id(id)
+                .flex_none()
+                .w(px(WIDTH))
+                .h_full()
+                .overflow_y_scroll()
+                .p(px(8.))
+                .gap(px(10.))
+                .bg(tokens::dock())
+                .border_color(tokens::border())
+        };
+        let left = column("anim-panel-left")
+            .border_r(px(1.))
             .child(title(t!("animation3-title")))
             // A mesh being rigged comes first: the stage leaves the panel
             // little height, and the auto-rigger's controls are what the
@@ -279,13 +284,17 @@ impl Shell {
             .children(autorig)
             .child(rig)
             .child(clip)
+            .child(import)
+            .into_any_element();
+        let right = column("anim-panel")
+            .border_l(px(1.))
             .children(curve)
             .child(key)
             .child(ik)
             .child(events)
             .child(face)
-            .child(import)
-            .into_any_element()
+            .into_any_element();
+        (Some(left), right)
     }
 
     fn anim_rig_section(&mut self, cx: &mut Context<Self>) -> impl IntoElement {

@@ -32,9 +32,11 @@ impl Shell {
         self.animation_frame(window, cx);
 
         let strip = self.animation_strip(cx);
-        let side = match self.anim.mode {
+        // wavey: the rig, clip and import settings on the left, the
+        // keying ones on the right.
+        let (left, side) = match self.anim.mode {
             Mode::DopeSheet | Mode::Curves => self.animation_panel(window, cx),
-            Mode::Graph => self.anim_graph_panel(window, cx),
+            Mode::Graph => (None, self.anim_graph_panel(window, cx)),
         };
         let bottom = match self.anim.mode {
             Mode::DopeSheet => self.dope_sheet(cx),
@@ -88,6 +90,7 @@ impl Shell {
                             .absolute()
                             .size_full(),
                     )
+                    .children(left)
                     .child(
                         div()
                             .relative()
@@ -225,6 +228,7 @@ impl Shell {
                     cx.notify();
                 })),
             )
+            .child(self.snap_inline(cx))
             .child(file)
             .into_any_element();
         div()
