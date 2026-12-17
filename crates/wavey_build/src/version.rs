@@ -22,7 +22,7 @@ fn node(key: &str, text: bool, value: &[u8], value_len: u16, children: &[Vec<u8>
 }
 
 fn pad(out: &mut Vec<u8>) {
-    while out.len() % 4 != 0 {
+    while !out.len().is_multiple_of(4) {
         out.push(0);
     }
 }
