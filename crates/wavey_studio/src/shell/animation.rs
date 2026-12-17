@@ -196,9 +196,10 @@ pub(super) struct Animation {
     pub(super) channels_scroll: ScrollHandle,
     /// The rig the 3D view is staged around, once the grid is sent.
     pub(super) staged: Option<Ref>,
-    /// wavey: the stock R15 put on the stage because there was no rig to
-    /// animate, and the place's history revision right after it went in.
-    pub(super) default_rig: Option<(Ref, u64)>,
+    /// wavey: rigs inserted from the Animation Editor. They belong to the
+    /// editor, not the place: no undo step, parented to Workspace only
+    /// while the editor shows, and never saved (see `show_scratch`).
+    pub(super) scratch: Vec<Ref>,
     /// Whether the rig's bones are drawn over it (Blender shows them in
     /// its animation workspace, so on by default), and what was last sent.
     pub(super) skeleton: bool,
@@ -240,7 +241,7 @@ impl Animation {
             rows_scroll: ScrollHandle::new(),
             channels_scroll: ScrollHandle::new(),
             staged: None,
-            default_rig: None,
+            scratch: Vec::new(),
             skeleton: true,
             skeleton_sent: Vec::new(),
             markers_sent: (Vec::new(), None),
@@ -282,26 +283,43 @@ impl Shell {
         if self.anim.bound.is_some() || self.bind_selected_rig(cx) {
             return;
         }
-        self.insert_stock_rig(crate::shell::rig::RigType::R15, None, cx);
-        if self.bind_selected_rig(cx) {
-            let revision = self.history.revision();
-            self.anim.default_rig = self.anim.bound.as_ref().map(|b| (b.model, revision));
+        // The editor's own rig from last time, back on the stage.
+        if let Some(&rig) = self.anim.scratch.last() {
+            self.reselect(vec![rig], cx);
+            if self.bind_selected_rig(cx) {
+                return;
+            }
         }
+        // Inserted as one of the editor's own rigs: `document` is Animation.
+        self.insert_stock_rig(crate::shell::rig::RigType::R15, None, cx);
+        self.bind_selected_rig(cx);
     }
 
-    /// wavey: leaving the Animation Editor takes the stock R15 away again
-    /// (undoing its insert) when nothing was done since it went in.
-    pub(super) fn drop_default_rig(&mut self, cx: &mut Context<Self>) {
-        let Some((model, revision)) = self.anim.default_rig.take() else {
+    /// wavey: puts the editor's own rigs in Workspace (`shown`) or takes
+    /// them out of the place (parentless: kept, with the same refs, but
+    /// neither drawn, listed nor saved). Not an edit of the place: no undo
+    /// step, and the unsaved mark stays as it was.
+    pub(super) fn show_scratch(&mut self, shown: bool, cx: &mut Context<Self>) {
+        self.anim.scratch.retain(|&rig| self.dom.get(rig).is_some());
+        if self.anim.scratch.is_empty() {
             return;
-        };
-        let untouched = self.history.revision() == revision
-            && !self.anim.editor.dirty
-            && self.dom.get(model).is_some();
-        if untouched {
-            self.anim.bound = None;
-            self.undo(cx);
         }
+        let workspace = crate::explorer::find_by_name(&self.dom, "Workspace");
+        if !shown && self.selected_all().iter().any(|r| self.anim.scratch.contains(r)) {
+            self.reselect(Vec::new(), cx);
+        }
+        for &rig in &self.anim.scratch {
+            match (shown, workspace) {
+                (true, Some(workspace)) => self.dom.set_parent(rig, Some(workspace)),
+                (true, None) => {}
+                (false, _) => self.dom.unparent(rig),
+            }
+        }
+        let marks = self.recovery.marks();
+        let changes = self.dom.take_changes();
+        self.reflect_changes(&changes, cx);
+        self.recovery.set_marks(marks);
+        self.rebuild_explorer(cx);
     }
 
     /// Stages the bound rig in the 3D view: alone, on a floor grid at its

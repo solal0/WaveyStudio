@@ -261,7 +261,7 @@ impl Shell {
         }
         if self.document == Document::Animation && document != Document::Animation {
             self.leave_animation(cx);
-            self.drop_default_rig(cx);
+            self.show_scratch(false, cx);
             self.resume_device(cx);
         }
         if document == Document::Animation && self.document != Document::Animation {
@@ -270,9 +270,13 @@ impl Shell {
             // phone screen the UI Editor left emulated would letterbox it.
             self.viewport
                 .update(cx, |view, cx| view.set_screen(None, cx));
+        }
+        let entering = document == Document::Animation && self.document != Document::Animation;
+        self.document = document;
+        if entering {
+            self.show_scratch(true, cx);
             self.stage_default_rig(cx);
         }
-        self.document = document;
         self.update_discord();
         self.sync_explorer_filter(cx);
         cx.notify();

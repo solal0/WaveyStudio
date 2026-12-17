@@ -107,6 +107,17 @@ impl Recovery {
     pub(super) fn unsaved(&self) -> bool {
         self.unsaved
     }
+
+    /// wavey: both marks, to put back with [`Self::set_marks`] after a
+    /// change that isn't the place's (the Animation Editor's own rigs).
+    pub(super) fn marks(&self) -> (bool, bool) {
+        (self.changed, self.unsaved)
+    }
+
+    pub(super) fn set_marks(&mut self, (changed, unsaved): (bool, bool)) {
+        self.changed = changed;
+        self.unsaved = unsaved;
+    }
 }
 
 impl Shell {

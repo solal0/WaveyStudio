@@ -117,7 +117,12 @@ impl Shell {
             return self.rig_report(Err(t!("rig4-no-workspace").into()), cx);
         };
         options.feet = spawn_top(&self.dom, workspace);
-        self.push_history();
+        // wavey: inserted from the Animation Editor, the rig is the
+        // editor's own (`anim.scratch`): no undo step, never saved.
+        let scratch = self.document == crate::shell::chrome::Document::Animation;
+        if !scratch {
+            self.push_history();
+        }
         let rig = build_rig(&mut self.dom, &options, workspace);
         let (dressed, total, notes) = match import {
             Some((avatar, worn, early)) => {
@@ -131,8 +136,15 @@ impl Shell {
         let changes = self.dom.take_changes();
         self.rebuild_explorer(cx);
         self.reselect(vec![rig], cx);
-        self.reflect_changes(&changes, cx);
-        self.record_history_change(changes);
+        if scratch {
+            let marks = self.recovery.marks();
+            self.reflect_changes(&changes, cx);
+            self.recovery.set_marks(marks);
+            self.anim.scratch.push(rig);
+        } else {
+            self.reflect_changes(&changes, cx);
+            self.record_history_change(changes);
+        }
         for note in notes {
             self.output.push(
                 crate::i18n::text(SOURCE),

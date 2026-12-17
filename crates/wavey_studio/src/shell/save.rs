@@ -251,7 +251,22 @@ impl Shell {
                 crate::camera::write_pose(&mut self.dom, pose);
             }
         }
+        // wavey: the Animation Editor's own rigs are never saved.
+        let shown = self.document == crate::shell::chrome::Document::Animation;
+        let parked: Vec<_> = self
+            .anim
+            .scratch
+            .iter()
+            .filter_map(|&rig| Some((rig, self.dom.parent(rig)?)))
+            .filter(|_| shown && !self.live_shown())
+            .collect();
+        for &(rig, _) in &parked {
+            self.dom.unparent(rig);
+        }
         let result = save::save(self.edit_dom(), self.format, path);
+        for &(rig, parent) in &parked {
+            self.dom.set_parent(rig, Some(parent));
+        }
         let saved = result.is_ok();
         let feedback = record_outcome(&mut self.output, result.clone(), path);
         // An auto-rigged body not published yet points at meshes only this
