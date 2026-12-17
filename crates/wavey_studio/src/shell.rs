@@ -71,6 +71,7 @@ mod pivot;
 mod place_merge;
 mod play;
 mod playtests;
+mod project_prompt;
 mod plugins;
 pub(crate) mod project;
 mod property_clipboard;
@@ -229,6 +230,8 @@ pub(crate) struct Shell {
     /// The window went fullscreen for a game's Fullscreen setting (and goes
     /// back when the game stops or the setting goes off).
     play_fullscreen: bool,
+    /// wavey: Turn into project / Cancel, for an action that needs one.
+    project_prompt: Option<project_prompt::ProjectPrompt>,
     /// wavey: the window's state as last written to the settings.
     window_state: Option<crate::settings::WindowState>,
     /// Whether the viewport's main camera is orthographic rather than
@@ -1022,6 +1025,7 @@ impl Shell {
             quality_choice: quality,
             play_fullscreen: false,
             window_state: None,
+            project_prompt: None,
             orthographic,
             fullbright: false,
             axis_indicator,
@@ -2563,6 +2567,7 @@ impl Render for Shell {
             self.rig_dialog_overlay(cx),
             self.animation_id_prompt_overlay(cx),
             self.save_template_overlay(cx),
+            self.project_prompt_dialog(cx),
         ]
         .into_iter()
         .flatten()

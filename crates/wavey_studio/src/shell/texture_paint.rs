@@ -83,8 +83,6 @@ const PALETTE: [[u8; 3]; 32] = [
 ];
 /// How near, in screen pixels, a press must land to pick up a UV vertex.
 const UV_GRAB: f32 = 8.0;
-/// Where applied textures and meshes are kept: `rbxasset://` + this.
-const CACHE_FOLDER: &str = "wavey-local/paint";
 /// Smart UV Unwrap's angle limit and island margin, Blender's defaults
 /// until the UV settings change them.
 const ANGLE_LIMIT: f32 = 66.0;
@@ -407,19 +405,6 @@ fn fetch(uri: &str) -> Result<Vec<u8>, String> {
         .map_err(|e| e.to_string())
 }
 
-/// Keeps `bytes` in the local asset cache, named by their hash.
-fn store(extension: &str, bytes: &[u8]) -> Result<String, String> {
-    let cache = wavey_assets::AssetCache::new(None).map_err(|e| e.to_string())?;
-    let relative = format!(
-        "{CACHE_FOLDER}/{:016x}.{extension}",
-        crate::recovery::fnv1a(bytes)
-    );
-    cache
-        .put_native(&relative, bytes)
-        .map_err(|e| e.to_string())?;
-    Ok(format!("rbxasset://{relative}"))
-}
-
 fn png_bytes(image: &RgbaImage) -> Result<Vec<u8>, String> {
     let mut png = Vec::new();
     image
@@ -443,34 +428,6 @@ fn write_image(image: &RgbaImage, path: &Path) -> Result<(), String> {
     match written {
         Ok(()) => Ok(()),
         Err(_) => std::fs::write(path, png_bytes(image)?).map_err(|e| e.to_string()),
-    }
-}
-
-/// Blocking: puts the image in the `assets/` folder of the Wavey project
-/// `place` belongs to, under `name`, and says where; outside a project, in
-/// the local asset cache.
-fn save_asset(place: &Path, name: &str, image: &RgbaImage) -> Result<String, String> {
-    let png = png_bytes(image)?;
-    let Some(open) = crate::wavey::project::of_place(place) else {
-        return store("png", &png);
-    };
-    let folder = std::env::temp_dir().join("wavey-paint");
-    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-    let file = folder.join(format!("{name}.png"));
-    std::fs::write(&file, &png).map_err(|e| e.to_string())?;
-    let summary = open.import_once(std::slice::from_ref(&file), "assets");
-    let _ = std::fs::remove_file(&file);
-    let summary = summary?;
-    match (&summary.imported[..], &summary.referenced[..]) {
-        ([item, ..], _) => Ok(item.path.clone()),
-        (_, [(_, existing), ..]) => Ok(existing.clone()),
-        _ => Err(summary
-            .failed
-            .iter()
-            .chain(&summary.skipped)
-            .map(|(_, why)| why.clone())
-            .collect::<Vec<_>>()
-            .join(" ")),
     }
 }
 
@@ -1268,27 +1225,6 @@ impl Shell {
     fn new_texture(&mut self, width: u32, height: u32, cx: &mut Context<Self>) {
         self.replace_document(blank(width, height, self.paint.transparent), cx);
         self.paint.status = None;
-    }
-
-    /// Save as › Asset: into the project's `assets/` folder, where the game
-    /// finds it; the local asset cache for a scene outside a project.
-    fn save_texture_asset(&mut self, cx: &mut Context<Self>) {
-        let name = match &self.paint.uv {
-            Some(map) => format!("{} texture", map.name),
-            None => "Texture".to_owned(),
-        };
-        let place = self.path.clone();
-        let image = self.flattened();
-        cx.spawn(async move |shell, cx| {
-            let saved = cx
-                .background_spawn(async move { save_asset(&place, &name, &image) })
-                .await;
-            let _ = shell.update(cx, |shell, cx| match saved {
-                Ok(at) => shell.paint_status(t!("wavey-texture-saved-asset", path = at), cx),
-                Err(err) => shell.paint_status(t!("wavey-texture-failed", error = err), cx),
-            });
-        })
-        .detach();
     }
 
     /// Opens the selected MeshPart's mesh for its UVs, and its texture as

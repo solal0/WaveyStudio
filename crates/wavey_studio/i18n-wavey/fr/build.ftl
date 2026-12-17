@@ -10,7 +10,6 @@ wavey-menubar-open-build-folder = Ouvrir le dossier de compilation
 wavey-output-build = Build
 wavey-shortcuts-build = Compiler le jeu
 wavey-shortcuts-build-and-run = Compiler et lancer
-wavey-build-no-project = Cette scène n’est dans aucun projet Wavey : il n’y a rien à compiler. Ouvrez la scène du projet depuis l’accueil.
 wavey-build-busy = Une compilation est déjà en cours.
 wavey-build-not-saved = La scène n’a pas pu être enregistrée, elle n’a donc pas été compilée : { $reason }
 wavey-build-started = Compilation ({ $profile })…

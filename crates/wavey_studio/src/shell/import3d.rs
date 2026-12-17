@@ -127,6 +127,17 @@ impl Shell {
         avatar: Option<super::ugc::ItemKind>,
         cx: &mut Context<Self>,
     ) {
+        // wavey: the model's assets live in a project; outside one, offer it.
+        if !self.require_project(
+            t!("wavey-import3d-action"),
+            {
+                let path = path.clone();
+                move |shell, cx| shell.import_model(path, mesh, avatar, cx)
+            },
+            cx,
+        ) {
+            return;
+        }
         let name = stem(&path);
         self.command_bar
             .set_feedback(Feedback::Output(t!("import3d-importing", name = name)));

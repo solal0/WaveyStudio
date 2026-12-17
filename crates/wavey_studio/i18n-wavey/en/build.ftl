@@ -10,7 +10,6 @@ wavey-menubar-open-build-folder = Open Build Folder
 wavey-output-build = Build
 wavey-shortcuts-build = Build
 wavey-shortcuts-build-and-run = Build and Run
-wavey-build-no-project = This scene isn’t in a Wavey project, so there’s nothing to build. Open the project’s scene from Home.
 wavey-build-busy = A build is already running.
 wavey-build-not-saved = The scene couldn’t be saved, so it wasn’t built: { $reason }
 wavey-build-started = Building ({ $profile })…

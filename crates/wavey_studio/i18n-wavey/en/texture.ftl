@@ -112,7 +112,6 @@ wavey-texture-place-asset = Open & Place › Asset…
 wavey-texture-place-hint = As a new layer over the current one.
 wavey-texture-replace-asset = Replace › Asset…
 wavey-texture-replace-hint = Instead of the whole picture, every layer.
-wavey-texture-no-project = This place is not in a Wavey project, so it has no assets folder.
 wavey-texture-pick-describe = The images in the project’s assets folder.
 wavey-texture-pick-empty = No images in the assets folder yet.
 wavey-texture-back = Back

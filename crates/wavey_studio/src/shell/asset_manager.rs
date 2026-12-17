@@ -828,6 +828,9 @@ impl Shell {
 
     /// The Import… button: any files, copied into the project and imported.
     pub(super) fn choose_project_import(&mut self, cx: &mut Context<Self>) {
+        if !self.require_project(t!("wavey-assets-import-action"), Shell::choose_project_import, cx) {
+            return;
+        }
         let prompt = cx.prompt_for_paths(PathPromptOptions {
             files: true,
             directories: false,

@@ -111,7 +111,6 @@ wavey-texture-place-asset = Ouvrir et placer › Ressource…
 wavey-texture-place-hint = En nouveau calque au-dessus du calque actuel.
 wavey-texture-replace-asset = Remplacer › Ressource…
 wavey-texture-replace-hint = À la place de toute l’image, tous les calques.
-wavey-texture-no-project = Cet emplacement n’est pas dans un projet Wavey, il n’a donc pas de dossier assets.
 wavey-texture-pick-describe = Les images du dossier assets du projet.
 wavey-texture-pick-empty = Pas encore d’image dans le dossier assets.
 wavey-texture-back = Retour

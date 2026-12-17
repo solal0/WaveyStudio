@@ -99,7 +99,7 @@ impl Shell {
                     ),
                 )
         });
-        let actions = in_project.then(|| {
+        let actions = Some(()).map(|()| {
             h_flex()
                 .gap(px(6.))
                 .child(

@@ -271,8 +271,15 @@ impl Shell {
             Some(Dialog::New(new)) if purpose == Purpose::Base => Some(new.clone()),
             _ => None,
         };
+        if !self.require_project(
+            t!("wavey-texture-open-asset-action"),
+            move |shell, cx| shell.open_asset_picker(purpose, cx),
+            cx,
+        ) {
+            return;
+        }
         let Some(root) = self.project_assets() else {
-            return self.paint_status(t!("wavey-texture-no-project"), cx);
+            return;
         };
         let images = images_under(&root);
         self.paint.dialog = Some(Dialog::Pick {
@@ -347,10 +354,15 @@ impl Shell {
 
     pub(in crate::shell) fn open_save_dialog(&mut self, asset: bool, cx: &mut Context<Self>) {
         let (roots, folder) = if asset {
+            if !self.require_project(
+                t!("wavey-texture-save-asset-action"),
+                |shell, cx| shell.open_save_dialog(true, cx),
+                cx,
+            ) {
+                return;
+            }
             let Some(root) = self.project_assets() else {
-                // Outside a project, Save › Asset keeps the old way: the
-                // local asset cache, under a hashed name.
-                return self.save_texture_asset(cx);
+                return;
             };
             let _ = std::fs::create_dir_all(&root);
             (vec![root.clone()], root)

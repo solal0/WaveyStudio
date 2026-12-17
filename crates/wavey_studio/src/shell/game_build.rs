@@ -108,11 +108,16 @@ impl Shell {
         self.build_rows([Feedback::Error(message)], cx);
     }
 
-    /// The Wavey project the open scene is in.
-    fn build_project(&mut self, cx: &mut Context<Self>) -> Option<PathBuf> {
+    /// The Wavey project the open scene is in; outside one, the offer to
+    /// make it one, which then runs `retry`.
+    fn build_project(
+        &mut self,
+        retry: impl FnOnce(&mut Shell, &mut Context<Shell>) + 'static,
+        cx: &mut Context<Self>,
+    ) -> Option<PathBuf> {
         let root = wavey_project::Project::find(&self.path);
         if root.is_none() {
-            self.build_error(t!("wavey-build-no-project").to_owned(), cx);
+            self.require_project(t!("wavey-build-action"), retry, cx);
         }
         root
     }
@@ -123,7 +128,8 @@ impl Shell {
             self.build_rows([Feedback::Output(t!("wavey-build-busy").to_owned())], cx);
             return;
         }
-        let Some(project) = self.build_project(cx) else {
+        let Some(project) = self.build_project(move |s, cx| s.menu_build(release, after, cx), cx)
+        else {
             return;
         };
         if let Err(why) = self.save_in_place(cx) {
@@ -242,7 +248,7 @@ impl Shell {
 
     /// The last good development build, or why there is none.
     fn last_build(&mut self, cx: &mut Context<Self>) -> Option<(PathBuf, PathBuf)> {
-        let project = self.build_project(cx)?;
+        let project = self.build_project(|_, _| {}, cx)?;
         let last = wavey_build::last_output(&project, DEVELOPMENT);
         if last.is_none() {
             self.build_error(t!("wavey-build-none-yet").to_owned(), cx);
@@ -286,7 +292,7 @@ impl Shell {
 
     /// Build › Open Output Folder: the project's `build/`.
     pub(crate) fn menu_open_build_folder(&mut self, cx: &mut Context<Self>) {
-        if let Some(project) = self.build_project(cx) {
+        if let Some(project) = self.build_project(Shell::menu_open_build_folder, cx) {
             let folder = project.join("build");
             let _ = std::fs::create_dir_all(&folder);
             cx.open_with_system(&folder);
