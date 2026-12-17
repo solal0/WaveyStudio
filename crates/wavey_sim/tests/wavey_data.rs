@@ -91,7 +91,7 @@ local model = game:GetService("Wavey").Assets:LoadModelAsync("assets/crate.obj")
 model.Parent = workspace
 local crate = model:FindFirstChild("Crate")
 print("model", model.ClassName, #model:GetChildren(), crate.ClassName, crate.Size.X, crate.Size.Y,
-    string.sub(crate.MeshId, 1, 8), crate.Anchored)
+    string.sub(crate.MeshId, 1, 13), crate.Anchored)
 "#;
 
 const OBJ: &str = "o Crate
@@ -170,7 +170,7 @@ fn a_dropped_obj_loads_as_a_model() {
     assert!(
         lines
             .iter()
-            .any(|l| l == "model Model 2 MeshPart 2 4 wavey:// true"),
+            .any(|l| l == "model Model 2 MeshPart 2 4 waveyasset:// true"),
         "{lines:#?}"
     );
 }

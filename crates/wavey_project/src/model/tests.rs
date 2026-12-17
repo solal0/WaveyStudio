@@ -62,7 +62,7 @@ fn parts(project: &Project, guid: &str) -> Vec<Part> {
 }
 
 fn mesh_of(project: &Project, uri: &str) -> wavey_mesh::Mesh {
-    let rest = uri.strip_prefix("wavey://").unwrap();
+    let rest = uri.strip_prefix("waveyasset://").unwrap();
     let (guid, key) = rest.split_once('/').unwrap();
     wavey_mesh::parse(&project.library().read(guid, Some(key)).unwrap()).unwrap()
 }
@@ -121,10 +121,10 @@ fn an_obj_becomes_meshes_a_texture_and_a_prefab() {
     assert_eq!(parts.len(), 2);
     let (name, mesh, texture, color, size) = &parts[0];
     assert_eq!(name, "Crate");
-    assert_eq!(mesh, &format!("wavey://{}/mesh:Crate", meta.guid));
+    assert_eq!(mesh, &format!("waveyasset://{}/mesh:Crate", meta.guid));
     assert_eq!(
         texture.as_deref(),
-        Some(&*format!("wavey://{}/texture:wood", meta.guid))
+        Some(&*format!("waveyasset://{}/texture:wood", meta.guid))
     );
     assert_eq!(
         color,

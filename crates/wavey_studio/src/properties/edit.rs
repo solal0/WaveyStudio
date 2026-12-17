@@ -65,7 +65,7 @@ pub(crate) fn edit_text(value: &Variant) -> Option<String> {
         Variant::Int64(number) => Some(number.to_string()),
         Variant::Float32(number) => Some(number.to_string()),
         Variant::Float64(number) => Some(number.to_string()),
-        // wavey: a content id shows in Wavey's spelling.
+        // wavey: a content id shows with Roblox's names (see `wavey_dom::scheme`).
         Variant::String(text) => Some(crate::wavey::shown_uri(text)),
         Variant::Vector2(v) => Some(format!("{}, {}", v.x, v.y)),
         Variant::Vector3(v) => Some(format!("{}, {}, {}", v.x, v.y, v.z)),

@@ -24,8 +24,9 @@ pub(crate) fn scene_extension() -> &'static str {
     }
 }
 
-/// A content URI as the editor shows it: Wavey's spelling
-/// (`waveyassetid://`), or as stored in the compat profile. Any other text
+/// A content URI as the editor shows it: Roblox's names, an old Wavey
+/// spelling respelled (see `wavey_dom::scheme`), or as stored in the compat
+/// profile. Any other text
 /// comes back unchanged.
 pub(crate) fn shown_uri(text: &str) -> String {
     if roblox_services() {

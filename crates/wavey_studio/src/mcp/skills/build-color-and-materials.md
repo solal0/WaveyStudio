@@ -101,7 +101,7 @@ print(deck.MaterialVariant, variant.StudsPerTile)
 
 - `StudsPerTile` sets how many studs one repeat of the texture covers. Bigger values give a calmer surface.
 - `MaterialPattern = Organic` breaks visible tiling on ground; `Regular` keeps planks and bricks aligned.
-- Own textures go in `ColorMap`, `NormalMap`, `RoughnessMap` and `MetalnessMap` as `rbxassetid://<id>` or, for a project's own image, `wavey://<guid>`. Import a local PNG with Model > Import Image... in a Wavey project (the Output names its `wavey://` reference). Keep maps flat and low-contrast for a stylized look.
+- Own textures go in `ColorMap`, `NormalMap`, `RoughnessMap` and `MetalnessMap` as `rbxassetid://<id>` or, for a project's own image, `waveyasset://<guid>`. Import a local PNG with Model > Import Image... in a Wavey project (the Output names its `waveyasset://` reference). Keep maps flat and low-contrast for a stylized look.
 
 ## Snap stray colours to the palette
 

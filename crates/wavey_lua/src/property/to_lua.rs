@@ -23,7 +23,7 @@ pub(crate) fn variant_to_lua(
     variant: &Variant,
 ) -> Result<Value> {
     match variant {
-        // wavey: a content id reads in Wavey's spelling.
+        // wavey: a content id reads with Roblox's names (old Wavey spellings respelled).
         Variant::String(value) if value_type == "ContentId" || value_type == "Content" => {
             shown(value).into_lua(lua)
         }
@@ -109,9 +109,9 @@ pub(crate) fn variant_to_lua(
     }
 }
 
-// wavey: what a script sees of a content URI: Wavey's spelling
-// (`waveyassetid://`), unless the compat profile runs a Roblox place as
-// Roblox would. Either spelling is accepted back.
+// wavey: what a script sees of a content URI: Roblox's names, an old
+// `waveyassetid://` read as `rbxassetid://`, unless the compat profile runs a
+// Roblox place as Roblox would (stored as is). Either spelling is accepted back.
 pub(crate) fn shown(uri: &str) -> String {
     if wavey_net::profile() == wavey_net::Profile::Compat {
         uri.to_owned()

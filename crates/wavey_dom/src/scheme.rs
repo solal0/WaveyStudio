@@ -1,18 +1,22 @@
-//! wavey: Wavey's content URI schemes, beside the Roblox ones they replace.
+//! wavey: content URI schemes.
 //!
-//! A creator sees Wavey's spelling everywhere: in `.wavey` scenes, in the
-//! property panel, in what a script reads. The engine resolves both
-//! (`wavey_assets::AssetRef::parse`), so a Roblox place keeps working, and
-//! Roblox's spelling is still written into `.rbxl`/`.rbxlx` files so Roblox
-//! can read them back.
+//! Roblox content keeps Roblox's names everywhere: `rbxassetid://` for an
+//! asset by number, `rbxasset://` for a built-in file, and so on. Wavey's
+//! own scheme is `waveyasset://<guid>[/<key>]`, a file of the project's
+//! `assets/` folder (see `wavey_assets::project`).
 //!
-//! | Wavey             | Roblox           | Meaning                        |
-//! |-------------------|------------------|--------------------------------|
-//! | `waveyasset://`   | `rbxasset://`    | a file of Wavey Core Content   |
-//! | `waveyassetid://` | `rbxassetid://`  | an asset by number             |
-//! | `waveythumb://`   | `rbxthumb://`    | a thumbnail                    |
-//! | `waveygameasset://` | `rbxgameasset://` | a game's named asset        |
-//! | `waveyhttp://`    | `rbxhttp://`     | a legacy web path              |
+//! Wavey once spelled the Roblox schemes its own way; those spellings are
+//! still read, and written back in Roblox's:
+//!
+//! | Old Wavey spelling  | Roblox            | Meaning                    |
+//! |---------------------|-------------------|----------------------------|
+//! | `waveyasset://path` | `rbxasset://`     | a built-in content file    |
+//! | `waveyassetid://`   | `rbxassetid://`   | an asset by number         |
+//! | `waveythumb://`     | `rbxthumb://`     | a thumbnail                |
+//! | `waveygameasset://` | `rbxgameasset://` | a game's named asset       |
+//! | `waveyhttp://`      | `rbxhttp://`      | a legacy web path          |
+//!
+//! `waveyasset://` followed by a GUID is a project asset, never respelled.
 
 use std::borrow::Cow;
 
@@ -27,24 +31,52 @@ pub const PAIRS: [(&str, &str); 5] = [
     ("waveyhttp", "rbxhttp"),
 ];
 
-/// Which spelling to write.
+/// Which file is being written. Both now write Roblox's names; a `.wavey`
+/// scene and a Roblox place differ only in the project assets they can hold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Spelling {
     Wavey,
     Roblox,
 }
 
-/// `uri` in `to`'s spelling, or `None` when it already is (or is no content
-/// URI at all: `https://`, a plain string). Scheme names match case-blind,
-/// as Roblox's do.
-fn respell(uri: &str, to: Spelling) -> Option<String> {
+/// The project asset scheme, `waveyasset://<guid>[/<key>]`.
+pub const PROJECT: &str = "waveyasset://";
+
+/// Whether `rest` (what follows a `://`) starts with a GUID, as a project
+/// asset's does: `8-4-4-4-12` hex digits, then no further letter or digit
+/// (the end, a `/` and a key, a closing quote).
+pub fn starts_with_guid(rest: &str) -> bool {
+    let bytes = rest.as_bytes();
+    bytes.len() >= 36
+        && bytes.get(36).is_none_or(|c| !c.is_ascii_alphanumeric())
+        && bytes[..36].iter().enumerate().all(|(i, c)| match i {
+            8 | 13 | 18 | 23 => *c == b'-',
+            _ => c.is_ascii_hexdigit(),
+        })
+}
+
+/// Whether `uri` names a project asset (`waveyasset://<guid>`, or the older
+/// `wavey://<guid>`).
+pub fn is_project(uri: &str) -> bool {
+    uri.split_once("://").is_some_and(|(scheme, rest)| {
+        (scheme.eq_ignore_ascii_case("waveyasset") || scheme.eq_ignore_ascii_case("wavey"))
+            && starts_with_guid(rest)
+    })
+}
+
+/// `uri` in Roblox's spelling, or `None` when it already is (or is no
+/// content URI at all: `https://`, a plain string, a project asset). Scheme
+/// names match case-blind, as Roblox's do. `_to` is kept for callers: every
+/// file writes Roblox's names now.
+fn respell(uri: &str, _to: Spelling) -> Option<String> {
     let (scheme, rest) = uri.split_once("://")?;
     let lower = scheme.to_ascii_lowercase();
-    let target = PAIRS.iter().find_map(|(wavey, roblox)| match to {
-        Spelling::Roblox if lower == *wavey => Some(*roblox),
-        Spelling::Wavey if lower == *roblox => Some(*wavey),
-        _ => None,
-    })?;
+    if lower == "waveyasset" && starts_with_guid(rest) {
+        return None;
+    }
+    let target = PAIRS
+        .iter()
+        .find_map(|(wavey, roblox)| (lower == *wavey).then_some(*roblox))?;
     Some(format!("{target}://{rest}"))
 }
 
@@ -54,7 +86,7 @@ pub fn to_roblox(uri: &str) -> Cow<'_, str> {
     respell(uri, Spelling::Roblox).map_or(Cow::Borrowed(uri), Cow::Owned)
 }
 
-/// Wavey's spelling: what a creator sees.
+/// What a creator sees: Roblox's names, like [`to_roblox`].
 pub fn to_wavey(uri: &str) -> Cow<'_, str> {
     respell(uri, Spelling::Wavey).map_or(Cow::Borrowed(uri), Cow::Owned)
 }
@@ -106,16 +138,12 @@ pub fn respell_variant(value: &mut Variant, to: Spelling) -> bool {
     changed
 }
 
-/// Respells every scheme name in Luau source, where it starts a word:
-/// `"rbxassetid://" .. id` becomes `"waveyassetid://" .. id`. Safe both
-/// ways because the engine reads either spelling.
-pub fn respell_source(source: &str, to: Spelling) -> Cow<'_, str> {
+/// Respells every old Wavey scheme name in Luau source, where it starts a
+/// word: `"waveyassetid://" .. id` becomes `"rbxassetid://" .. id`. A
+/// project asset's `waveyasset://<guid>` stays. `_to` as for [`respell`].
+pub fn respell_source(source: &str, _to: Spelling) -> Cow<'_, str> {
     let mut out: Option<String> = None;
-    for (wavey, roblox) in PAIRS {
-        let (from, into) = match to {
-            Spelling::Wavey => (roblox, wavey),
-            Spelling::Roblox => (wavey, roblox),
-        };
+    for (from, into) in PAIRS {
         let needle = format!("{from}://");
         let text = out.as_deref().unwrap_or(source);
         if !text.contains(&needle) {
@@ -127,7 +155,8 @@ pub fn respell_source(source: &str, to: Spelling) -> Cow<'_, str> {
             let starts_word = rest[..at]
                 .chars()
                 .next_back()
-                .is_none_or(|c| !(c.is_ascii_alphanumeric() || c == '_'));
+                .is_none_or(|c| !(c.is_ascii_alphanumeric() || c == '_'))
+                && !(from == "waveyasset" && starts_with_guid(&rest[at + needle.len()..]));
             result.push_str(&rest[..at]);
             result.push_str(if starts_word { into } else { from });
             result.push_str("://");
@@ -194,13 +223,13 @@ pub fn needs_respell(dom: &WeakDom, to: Spelling) -> bool {
 mod tests {
     use super::*;
 
+    const GUID: &str = "9e39894e-b481-4d5f-92bd-ebd196f4dbf3";
+
     #[test]
-    fn each_scheme_respells_both_ways_and_others_stay() {
-        assert_eq!(to_wavey("rbxassetid://12"), "waveyassetid://12");
-        assert_eq!(
-            to_wavey("RbxAsset://sky/sun.jpg"),
-            "waveyasset://sky/sun.jpg"
-        );
+    fn roblox_names_stay_and_old_wavey_spellings_become_them() {
+        assert_eq!(to_wavey("rbxassetid://12"), "rbxassetid://12");
+        assert_eq!(to_wavey("waveyassetid://12"), "rbxassetid://12");
+        assert_eq!(to_wavey("RbxAsset://sky/sun.jpg"), "RbxAsset://sky/sun.jpg");
         assert_eq!(
             to_roblox("waveyasset://sky/sun.jpg"),
             "rbxasset://sky/sun.jpg"
@@ -210,7 +239,11 @@ mod tests {
             "rbxthumb://type=Asset"
         );
         assert_eq!(to_wavey("https://example.com/a"), "https://example.com/a");
-        assert_eq!(to_wavey("waveyasset://x"), "waveyasset://x");
+        assert_eq!(to_wavey("waveyasset://x"), "rbxasset://x");
+        let project = format!("waveyasset://{GUID}/mesh:Crate");
+        assert_eq!(to_roblox(&project), project);
+        assert!(is_project(&project) && is_project(&format!("wavey://{GUID}")));
+        assert!(!is_project("waveyasset://textures/face.png"));
         assert_eq!(to_wavey("plain text"), "plain text");
         assert!(same("rbxassetid://5", "waveyassetid://5"));
         assert_eq!(
@@ -226,14 +259,18 @@ mod tests {
 
     #[test]
     fn source_literals_respell_only_where_a_word_starts() {
-        let source = r#"local a = "rbxassetid://" .. id
-local b = 'rbxasset://sounds/x.wav'
-local c = "myrbxasset://keep""#;
-        let wavey = respell_source(source, Spelling::Wavey);
-        assert!(wavey.contains(r#""waveyassetid://" .. id"#));
-        assert!(wavey.contains("'waveyasset://sounds/x.wav'"));
-        assert!(wavey.contains("myrbxasset://keep"));
-        assert_eq!(respell_source(&wavey, Spelling::Roblox), source);
+        let old = format!(
+            r#"local a = "waveyassetid://" .. id
+local b = 'waveyasset://sounds/x.wav'
+local c = "mywaveyasset://keep"
+local d = "waveyasset://{GUID}""#
+        );
+        let now = respell_source(&old, Spelling::Wavey);
+        assert!(now.contains(r#""rbxassetid://" .. id"#));
+        assert!(now.contains("'rbxasset://sounds/x.wav'"));
+        assert!(now.contains("mywaveyasset://keep"));
+        assert!(now.contains(&format!("waveyasset://{GUID}")));
+        assert_eq!(respell_source(&now, Spelling::Roblox), now);
     }
 
     #[test]
@@ -243,18 +280,18 @@ local c = "myrbxasset://keep""#;
         let _ = dom.set_property(
             part,
             "Texture",
-            Variant::Content(Content::Uri("rbxassetid://9".into())),
+            Variant::Content(Content::Uri("waveyassetid://9".into())),
         );
         let _ = dom.set_property(
             part,
             "Name2",
-            Variant::String("rbxasset://textures/face.png".into()),
+            Variant::String("waveyasset://textures/face.png".into()),
         );
         let script = dom.new_instance("Script", "S", None);
         let _ = dom.set_property(
             script,
             "Source",
-            Variant::String("print('rbxassetid://1')".into()),
+            Variant::String("print('waveyassetid://1')".into()),
         );
         assert!(needs_respell(&dom, Spelling::Wavey));
         let done = respell_dom(&mut dom, Spelling::Wavey, true);
@@ -269,9 +306,9 @@ local c = "myrbxasset://keep""#;
         let decal = dom.get(part).unwrap();
         assert_eq!(
             decal.properties()["Texture"],
-            Variant::Content(Content::Uri("waveyassetid://9".into()))
+            Variant::Content(Content::Uri("rbxassetid://9".into()))
         );
         let source = &dom.get(script).unwrap().properties()["Source"];
-        assert_eq!(source, &Variant::String("print('waveyassetid://1')".into()));
+        assert_eq!(source, &Variant::String("print('rbxassetid://1')".into()));
     }
 }

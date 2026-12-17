@@ -18,7 +18,8 @@ pub enum AssetRef {
     Thumb(String),
     /// The empty string, used by Roblox to mean "no asset".
     Empty,
-    // wavey: a project asset, `wavey://<guid>` or `wavey://<guid>/<key>`
+    // wavey: a project asset, `waveyasset://<guid>` or `waveyasset://<guid>/<key>`
+    // (`wavey://` before)
     // for a generated sub-asset (spec §7.4). Resolved from the mounted
     // project or pack (`crate::project`), never the network.
     Wavey {
@@ -52,7 +53,9 @@ impl AssetRef {
         };
         let scheme = trimmed[..scheme_end].trim();
         let rest = trimmed[scheme_end + 3..].trim();
-        if scheme.eq_ignore_ascii_case("wavey") {
+        if scheme.eq_ignore_ascii_case("wavey")
+            || (scheme.eq_ignore_ascii_case("waveyasset") && wavey_dom::scheme::starts_with_guid(&rest.to_ascii_lowercase()))
+        {
             return parse_wavey(rest, trimmed);
         }
 
@@ -157,8 +160,14 @@ mod tests {
                 key: Some("mesh:Hull".into())
             }
         );
-        assert_eq!(sub.uri(), format!("wavey://{guid}/mesh:Hull"));
+        assert_eq!(sub.uri(), format!("waveyasset://{guid}/mesh:Hull"));
+        assert_eq!(AssetRef::parse(&sub.uri()), Ok(sub));
         assert!(AssetRef::parse("wavey://not-a-guid").is_err());
+        // Not a GUID: the old spelling of a built-in file.
+        assert_eq!(
+            AssetRef::parse("waveyasset://textures/face.png"),
+            Ok(AssetRef::Native("textures/face.png".into()))
+        );
     }
 
     #[test]

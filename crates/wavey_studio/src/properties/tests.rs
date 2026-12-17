@@ -371,13 +371,13 @@ fn an_unset_asset_id_is_listed_with_its_twins_default_and_edits_as_a_string() {
     assert!(texture(decal).edit.is_some());
     assert_eq!(
         texture(emitter).value,
-        "\"waveyasset://textures/particles/sparkles_main.dds\""
+        "\"rbxasset://textures/particles/sparkles_main.dds\""
     );
 
     edit::commit(&mut dom, &db, decal, "Texture", "7").unwrap();
     assert_eq!(
         dom.get(decal).unwrap().properties().get("Texture"),
-        Some(&Variant::String("waveyassetid://7".into()))
+        Some(&Variant::String("rbxassetid://7".into()))
     );
 }
 
@@ -436,9 +436,9 @@ fn content_variants_keep_their_kind_visible() {
     assert_eq!(
         formatted(
             "Texture",
-            Variant::Content(Content::Uri("waveyassetid://1".into()))
+            Variant::Content(Content::Uri("rbxassetid://1".into()))
         ),
-        "Content(\"waveyassetid://1\")"
+        "Content(\"rbxassetid://1\")"
     );
 }
 
@@ -559,13 +559,13 @@ fn identity_and_asset_values_keep_the_dump_spelling() {
         formatted(
             "FontFace",
             Variant::Font(Font {
-                family: "waveyasset://fonts/families/Arial.json".into(),
+                family: "rbxasset://fonts/families/Arial.json".into(),
                 weight: 400,
                 style: FontStyle::Normal,
                 cached_face_id: None,
             })
         ),
-        "Font { family: \"waveyasset://fonts/families/Arial.json\", weight: 400, style: Normal }"
+        "Font { family: \"rbxasset://fonts/families/Arial.json\", weight: 400, style: Normal }"
     );
     assert_eq!(
         formatted("Capabilities", Variant::SecurityCapabilities(0x10)),
@@ -927,7 +927,7 @@ fn rect_edits_as_four_labeled_fields() {
 #[test]
 fn font_face_edits_as_family_weight_and_style_fields() {
     let face = Font {
-        family: "waveyasset://fonts/families/FredokaOne.json".to_owned(),
+        family: "rbxasset://fonts/families/FredokaOne.json".to_owned(),
         weight: 600,
         style: FontStyle::Normal,
         cached_face_id: Some("stale".to_owned()),
@@ -1218,7 +1218,7 @@ fn a_numeric_rows_components_rejoin_into_the_text_they_were_split_from() {
         }),
         Variant::NumberRange(NumberRange { min: 1.0, max: 2.5 }),
         Variant::Font(Font {
-            family: "waveyasset://fonts/families/Arial.json".into(),
+            family: "rbxasset://fonts/families/Arial.json".into(),
             weight: 400,
             style: FontStyle::Normal,
             cached_face_id: None,

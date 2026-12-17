@@ -158,8 +158,8 @@ fn assets_resolve_list_and_load_models() {
     assert_eq!(
         lines,
         [
-            format!("wavey://{PIC}"),
-            format!("wavey://{PIC}/mesh:Hull"),
+            format!("waveyasset://{PIC}"),
+            format!("waveyasset://{PIC}/mesh:Hull"),
             "Texture 1 false true".to_string(),
             "4 1 2".to_string(),
             "1 gone.png 2".to_string(),

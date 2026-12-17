@@ -16,7 +16,7 @@ Kenney publishes hundreds of 3D kits for free under CC0 at https://kenney.nl/ass
 
 ## Importing with `import_model`
 
-`import_model` imports a model and makes it a kit piece in one call: it imports the file into the place's Wavey project (as Model > Import 3D Model does, so its meshes become `wavey://` assets the game ships with), then gathers it into one `Model` named after the asset, anchors every part, scales it to studs, puts its pivot on its base centre at `position`, and tags it `Assistant:<guid>`. The answer names the new Model's `fullPath`.
+`import_model` imports a model and makes it a kit piece in one call: it imports the file into the place's Wavey project (as Model > Import 3D Model does, so its meshes become `waveyasset://` assets the game ships with), then gathers it into one `Model` named after the asset, anchors every part, scales it to studs, puts its pivot on its base centre at `position`, and tags it `Assistant:<guid>`. The answer names the new Model's `fullPath`.
 
 - A free kit model: `provider` and `id`.
   - `provider: "polyhaven"` with a Poly Haven model slug, the end of its page's address (https://polyhaven.com/a/ArmChair_01 is `id: "ArmChair_01"`). Every Poly Haven asset is CC0. A wrong id answers with close matches.

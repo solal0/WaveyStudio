@@ -13,9 +13,10 @@
 //! | 16..32 | class count, instance count, 8 reserved zero bytes      |
 //! | 32..   | chunks (`META`, `SSTR`, `INST`, `PROP`, `PRNT`, `END`)  |
 //!
-//! Content URIs in a `.wavey` file use Wavey's spelling (`waveyasset://`,
-//! `waveyassetid://`, ...; see `wavey_dom::scheme`), script sources
-//! included. A reader accepts either spelling.
+//! Content URIs in a `.wavey` file use Roblox's names for Roblox content
+//! (`rbxassetid://`, `rbxasset://`) and `waveyasset://<guid>` for project
+//! assets; Wavey's older spellings (`waveyassetid://`, ...; see
+//! `wavey_dom::scheme`) are rewritten on save, script sources included.
 //!
 //! Why this layout: the binary DOM format is the one the whole engine
 //! already reads, round-trip tested on real places and keeping properties
@@ -41,8 +42,9 @@ pub fn is_wavey(bytes: &[u8]) -> bool {
 }
 
 /// `dom` as a `.wavey` file. `default` answers class defaults as for
-/// [`serialize_with_defaults`]. Content URIs are written in Wavey's
-/// spelling, script literals included; `dom` itself is left as it is.
+/// [`serialize_with_defaults`]. Old Wavey spellings of Roblox URIs are
+/// written in Roblox's, script literals included; `dom` itself is left as
+/// it is.
 pub fn serialize<F>(dom: &WeakDom, default: F) -> Result<Vec<u8>, SerializeError>
 where
     F: Fn(&str, &str) -> Option<Variant>,
@@ -129,19 +131,21 @@ mod tests {
     }
 
     #[test]
-    fn a_wavey_file_has_its_own_header_and_wavey_spelling() {
-        let bytes = serialize(&place(), |_, _| None).unwrap();
+    fn a_wavey_file_has_its_own_header_and_roblox_names() {
+        let mut old = place();
+        scheme_set(&mut old, "Face", "waveyasset://textures/face.png");
+        let bytes = serialize(&old, |_, _| None).unwrap();
         assert!(is_wavey(&bytes));
         assert_eq!(&bytes[14..16], &FORMAT_VERSION.to_le_bytes());
         let back = deserialize(&bytes).unwrap();
-        assert_eq!(
-            find(&back, "Face", "Texture"),
-            "waveyasset://textures/face.png"
-        );
-        assert_eq!(
-            find(&back, "Main", "Source"),
-            "local id = 'waveyassetid://5'"
-        );
+        assert_eq!(find(&back, "Face", "Texture"), "rbxasset://textures/face.png");
+        assert_eq!(find(&back, "Main", "Source"), "local id = 'rbxassetid://5'");
+    }
+
+    /// Sets `name`'s Texture to `uri`.
+    fn scheme_set(dom: &mut WeakDom, name: &str, uri: &str) {
+        let target = dom.all_refs().find(|r| dom.get(*r).is_some_and(|i| i.name() == name)).unwrap();
+        let _ = dom.set_property(target, "Texture", Variant::Content(Content::Uri(uri.into())));
     }
 
     #[test]

@@ -519,7 +519,7 @@ impl Properties {
     pub(crate) fn format(&self, dom: &WeakDom, class: &str, name: &str, value: &Variant) -> String {
         match value {
             Variant::String(text) if text.len() > MAX_STRING_LEN => bytes(text.len()),
-            // wavey: a content id in Wavey's spelling.
+            // wavey: a content id with Roblox's names (see `wavey_dom::scheme`).
             Variant::String(text) => format!("{:?}", crate::wavey::shown_uri(text)),
             Variant::Bool(flag) => flag.to_string(),
             Variant::Int32(number) => number.to_string(),

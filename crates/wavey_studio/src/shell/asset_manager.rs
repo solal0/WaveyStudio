@@ -105,8 +105,8 @@ impl Filter {
     }
 }
 
-/// wavey: every project GUID `wavey://<guid>` the scene's properties or
-/// scripts name.
+/// wavey: every project GUID (`waveyasset://<guid>`, or `wavey://<guid>`)
+/// the scene's properties or scripts name.
 pub(super) fn used_guids(dom: &WeakDom) -> std::collections::HashSet<String> {
     let mut used = std::collections::HashSet::new();
     let mut stack: Vec<Ref> = dom.root_refs().to_vec();
@@ -116,10 +116,12 @@ pub(super) fn used_guids(dom: &WeakDom) -> std::collections::HashSet<String> {
         for value in instance.properties().values() {
             if let Variant::Content(Content::Uri(text)) | Variant::String(text) = value {
                 let lower = text.to_ascii_lowercase();
-                for (at, _) in lower.match_indices("wavey://") {
-                    let guid = lower[at + 8..].chars().take(36).collect::<String>();
-                    if guid.len() == 36 {
-                        used.insert(guid);
+                for scheme in ["wavey://", wavey_dom::scheme::PROJECT] {
+                    for (at, _) in lower.match_indices(scheme) {
+                        let rest = &lower[at + scheme.len()..];
+                        if wavey_dom::scheme::starts_with_guid(rest) {
+                            used.insert(rest[..36].to_owned());
+                        }
                     }
                 }
             }
@@ -349,7 +351,7 @@ pub(super) fn place_assets(dom: &WeakDom) -> Vec<AssetRow> {
 /// wavey: the instances whose content properties name `wavey://<guid>`
 /// (or one of its sub-assets), or whose script source does.
 pub(super) fn project_asset_users(dom: &WeakDom, guid: &str) -> Vec<Ref> {
-    let needle = wavey_assets::project::uri(guid, None);
+    let needles = [wavey_assets::project::uri(guid, None), format!("wavey://{guid}")];
     let mut found = Vec::new();
     let mut stack: Vec<Ref> = dom.root_refs().to_vec();
     while let Some(r) = stack.pop() {
@@ -357,7 +359,8 @@ pub(super) fn project_asset_users(dom: &WeakDom, guid: &str) -> Vec<Ref> {
         stack.extend(instance.children().iter().copied());
         let uses = instance.properties().values().any(|value| match value {
             Variant::Content(Content::Uri(text)) | Variant::String(text) => {
-                text.to_ascii_lowercase().contains(&needle)
+                let text = text.to_ascii_lowercase();
+                needles.iter().any(|needle| text.contains(needle.as_str()))
             }
             _ => false,
         });

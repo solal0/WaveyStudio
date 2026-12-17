@@ -88,7 +88,7 @@ fn meshes_land_alone_or_in_a_model() {
 }
 
 /// In a Wavey project a model file is imported locally: its meshes become
-/// `wavey://` assets, and importing the same file again reuses them.
+/// `waveyasset://` assets, and importing the same file again reuses them.
 #[test]
 fn a_model_imports_into_the_scenes_project() {
     let dir = tempfile::tempdir().unwrap();
@@ -119,7 +119,7 @@ fn a_model_imports_into_the_scenes_project() {
     let first = super::upload_model(&scene, &obj, "Ramp", None).unwrap().dom;
     let ids = mesh_ids(&first);
     assert!(!ids.is_empty(), "the prefab holds MeshParts");
-    assert!(ids.iter().all(|id| id.starts_with("wavey://")), "{ids:?}");
+    assert!(ids.iter().all(|id| id.starts_with("waveyasset://")), "{ids:?}");
     assert!(root.join("assets/Ramp.obj").is_file());
     let again = super::upload_model(&scene, &obj, "Ramp", None).unwrap().dom;
     assert_eq!(mesh_ids(&again), ids, "the second import reuses the first");

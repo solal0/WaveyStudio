@@ -16,17 +16,17 @@ fn parse(text: &str) -> Result<Variant, String> {
 fn none_and_uri_sources_are_typed_text() {
     assert_eq!(content_text(&Content::None), "");
     assert_eq!(
-        content_text(&Content::Uri("waveyassetid://12".into())),
-        "waveyassetid://12"
+        content_text(&Content::Uri("rbxassetid://12".into())),
+        "rbxassetid://12"
     );
 }
 
 #[test]
 fn a_uri_is_kept_as_typed_after_trimming() {
-    assert_eq!(parse("  waveyassetid://7 "), Ok(uri("waveyassetid://7")));
+    assert_eq!(parse("  rbxassetid://7 "), Ok(uri("rbxassetid://7")));
     assert_eq!(
-        parse("waveyasset://textures/face.png"),
-        Ok(uri("waveyasset://textures/face.png"))
+        parse("rbxasset://textures/face.png"),
+        Ok(uri("rbxasset://textures/face.png"))
     );
     assert_eq!(
         parse("waveythumb://type=Asset&id=1&w=150&h=150"),
@@ -36,7 +36,7 @@ fn a_uri_is_kept_as_typed_after_trimming() {
 
 #[test]
 fn a_bare_number_is_an_asset_id() {
-    assert_eq!(parse("1818"), Ok(uri("waveyassetid://1818")));
+    assert_eq!(parse("1818"), Ok(uri("rbxassetid://1818")));
 }
 
 #[test]
@@ -78,7 +78,7 @@ fn committing_an_asset_id_to_a_decal_writes_a_uri() {
     assert_eq!(previous, Some(Variant::Content(Content::None)));
     assert_eq!(
         dom.get(decal).unwrap().properties().get("Texture"),
-        Some(&uri("waveyassetid://1818"))
+        Some(&uri("rbxassetid://1818"))
     );
 }
 
@@ -92,7 +92,7 @@ fn a_string_stored_texture_reads_an_asset_id_and_stays_a_string() {
     let mut instance = Instance::new(decal, "Decal", "Decal");
     instance.properties_mut().insert(
         "Texture".to_owned(),
-        Variant::String("waveyassetid://1".into()),
+        Variant::String("rbxassetid://1".into()),
     );
     dom.insert(instance);
     let db = ReflectionDatabase::embedded();
@@ -102,10 +102,10 @@ fn a_string_stored_texture_reads_an_asset_id_and_stays_a_string() {
     };
 
     let string = |s: &str| Some(Variant::String(s.to_owned()));
-    assert_eq!(commit(&mut dom, "12345"), string("waveyassetid://12345"));
+    assert_eq!(commit(&mut dom, "12345"), string("rbxassetid://12345"));
     assert_eq!(
-        commit(&mut dom, "waveyasset://a.png"),
-        string("waveyasset://a.png")
+        commit(&mut dom, "rbxasset://a.png"),
+        string("rbxasset://a.png")
     );
     assert_eq!(commit(&mut dom, "0"), string(""));
     assert!(crate::properties::edit::commit(&mut dom, &db, decal, "Texture", "1.5").is_err());
@@ -116,7 +116,7 @@ fn every_typed_value_round_trips() {
     for content in [
         Content::None,
         Content::Uri(String::new()),
-        Content::Uri("waveyassetid://9".into()),
+        Content::Uri("rbxassetid://9".into()),
         Content::Object(Ref::new(3)),
     ] {
         let text = content_text(&content);

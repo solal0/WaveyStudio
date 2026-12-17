@@ -1,4 +1,5 @@
-//! wavey: project assets behind `wavey://<guid>` (spec §7.4, D-07, A-5).
+//! wavey: project assets behind `waveyasset://<guid>` (spec §7.4, D-07, A-5);
+//! the older `wavey://<guid>` still reads.
 //!
 //! A project open in Studio, or a pack mounted by the Player, serves its
 //! assets through [`Content`]. Mounts are process-wide: a GUID is random
@@ -14,7 +15,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
 /// The scheme of a project asset reference.
-pub const SCHEME: &str = "wavey://";
+pub const SCHEME: &str = wavey_dom::scheme::PROJECT;
 
 /// What an asset is to a script (`Wavey.Assets`' `AssetKind`, spec §11.7).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
