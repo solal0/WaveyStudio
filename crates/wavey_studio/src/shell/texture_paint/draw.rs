@@ -54,8 +54,42 @@ fn union(a: Option<Area>, b: Area) -> Area {
 
 /// What one press has covered so far, 0..255 per pixel, over the image as
 /// it stood when the press began.
+/// wavey: a brush's shape.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) enum Tip {
+    #[default]
+    Round,
+    Square,
+    Diamond,
+    /// A calligraphy nib, a thin ellipse at 45°.
+    Flat,
+}
+
+impl Tip {
+    pub(super) const ALL: [Tip; 4] = [Tip::Round, Tip::Square, Tip::Diamond, Tip::Flat];
+
+    /// How far `(dx, dy)` lies from the centre, in this shape's measure:
+    /// its edge is where this reaches the radius.
+    fn distance(self, dx: f32, dy: f32) -> f32 {
+        match self {
+            Tip::Round => dx.hypot(dy),
+            Tip::Square => dx.abs().max(dy.abs()),
+            Tip::Diamond => dx.abs() + dy.abs(),
+            Tip::Flat => {
+                let (u, v) = (
+                    (dx + dy) * std::f32::consts::FRAC_1_SQRT_2,
+                    (dx - dy) * std::f32::consts::FRAC_1_SQRT_2,
+                );
+                u.hypot(v * 4.0)
+            }
+        }
+    }
+}
+
 pub(super) struct Mask {
     pub(super) base: RgbaImage,
+    /// The shape each dab takes.
+    tip: Tip,
     cover: Vec<u8>,
     /// Everything covered since the press began.
     ever: Option<Area>,
@@ -70,11 +104,18 @@ impl Mask {
         let (w, h) = base.dimensions();
         Mask {
             base,
+            tip: Tip::Round,
             cover: vec![0; (w * h) as usize],
             ever: None,
             pending: None,
             clip: None,
         }
+    }
+
+    /// Dabs in `tip`'s shape rather than round.
+    pub(super) fn tipped(mut self, tip: Tip) -> Mask {
+        self.tip = tip;
+        self
     }
 
     /// Keeps what this mask lays down inside `selection`.
@@ -163,8 +204,8 @@ impl Mask {
             .then_some([x0, y0, x1 as u32, y1 as u32])
     }
 
-    /// A round dab: full inside `hardness` of its radius, fading to nothing
-    /// at the edge.
+    /// A dab in the mask's tip shape: full inside `hardness` of its
+    /// radius, fading to nothing at the edge.
     pub(super) fn dab(&mut self, at: [f32; 2], radius: f32, hardness: f32) {
         let r = radius.max(0.5);
         let Some(area) = self.reach(at, r) else {
@@ -173,7 +214,7 @@ impl Mask {
         let inner = r * hardness.clamp(0.0, 1.0);
         for y in area[1]..=area[3] {
             for x in area[0]..=area[2] {
-                let d = (x as f32 + 0.5 - at[0]).hypot(y as f32 + 0.5 - at[1]);
+                let d = self.tip.distance(x as f32 + 0.5 - at[0], y as f32 + 0.5 - at[1]);
                 let cover = if d <= inner {
                     1.0
                 } else if d >= r {
@@ -366,6 +407,25 @@ mod tests {
         mask.dab([8.0, 8.0], 3.0, 1.0);
         let image = painted(&mut mask, RED, 0.5);
         assert_eq!(image.get_pixel(8, 8).0, over([255; 4], RED, 0.5));
+    }
+
+    #[test]
+    fn each_tip_reaches_its_own_shape() {
+        use super::Tip;
+        let cover = |tip: Tip, x: u32, y: u32| {
+            let mut mask = Mask::new(blank(32, 32, false)).tipped(tip);
+            mask.dab([16.0, 16.0], 8.0, 1.0);
+            mask.cover[(y * 32 + x) as usize]
+        };
+        // A corner of the square the radius spans: only the square reaches.
+        assert_eq!(cover(Tip::Square, 22, 22), 255);
+        assert_eq!(cover(Tip::Round, 22, 22), 0);
+        // Along an axis, near the edge: round and square, not the diamond.
+        assert_eq!(cover(Tip::Round, 22, 16), 255);
+        assert_eq!(cover(Tip::Diamond, 22, 19), 0);
+        // The nib is long one diagonal way and thin the other.
+        assert_eq!(cover(Tip::Flat, 20, 20), 255);
+        assert_eq!(cover(Tip::Flat, 20, 12), 0);
     }
 
     #[test]

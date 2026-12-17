@@ -9,6 +9,7 @@ mod draw;
 mod filters;
 mod layers;
 mod panels;
+mod popups;
 mod text;
 
 use std::cell::Cell;
@@ -18,7 +19,6 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::color_picker::{ColorPickerEvent, ColorPickerState};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState, SliderValue};
 use gpui_kit::component::{h_flex, v_flex, Icon};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -218,6 +218,14 @@ pub(super) struct Paint {
     inputs: Option<dialogs::Inputs>,
     /// Whether the layer opacity slider shows the active layer's.
     layer_synced: bool,
+    /// wavey: the brush's shape.
+    tip: draw::Tip,
+    /// wavey: the brush settings pop-up, at the right-click that opened it.
+    brush_at: Option<Point<Pixels>>,
+    /// wavey: where the layer menu opened.
+    menu_at: Point<Pixels>,
+    /// wavey: the colour picker's images and drag.
+    picker: popups::Picker,
     /// What GPUI draws of `image`; rebuilt after each change.
     picture: Option<Arc<RenderImage>>,
     stale: bool,
@@ -271,6 +279,10 @@ impl Default for Paint {
             dialog: None,
             inputs: None,
             layer_synced: false,
+            tip: draw::Tip::Round,
+            brush_at: None,
+            menu_at: Point::default(),
+            picker: popups::Picker::default(),
             picture: None,
             stale: true,
             tool: Tool::Brush,
@@ -315,9 +327,6 @@ struct Controls {
     opacity: Entity<SliderState>,
     hardness: Entity<SliderState>,
     tolerance: Entity<SliderState>,
-    color: Entity<ColorPickerState>,
-    /// wavey: the primary colour's red, green, blue and alpha, 0..255.
-    channels: [Entity<SliderState>; 4],
     hex: Entity<gpui_kit::component::input::InputState>,
     text: Entity<gpui_kit::component::input::InputState>,
     text_size: Entity<SliderState>,
@@ -537,7 +546,6 @@ impl Shell {
         let opacity = slider(1.0, 100.0, 1.0, p.opacity * 100.0, cx);
         let hardness = slider(0.0, 100.0, 1.0, p.hardness * 100.0, cx);
         let tolerance = slider(0.0, 255.0, 1.0, f32::from(p.tolerance), cx);
-        let channels = p.primary.map(|c| slider(0.0, 255.0, 1.0, f32::from(c), cx));
         let text_size = slider(4.0, 512.0, 1.0, p.text_size, cx);
         let strength = slider(1.0, 100.0, 1.0, p.strength, cx);
         let layer_opacity = slider(0.0, 100.0, 1.0, 100.0, cx);
@@ -551,8 +559,6 @@ impl Shell {
             gpui_kit::component::input::InputState::new(window, cx)
                 .placeholder(t!("wavey-texture-text-placeholder"))
         });
-        let primary = hsla_of(p.primary);
-        let color = cx.new(|cx| ColorPickerState::new(window, cx).default_value(primary));
         let on = |state: &Entity<SliderState>, set: fn(&mut Paint, f32), cx: &mut Context<Self>| {
             cx.subscribe(state, move |shell, _, event: &SliderEvent, cx| {
                 if let SliderEvent::Change(SliderValue::Single(v)) = event {
@@ -561,7 +567,7 @@ impl Shell {
                 }
             })
         };
-        let mut subscriptions = vec![
+        let subscriptions = vec![
             on(&size, |p, v| p.radius = v / 2.0, cx),
             on(&opacity, |p, v| p.opacity = v / 100.0, cx),
             on(&hardness, |p, v| p.hardness = v / 100.0, cx),
@@ -581,16 +587,6 @@ impl Shell {
                 cx,
             ),
             cx.subscribe_in(
-                &color,
-                window,
-                |shell, _, event: &ColorPickerEvent, window, cx| {
-                    if let ColorPickerEvent::Change(Some(picked)) = event {
-                        let color = color_of(*picked);
-                        shell.sync_primary(color, false, window, cx);
-                    }
-                },
-            ),
-            cx.subscribe_in(
                 &hex,
                 window,
                 |shell, input, event: &gpui_kit::component::input::InputEvent, window, cx| {
@@ -598,34 +594,17 @@ impl Shell {
                     if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
                         let typed = input.read(cx).value().to_string();
                         if let Some(color) = parse_hex(&typed) {
-                            shell.sync_primary(color, true, window, cx);
+                            shell.sync_primary(color, window, cx);
                         }
                     }
                 },
             ),
         ];
-        for (k, channel) in channels.iter().enumerate() {
-            subscriptions.push(cx.subscribe_in(
-                channel,
-                window,
-                move |shell, _, event: &SliderEvent, window, cx| {
-                    if let SliderEvent::Change(SliderValue::Single(v)) = event {
-                        let mut color = shell.paint.primary;
-                        color[k] = v.round().clamp(0.0, 255.0) as u8;
-                        if color != shell.paint.primary {
-                            shell.sync_primary(color, true, window, cx);
-                        }
-                    }
-                },
-            ));
-        }
         self.paint.controls = Some(Controls {
             size,
             opacity,
             hardness,
             tolerance,
-            color,
-            channels,
             hex,
             text,
             text_size,
@@ -747,6 +726,14 @@ impl Shell {
                     shell.paint_press(event.position, event.modifiers.shift, window, cx);
                 }),
             )
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|shell, event: &MouseDownEvent, _, cx| {
+                    if shell.open_brush_popup(event.position, cx) {
+                        cx.stop_propagation();
+                    }
+                }),
+            )
             .on_mouse_move(cx.listener(|shell, event: &MouseMoveEvent, _, cx| {
                 shell.paint.hover = Some(shell.image_point(event.position));
                 if event.pressed_button == Some(MouseButton::Left) {
@@ -819,6 +806,8 @@ impl Shell {
             .clone()
             .unwrap_or_else(|| t!("wavey-texture-hint").into());
         let dialog = self.texture_dialog(window, cx);
+        let brush_popup = self.brush_popup(cx);
+        let layer_menu = self.layer_menu(window, cx);
         v_flex()
             .id("texture-editor")
             .relative()
@@ -860,6 +849,8 @@ impl Shell {
                     .child(status),
             )
             .children(dialog)
+            .children(brush_popup)
+            .children(layer_menu)
             .into_any_element()
     }
 
@@ -907,33 +898,17 @@ impl Shell {
         ) {
             self.paint.tool = Tool::Brush;
         }
-        self.sync_primary(color, true, window, cx);
+        self.sync_primary(color, window, cx);
     }
 
-    /// The primary colour, written to every control that shows it: the
-    /// channel sliders, the hex field and, `picker`, the colour picker.
-    fn sync_primary(
-        &mut self,
-        color: [u8; 4],
-        picker: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    /// The primary colour, written to the hex field that shows it.
+    fn sync_primary(&mut self, color: [u8; 4], window: &mut Window, cx: &mut Context<Self>) {
         self.paint.primary = color;
         if let Some(controls) = &self.paint.controls {
-            for (k, channel) in controls.channels.iter().enumerate() {
-                let value = f32::from(color[k]);
-                channel.update(cx, |state, cx| state.set_value(value, window, cx));
-            }
             let hex = hex_of(color);
             controls
                 .hex
                 .update(cx, |state, cx| state.set_value(hex, window, cx));
-            if picker {
-                controls
-                    .color
-                    .update(cx, |state, cx| state.set_value(hsla_of(color), window, cx));
-            }
         }
         cx.notify();
     }
@@ -1136,8 +1111,15 @@ impl Shell {
                     let sigma = (self.paint.radius / 3.0).max(1.0);
                     self.paint.blurred = Some(image::imageops::blur(&self.paint.image, sigma));
                 }
+                // wavey: the tip shapes strokes; lines and shapes stay round.
+                let tip = match self.paint.tool {
+                    Tool::Brush | Tool::Eraser | Tool::Blur => self.paint.tip,
+                    _ => draw::Tip::Round,
+                };
                 self.paint.live = Some(Live {
-                    mask: Mask::new(self.paint.image.clone()).clipped(self.paint.selection.clone()),
+                    mask: Mask::new(self.paint.image.clone())
+                        .clipped(self.paint.selection.clone())
+                        .tipped(tip),
                     anchor: point,
                     last: point,
                 });

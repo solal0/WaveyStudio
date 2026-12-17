@@ -64,14 +64,20 @@ pub(super) enum Dialog {
         back: Option<NewDialog>,
     },
     Save(SaveDialog),
+    /// wavey: the colour picker.
+    Color(super::popups::ColorDialog),
+    /// wavey: a layer's Properties, by index.
+    Layer(usize),
 }
 
 /// The dialogs' fields, made once there is a window.
 pub(super) struct Inputs {
-    name: Entity<InputState>,
+    pub(super) name: Entity<InputState>,
     width: Entity<InputState>,
     height: Entity<InputState>,
     background: Entity<ColorPickerState>,
+    /// wavey: the colour picker's hex field.
+    pub(super) hex: Entity<InputState>,
     /// Seeds the fields from the dialog just opened, on the next frame.
     seed: bool,
     _subscriptions: Vec<Subscription>,
@@ -236,7 +242,7 @@ impl Shell {
         wavey_project::Project::find(&self.path).map(|root| root.join("assets"))
     }
 
-    fn open_dialog(&mut self, dialog: Dialog, cx: &mut Context<Self>) {
+    pub(super) fn open_paint_dialog(&mut self, dialog: Dialog, cx: &mut Context<Self>) {
         self.paint.dialog = Some(dialog);
         if let Some(inputs) = self.paint.inputs.as_mut() {
             inputs.seed = true;
@@ -256,7 +262,7 @@ impl Shell {
         } else {
             Background::White
         };
-        self.open_dialog(
+        self.open_paint_dialog(
             Dialog::New(NewDialog {
                 background,
                 base: None,
@@ -379,7 +385,7 @@ impl Shell {
             )
         };
         let expanded = folder.ancestors().map(Path::to_path_buf).collect();
-        self.open_dialog(
+        self.open_paint_dialog(
             Dialog::Save(SaveDialog {
                 asset,
                 roots,
@@ -507,10 +513,11 @@ impl Shell {
         let name = field(window, cx);
         let width = field(window, cx);
         let height = field(window, cx);
+        let hex = field(window, cx);
         let background =
             cx.new(|cx| ColorPickerState::new(window, cx).default_value(hsla_of([255; 4])));
         // The name's overwrite warning and the sizes follow each keystroke.
-        let subscriptions = [&name, &width, &height]
+        let mut subscriptions: Vec<Subscription> = [&name, &width, &height]
             .map(|input| {
                 cx.subscribe(input, |_, _, event: &InputEvent, cx| {
                     if matches!(event, InputEvent::Change) {
@@ -519,11 +526,19 @@ impl Shell {
                 })
             })
             .into();
+        subscriptions.push(cx.subscribe_in(&hex, window, |shell, input, event: &InputEvent, window, cx| {
+            if matches!(event, InputEvent::PressEnter { .. }) {
+                if let Some(color) = super::parse_hex(&input.read(cx).value()) {
+                    shell.picked_hex(color, window, cx);
+                }
+            }
+        }));
         self.paint.inputs = Some(Inputs {
             name,
             width,
             height,
             background,
+            hex,
             seed: true,
             _subscriptions: subscriptions,
         });
@@ -539,8 +554,22 @@ impl Shell {
         let inputs = self.paint.inputs.as_mut().expect("made above");
         if std::mem::take(&mut inputs.seed) {
             let (w, h) = self.paint.image.dimensions();
-            let name = self.default_name();
+            // wavey: a layer's Properties starts from its name, the picker
+            // from its colour.
+            let name = match &self.paint.dialog {
+                Some(Dialog::Layer(index)) => self
+                    .paint
+                    .layers
+                    .get(*index)
+                    .map_or_else(|| self.default_name(), |layer| layer.name.clone()),
+                _ => self.default_name(),
+            };
+            let hex = match &self.paint.dialog {
+                Some(Dialog::Color(state)) => super::hex_of(state.color()),
+                _ => String::new(),
+            };
             let inputs = self.paint.inputs.as_ref().expect("made above");
+            inputs.hex.update(cx, |s, cx| s.set_value(hex, window, cx));
             inputs
                 .width
                 .update(cx, |s, cx| s.set_value(w.to_string(), window, cx));
@@ -560,6 +589,14 @@ impl Shell {
                 back,
             } => self.pick_dialog(*purpose, root, images, back.is_some(), cx),
             Dialog::Save(save) => self.save_dialog(save, cx),
+            Dialog::Color(state) => {
+                let state = *state;
+                self.color_dialog(state, window, cx)
+            }
+            Dialog::Layer(index) => {
+                let index = *index;
+                self.layer_dialog(index, cx)
+            }
         };
         Some(div().absolute().inset_0().child(body).into_any_element())
     }

@@ -55,6 +55,8 @@ pub(crate) enum MenuId {
     TextureUv,
     TextureBlend,
     TextureExtension,
+    /// wavey: a Texture Painter layer's right-click menu.
+    TextureLayerMenu,
     ArgonOverflow,
     ArgonSyncPriority,
     ArgonDisplayPrompts,
@@ -158,6 +160,7 @@ impl MenuId {
             MenuId::TextureUv => "menu-texture-uv",
             MenuId::TextureBlend => "menu-texture-blend",
             MenuId::TextureExtension => "menu-texture-extension",
+            MenuId::TextureLayerMenu => "menu-texture-layer",
             MenuId::ArgonOverflow => "menu-argon",
             MenuId::ArgonSyncPriority => "menu-argon-sync-priority",
             MenuId::ArgonDisplayPrompts => "menu-argon-display-prompts",

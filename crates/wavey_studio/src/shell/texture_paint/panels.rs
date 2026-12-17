@@ -5,7 +5,6 @@
 use std::sync::Arc;
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::color_picker::ColorPicker;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::{h_flex, v_flex, Icon, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -127,7 +126,7 @@ impl Shell {
         self.insert_layer(Layer::new(name, RgbaImage::new(w, h)), cx);
     }
 
-    fn duplicate_layer(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn duplicate_layer(&mut self, cx: &mut Context<Self>) {
         self.paint_checkpoint();
         let p = &self.paint;
         let mut copy = p.layers[p.active].clone();
@@ -136,7 +135,7 @@ impl Shell {
         self.insert_layer(copy, cx);
     }
 
-    fn delete_layer(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn delete_layer(&mut self, cx: &mut Context<Self>) {
         if self.paint.layers.len() < 2 {
             return;
         }
@@ -171,7 +170,7 @@ impl Shell {
         cx.notify();
     }
 
-    fn merge_down(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn merge_down(&mut self, cx: &mut Context<Self>) {
         let below = match self.paint.active.checked_sub(1) {
             Some(below) => below,
             None => return,
@@ -217,7 +216,7 @@ impl Shell {
         self.replace_document(flat, cx);
     }
 
-    fn toggle_layer(&mut self, index: usize, cx: &mut Context<Self>) {
+    pub(super) fn toggle_layer(&mut self, index: usize, cx: &mut Context<Self>) {
         if let Some(layer) = self.paint.layers.get_mut(index) {
             layer.visible = !layer.visible;
             self.paint.stale = true;
@@ -225,7 +224,7 @@ impl Shell {
         }
     }
 
-    fn set_blend(&mut self, blend: Blend, cx: &mut Context<Self>) {
+    pub(super) fn set_blend(&mut self, blend: Blend, cx: &mut Context<Self>) {
         let p = &mut self.paint;
         if let Some(layer) = p.layers.get_mut(p.active) {
             layer.blend = blend;
@@ -266,7 +265,7 @@ impl Shell {
         self.set_selection(Some(inverted), cx);
     }
 
-    fn apply_filter(&mut self, filter: Filter, cx: &mut Context<Self>) {
+    pub(super) fn apply_filter(&mut self, filter: Filter, cx: &mut Context<Self>) {
         self.paint_checkpoint();
         let filtered = filter.run(&self.paint.image, self.paint.strength);
         let selection = self.paint.selection.clone();
@@ -495,7 +494,7 @@ impl Shell {
         let Some(controls) = p.controls.as_ref() else {
             return div().into_any_element();
         };
-        let chip = |id: &'static str, color: [u8; 4]| {
+        let chip = |id: &'static str, color: [u8; 4], secondary: bool, tip: &'static str| {
             div()
                 .id(id)
                 .size(px(26.))
@@ -503,23 +502,14 @@ impl Shell {
                 .border_1()
                 .border_color(tokens::border())
                 .bg(rgb_of(color))
+                .cursor_pointer()
+                .tooltip(move |window, cx| tooltip::text(tip, window, cx))
+                .on_click(cx.listener(move |shell, _, _, cx| shell.open_color_dialog(secondary, cx)))
         };
         let swap_tip = match shortcuts::hint(Command::TexSwap) {
             Some(key) => format!("{} ({key})", t!("wavey-texture-swap")),
             None => t!("wavey-texture-swap").to_owned(),
         };
-        let channel_names = [
-            t!("wavey-texture-red"),
-            t!("wavey-texture-green"),
-            t!("wavey-texture-blue"),
-            t!("wavey-texture-alpha"),
-        ];
-        let channels = controls
-            .channels
-            .iter()
-            .zip(channel_names)
-            .enumerate()
-            .map(|(k, (state, name))| setting(format!("{name} {}", p.primary[k]), state));
         let tool_name = TOOLS
             .iter()
             .find(|(tool, ..)| *tool == p.tool)
@@ -550,6 +540,13 @@ impl Shell {
                     .when(active, |this| this.bg(tokens::accent_soft()))
                     .hover(|this| this.bg(tokens::field_select()))
                     .on_click(cx.listener(move |shell, _, _, cx| shell.select_layer(i, cx)))
+                    .on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(move |shell, event: &MouseDownEvent, window, cx| {
+                            shell.open_layer_menu(i, event.position, window, cx);
+                            cx.stop_propagation();
+                        }),
+                    )
                     .child(
                         div()
                             .id(("texture-layer-eye", i))
@@ -664,8 +661,8 @@ impl Shell {
                 h_flex()
                     .gap_2()
                     .items_center()
-                    .child(chip("texture-primary", p.primary))
-                    .child(chip("texture-secondary", p.secondary))
+                    .child(chip("texture-primary", p.primary, false, t!("wavey-texture-color-primary")))
+                    .child(chip("texture-secondary", p.secondary, true, t!("wavey-texture-color-secondary")))
                     .child(
                         div()
                             .id("texture-swap")
@@ -676,9 +673,7 @@ impl Shell {
                                 cx.listener(|shell, _, window, cx| shell.swap_colors(window, cx)),
                             ),
                     )
-                    .child(ColorPicker::new(&controls.color).small()),
             )
-            .children(channels)
             .child(
                 h_flex()
                     .gap_2()
@@ -717,6 +712,15 @@ impl Shell {
                     ),
                     &controls.hardness,
                 ))
+            })
+            .when(matches!(p.tool, Tool::Brush | Tool::Eraser | Tool::Blur), |this| {
+                this.child(
+                    div()
+                        .text_size(tokens::text_xs())
+                        .text_color(tokens::text2())
+                        .child(t!("wavey-texture-tip")),
+                )
+                .child(self.tip_row("texture-side-tip", cx))
             })
             .when(lays, |this| {
                 this.child(setting(

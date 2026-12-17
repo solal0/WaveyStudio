@@ -398,6 +398,7 @@ impl Shell {
                 "texture-dialog" => match arg {
                     "new" => self.open_new_dialog(cx),
                     "save-asset" => self.open_save_dialog(true, cx),
+                    "color" | "layer" | "brush" | "layer-menu" => self.debug_paint_popup(arg, cx),
                     _ => self.open_save_dialog(false, cx),
                 },
                 // The auto-rigger's Done: the rig stays, the session ends.
