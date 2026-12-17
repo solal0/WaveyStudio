@@ -30,5 +30,3 @@ launcher3-recovered-places = Wiederhergestellte Orte
 # Seitenleiste
 launcher3-new-place = Neuer Ort
 launcher3-open-file = Datei öffnen…
-launcher3-discord-title = Zum Discord
-launcher3-discord-blurb = Hilfe und Feedback

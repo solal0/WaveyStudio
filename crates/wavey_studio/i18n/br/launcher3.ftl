@@ -30,5 +30,3 @@ launcher3-recovered-places = Lec'hioù adtapet
 # Barrenn gostez
 launcher3-new-place = Lec'h nevez
 launcher3-open-file = Digeriñ ur restr…
-launcher3-discord-title = Dont war Discord
-launcher3-discord-blurb = Skoazell ha soñjoù

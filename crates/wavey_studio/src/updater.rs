@@ -1,5 +1,5 @@
 //! The auto-updater. At launch, a background look at the latest GitHub
-//! release (`solal0/Wavey`); a newer one is downloaded, checked against
+//! release (`solal0/WaveyStudio`); a newer one is downloaded, checked against
 //! the release's minisign-signed `SHA256SUMS`, and swapped in over this
 //! executable, so the next launch runs it and says so ("Updated to vX.Y.Z",
 //! see [`toast`]).

@@ -4,7 +4,7 @@
 use semver::Version;
 use serde::Deserialize;
 
-pub(super) const REPO: &str = "solal0/Wavey";
+pub(super) const REPO: &str = "solal0/WaveyStudio";
 pub(super) const SUMS: &str = "SHA256SUMS";
 pub(super) const SIGNATURE: &str = "SHA256SUMS.minisig";
 

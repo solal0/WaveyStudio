@@ -30,5 +30,3 @@ launcher3-recovered-places = Lugares recuperados
 # Barra lateral
 launcher3-new-place = Nuevo lugar
 launcher3-open-file = Abrir archivo…
-launcher3-discord-title = Unirse al Discord
-launcher3-discord-blurb = Ayuda y comentarios

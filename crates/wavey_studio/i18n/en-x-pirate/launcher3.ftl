@@ -30,5 +30,3 @@ launcher3-recovered-places = Salvaged places
 # Sidebar
 launcher3-new-place = New port
 launcher3-open-file = Open file…
-launcher3-discord-title = Join the Discord crew
-launcher3-discord-blurb = Help an’ feedback
