@@ -52,14 +52,31 @@ pub(crate) trait ScrollbarY: ParentElement + Sized {
 
 impl<E: ParentElement> ScrollbarY for E {}
 
-/// The mark at the top-left: `assets/Wavey.png` traced to one colour. GPUI
-/// paints an SVG as a mask in the text colour, so it is white on a dark
-/// theme and black on a light one.
-const LOGO: &[u8] = include_bytes!("../../../../assets/icons/brand/wavey-logo.svg");
+/// The mark at the top-left of every window and of Home: the owner's
+/// `assets/Wavey.ico`, in its own colours. Decoded once, and scaled down
+/// once to 64px so a 16-20px draw stays smooth.
+fn logo_image() -> Option<std::sync::Arc<RenderImage>> {
+    static IMAGE: std::sync::OnceLock<Option<std::sync::Arc<RenderImage>>> =
+        std::sync::OnceLock::new();
+    IMAGE
+        .get_or_init(|| {
+            let ico = include_bytes!("../../../../assets/Wavey.ico");
+            let image = image::load_from_memory_with_format(ico, image::ImageFormat::Ico).ok()?;
+            let small = image
+                .resize(64, 64, image::imageops::FilterType::Lanczos3)
+                .into_rgba8();
+            let (width, height) = small.dimensions();
+            crate::render_image::to_render_image(small.into_raw(), width, height)
+        })
+        .clone()
+}
 
 /// The logo, `height` square.
-pub(crate) fn logo(height: f32) -> Icon {
-    Icon::empty().data(LOGO).size(px(height))
+pub(crate) fn logo(height: f32) -> AnyElement {
+    match logo_image() {
+        Some(image) => img(image).flex_none().size(px(height)).into_any_element(),
+        None => div().flex_none().size(px(height)).into_any_element(),
+    }
 }
 
 /// Which editor the centre column is showing. Row A owns this, so that
@@ -635,10 +652,7 @@ pub(crate) fn topbar_frame(title: SharedString) -> Div {
                 .items_center()
                 .pl(px(12.))
                 .child(
-                    Icon::empty()
-                        .data(LOGO)
-                        .size(px(20.))
-                        .text_color(tokens::text_full()),
+                    logo(20.),
                 ),
         )
         // Only this middle stretch moves the window: the logo block and
@@ -844,10 +858,7 @@ pub(crate) fn panel_topbar(
                 .items_center()
                 .pl(px(12.))
                 .child(
-                    Icon::empty()
-                        .data(LOGO)
-                        .size(px(20.))
-                        .text_color(tokens::text_full()),
+                    logo(20.),
                 ),
         )
         .child(
@@ -1308,5 +1319,13 @@ impl RenderOnce for Trigger {
             .when_some(tooltip, |this, label| {
                 this.tooltip(move |window, cx| super::tooltip::text(label.clone(), window, cx))
             })
+    }
+}
+
+#[cfg(test)]
+mod logo_tests {
+    #[test]
+    fn the_owner_s_ico_decodes_for_the_title_bar() {
+        assert!(super::logo_image().is_some());
     }
 }
