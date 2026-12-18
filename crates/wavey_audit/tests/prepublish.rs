@@ -378,8 +378,6 @@ fn the_fixture_place_is_flagged_exactly_where_marked() {
     let found: BTreeSet<_> = findings
         .iter()
         .filter(|f| f.line.is_none() || PREPUBLISH_CHECKS.contains(&f.check))
-        // Every Roblox id is one; `each_roblox_asset_is_listed_once_with_its_id`.
-        .filter(|f| f.check != Check::RobloxAsset)
         .map(|f| (f.path.clone(), f.line, f.check.id().to_string()))
         .collect();
     let false_positives: Vec<_> = found.difference(&expected).collect();
@@ -515,25 +513,4 @@ fn the_slim_copy_checks_the_same() {
 fn write_fixture_place() {
     let out = std::env::var("RBX_PREPUBLISH_FIXTURE_OUT").expect("RBX_PREPUBLISH_FIXTURE_OUT");
     std::fs::write(out, wavey_xml::serialize(&fixture()).unwrap()).unwrap();
-}
-
-/// wavey: every Roblox asset id the place uses is listed once, and the
-/// dock can read the id back from the finding.
-#[test]
-fn each_roblox_asset_is_listed_once_with_its_id() {
-    let findings = run(&fixture(), None);
-    let ids: Vec<u64> = findings
-        .iter()
-        .filter_map(prepublish::roblox_asset_id)
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect();
-    assert_eq!(ids, [403, 404, 777, 1001]);
-    assert_eq!(
-        findings
-            .iter()
-            .filter(|f| f.check == Check::RobloxAsset)
-            .count(),
-        4
-    );
 }

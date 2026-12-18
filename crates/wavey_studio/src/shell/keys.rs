@@ -279,6 +279,19 @@ impl Shell {
         shape: Option<u32>,
         cx: &mut Context<Self>,
     ) {
+        self.insert_part_in_view_then(class, shape, cx, |_, _| {});
+    }
+
+    /// [`insert_part_in_view`](Self::insert_part_in_view), with `then` run
+    /// on the new part in the same undo step (an Asset Manager mesh's
+    /// `MeshId`).
+    pub(super) fn insert_part_in_view_then(
+        &mut self,
+        class: &str,
+        shape: Option<u32>,
+        cx: &mut Context<Self>,
+        then: impl FnOnce(&mut WeakDom, Ref),
+    ) {
         // Past every part this run of inserts put there while the last one
         // is still selected, so the next one lands where the view points
         // and stacks on the tower, as in Studio. Aiming past only the last
@@ -319,6 +332,7 @@ impl Shell {
             if let Some(workspace) = workspace {
                 super::toolbox::clear_overlaps(dom, workspace, &[part]);
             }
+            then(dom, part);
         });
         self.last_part_insert.extend(inserted.get());
     }
@@ -365,7 +379,7 @@ impl Shell {
     /// [`insert_instance_with_source`](Self::insert_instance_with_source)
     /// with `finish` run on the new instance before the insert is recorded,
     /// so whatever it writes is one undo step with it.
-    fn insert_instance_placed(
+    pub(super) fn insert_instance_placed(
         &mut self,
         class: &str,
         shape: Option<u32>,

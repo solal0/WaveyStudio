@@ -27,16 +27,45 @@ pub(in crate::shell) fn fetch_id(id: u64) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
-/// `id`'s bytes written to a temporary file named after it, with the
+/// The `rbxasset://` path `text` names, lower-case, `None` for anything else.
+fn native_path(text: &str) -> Option<String> {
+    let lower = text.to_ascii_lowercase();
+    wavey_dom::scheme::strip(&lower, "rbxasset").map(|p| p.trim_start_matches('/').to_owned())
+}
+
+/// Whether content value `text` names the same Roblox file as `uri`
+/// (`rbxassetid://…`, a Roblox asset link, or `rbxasset://…`).
+pub(in crate::shell) fn same_roblox(text: &str, uri: &str) -> bool {
+    match (asset_id(uri), asset_id(text)) {
+        (Some(a), Some(b)) => a == b,
+        (None, None) => native_path(uri).is_some_and(|p| native_path(text) == Some(p)),
+        _ => false,
+    }
+}
+
+/// `uri`'s bytes written to a temporary file named after it, with the
 /// extension its contents say, for the project importer to copy in.
-fn downloaded_file(id: u64) -> Result<PathBuf, String> {
-    let bytes = fetch_id(id)?;
+pub(super) fn downloaded_file(uri: &str) -> Result<PathBuf, String> {
+    let bytes = crate::shell::texture_paint::fetch(uri)?;
     let extension = wavey_assets::sniff(&bytes)
         .extension()
-        .ok_or_else(|| t!("wavey-assets-roblox-unknown", id = id))?;
-    let dir = std::env::temp_dir().join("wavey-roblox").join(id.to_string());
+        .ok_or_else(|| t!("wavey-assets-roblox-unknown", id = uri))?;
+    let stem = match asset_id(uri) {
+        Some(id) => format!("roblox-{id}"),
+        None => native_path(uri)
+            .and_then(|p| Path::new(&p).file_stem().map(|s| s.to_string_lossy().into_owned()))
+            .unwrap_or_else(|| "roblox".to_owned()),
+    };
+    let dir = std::env::temp_dir()
+        .join("wavey-roblox")
+        .join(format!("{:x}", {
+            use std::hash::{Hash, Hasher};
+            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            uri.hash(&mut hasher);
+            hasher.finish()
+        }));
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let file = dir.join(format!("roblox-{id}.{extension}"));
+    let file = dir.join(format!("{stem}.{extension}"));
     std::fs::write(&file, &bytes).map_err(|e| e.to_string())?;
     Ok(file)
 }
@@ -85,7 +114,7 @@ impl Shell {
         let text = state.read(cx).value().trim().to_owned();
         let id = text.parse::<u64>().ok().filter(|&id| id != 0).or_else(|| asset_id(&text));
         match id {
-            Some(id) => self.save_roblox_asset(id, "assets".to_owned(), false, cx),
+            Some(id) => self.save_roblox_asset(format!("rbxassetid://{id}"), "assets".to_owned(), false, cx),
             None => {
                 self.output.push(
                     crate::shell::insert_file::SOURCE,
@@ -96,11 +125,12 @@ impl Shell {
         cx.notify();
     }
 
-    /// Downloads asset `id` and imports it into the project's `folder`;
+    /// Make it a Wavey asset: Roblox file `uri` (downloaded if needed)
+    /// copied into the project's `folder`, remembering where it came from;
     /// with `repoint`, the place's uses of it then name the project file.
     pub(in crate::shell) fn save_roblox_asset(
         &mut self,
-        id: u64,
+        uri: String,
         folder: String,
         repoint: bool,
         cx: &mut Context<Self>,
@@ -109,7 +139,8 @@ impl Shell {
             t!("wavey-assets-roblox-action"),
             {
                 let folder = folder.clone();
-                move |shell, cx| shell.save_roblox_asset(id, folder, repoint, cx)
+                let uri = uri.clone();
+                move |shell, cx| shell.save_roblox_asset(uri.clone(), folder.clone(), repoint, cx)
             },
             cx,
         ) {
@@ -117,18 +148,21 @@ impl Shell {
         }
         self.output.push(
             crate::shell::insert_file::SOURCE,
-            crate::command_bar::Feedback::Output(t!("wavey-assets-roblox-downloading", id = id)),
+            crate::command_bar::Feedback::Output(t!("wavey-assets-roblox-downloading", id = uri.clone())),
         );
         cx.notify();
-        let download = cx.background_spawn(async move { downloaded_file(id) });
+        let download = {
+            let uri = uri.clone();
+            cx.background_spawn(async move { downloaded_file(&uri) })
+        };
         cx.spawn(async move |shell, cx| {
             let file = download.await;
             let _ = shell.update(cx, |shell, cx| match file {
-                Ok(file) => shell.import_into_project_at(vec![file], &folder, repoint.then_some(id), cx),
+                Ok(file) => shell.import_into_project_at(vec![file], &folder, Some((uri, repoint)), cx),
                 Err(why) => {
                     shell.output.push(
                         crate::shell::insert_file::SOURCE,
-                        crate::command_bar::Feedback::Error(t!("wavey-assets-roblox-failed", id = id, why = why)),
+                        crate::command_bar::Feedback::Error(t!("wavey-assets-roblox-failed", id = uri, why = why)),
                     );
                     cx.notify();
                 }
@@ -137,18 +171,18 @@ impl Shell {
         .detach();
     }
 
-    /// Every content value in the place naming asset `id` now names `uri`,
-    /// as one undo step. How many values changed.
-    pub(in crate::shell) fn repoint_roblox_uses(&mut self, id: u64, uri: &str, cx: &mut Context<Self>) -> usize {
+    /// Every content value in the place naming Roblox file `from` now names
+    /// `uri`, as one undo step. How many values changed.
+    pub(in crate::shell) fn repoint_roblox_uses(&mut self, from: &str, uri: &str, cx: &mut Context<Self>) -> usize {
         let mut edits: Vec<(Ref, String, Variant)> = Vec::new();
         for referent in self.dom.all_refs() {
             let Some(instance) = self.dom.get(referent) else { continue };
             for (name, value) in instance.properties() {
                 let new = match value {
-                    Variant::Content(Content::Uri(text)) if asset_id(text) == Some(id) => {
+                    Variant::Content(Content::Uri(text)) if same_roblox(text, from) => {
                         Variant::Content(Content::Uri(uri.to_owned()))
                     }
-                    Variant::String(text) if name != "Source" && asset_id(text) == Some(id) => {
+                    Variant::String(text) if name != "Source" && same_roblox(text, from) => {
                         Variant::String(uri.to_owned())
                     }
                     _ => continue,

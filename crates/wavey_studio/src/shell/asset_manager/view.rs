@@ -99,20 +99,25 @@ impl Shell {
                     ),
                 )
         });
+        // wavey: the buttons share the dock's whole width.
         let actions = Some(
             h_flex()
+                .w_full()
                 .gap(px(6.))
                 .child(
                     chrome::button("assets-import", t!("wavey-assets-import"), false)
+                        .flex_1()
                         .on_click(cx.listener(|shell, _, _, cx| shell.choose_project_import(cx))),
                 )
                 .child(
                     chrome::button("assets-import-roblox", t!("wavey-assets-roblox"), false)
+                        .flex_1()
                         .on_click(cx.listener(|shell, _, window, cx| shell.open_roblox_import(window, cx))),
                 )
                 .when(in_project, |this| {
                     this.child(
                         chrome::button("assets-open-folder", t!("wavey-assets-open-folder"), false)
+                            .flex_1()
                             .on_click(cx.listener(|shell, _, _, cx| shell.open_project_folder(cx))),
                     )
                 }),
@@ -150,6 +155,24 @@ impl Shell {
                 });
                 (rows, status)
             }
+            Source::Shared => match &manager.shared_load {
+                Load::Idle | Load::Loading => (
+                    Vec::new(),
+                    Some((t!("assetmanager-project-loading").to_owned(), false)),
+                ),
+                Load::Failed(err) => (Vec::new(), Some((err.clone(), true))),
+                Load::Ready => {
+                    let rows = matching(&manager.shared, &query);
+                    let status = rows.is_empty().then(|| {
+                        if manager.shared.is_empty() {
+                            (t!("wavey-assets-shared-empty").to_owned(), false)
+                        } else {
+                            (t!("assetmanager-no-match", query = query.trim()), false)
+                        }
+                    });
+                    (rows, status)
+                }
+            },
         };
         let import_strip = self
             .asset_manager
@@ -212,10 +235,11 @@ impl Shell {
                     )
             });
         let count = match source {
-            Source::Place => rows.len(),
+            Source::Place | Source::Shared => rows.len(),
             Source::Project => self.shown_files(&query).len(),
         };
         let list_query = query.clone();
+        let row_menu = self.asset_pointer_menu(&query, window, cx);
         let body = v_flex()
             .size_full()
             .p(px(10.))
@@ -224,6 +248,7 @@ impl Shell {
             .children(actions)
             .child(h_flex().gap(px(6.)).children(field).children(filter))
             .children(import_strip)
+            .children(row_menu)
             .map(|this| match status {
                 Some((text, error)) => this.child(
                     div()
@@ -312,14 +337,23 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let (keys, rows) = match source {
-            Source::Place => {
-                let rows: Vec<AssetRow> = matching(&self.asset_manager.place, query)
+            Source::Place | Source::Shared => {
+                let list = if source == Source::Shared {
+                    &self.asset_manager.shared
+                } else {
+                    &self.asset_manager.place
+                };
+                let rows: Vec<AssetRow> = matching(list, query)
                     .into_iter()
                     .skip(range.start)
                     .take(range.len())
                     .cloned()
                     .collect();
-                let keys = rows.iter().map(|row| PreviewKey::Id(row.id)).collect();
+                let keys = rows
+                    .iter()
+                    .filter(|row| row.id != 0 && matches!(row.kind.as_str(), "Image" | "Mesh"))
+                    .map(|row| PreviewKey::Id(row.id))
+                    .collect();
                 let start = range.start;
                 (
                     keys,
@@ -348,113 +382,157 @@ impl Shell {
         rows
     }
 
-    /// A This place row: its preview, name over id, kind and use, and its
-    /// menu ("…", or a right-click).
+    /// A This place or Shared row: its preview, name over id and kind. A
+    /// click selects its users, a double-click inserts it, a right-click
+    /// opens its menu.
     fn place_row(&self, index: usize, row: &AssetRow, cx: &mut Context<Self>) -> AnyElement {
-                let id = row.id;
-                let last = tn!(row.users.len(), "assetmanager-instances");
-                // Two lines, name over its id, kind and use, so the list
-                // reads the same in a narrow side dock as in a wide one.
-                h_flex()
-                    .id(SharedString::from(format!("assets-row-{id}")))
-                    .px(px(8.))
-                    .py(px(4.))
-                    .gap(px(8.))
-                    .items_center()
-                    .rounded(tokens::radius_tiny())
-                    .hover(|this| tokens::hover_fx(this).bg(tokens::hover()))
-                    .cursor_pointer()
-                    .tooltip(|window, cx| {
-                        tooltip::text(t!("assetmanager-select-users"), window, cx)
-                    })
-                    .on_click(cx.listener(move |shell, _, _, cx| shell.select_asset_users(id, cx)))
-                    .on_mouse_down(
-                        MouseButton::Right,
-                        cx.listener(move |shell, _, _, cx| {
-                            shell.open_menu = Some(MenuId::AssetPlaceRow(index));
-                            shell.menu_nav.cursor = None;
-                            cx.notify();
-                        }),
-                    )
-                    .on_drag(
-                        crate::shell::asset_drop::DraggedAsset {
-                            uri: format!("rbxassetid://{id}"),
-                            kind: row.kind.clone(),
-                            label: SharedString::from(row.name.clone()),
-                        },
-                        |asset, _, _, cx| cx.new(|_| asset.clone()),
-                    )
-                    .child(preview_tile(
-                        self.asset_previews.get(&PreviewKey::Id(id)),
-                        match row.kind.as_str() {
-                            "Mesh" => "box",
-                            "Audio" => "music",
-                            "Animation" => "person-standing",
-                            "Video" => "film",
-                            "Font" => "type",
-                            _ => "image",
-                        },
-                    ))
-                    .child(
-                        v_flex()
-                            .flex_1()
-                            .min_w_0()
-                            .child(cell(row.name.clone(), true).text_size(tokens::text_sm()))
-                            .child(
-                                cell(
-                                    format!(
-                                        "{id} \u{00b7} {} \u{00b7} {last}",
-                                        kind_label(&row.kind)
-                                    ),
-                                    false,
-                                )
-                                .text_size(tokens::text_xs()),
-                            ),
-                    )
-                    .child(self.place_row_menu(index, id, cx))
-                    .into_any_element()
-            }
-
-    /// The "…" menu of the `index`-th This place row: Select Users, and
-    /// Save into project › one row per folder of the project's `assets/`.
-    fn place_row_menu(&self, index: usize, id: u64, cx: &mut Context<Self>) -> impl IntoElement + 'static {
-        let menu = MenuId::AssetPlaceRow(index);
-        // Read from disk only while this row's menu is open.
-        let folders = if self.open_menu == Some(menu) {
-            super::roblox::asset_folders(wavey_project::Project::find(&self.path).as_deref())
+        let id = row.id;
+        let shared = self.asset_manager.source == Source::Shared;
+        let detail = if shared {
+            format!("{} \u{00b7} {}", row.uri, kind_label(&row.kind))
         } else {
-            Vec::new()
+            let last = tn!(row.users.len(), "assetmanager-instances");
+            format!("{id} \u{00b7} {} \u{00b7} {last}", kind_label(&row.kind))
         };
-        let targets = folders
+        let (uri, kind) = (row.uri.clone(), row.kind.clone());
+        // Two lines, name over its id, kind and use, so the list reads the
+        // same in a narrow side dock as in a wide one.
+        h_flex()
+            .id(SharedString::from(format!("assets-row-{index}")))
+            .w_full()
+            .px(px(8.))
+            .py(px(4.))
+            .gap(px(8.))
+            .items_center()
+            .rounded(tokens::radius_tiny())
+            .hover(|this| tokens::hover_fx(this).bg(tokens::hover()))
+            .cursor_pointer()
+            .on_click(cx.listener(move |shell, event: &ClickEvent, _, cx| {
+                if event.click_count() >= 2 {
+                    shell.insert_asset(uri.clone(), &kind, cx);
+                } else if !shared {
+                    shell.select_asset_users(id, cx);
+                }
+            }))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |shell, event: &MouseDownEvent, window, cx| {
+                    shell.open_asset_menu(MenuId::AssetPlaceRow(index), event.position, window, cx)
+                }),
+            )
+            .on_drag(
+                crate::shell::asset_drop::DraggedAsset {
+                    uri: row.uri.clone(),
+                    kind: row.kind.clone(),
+                    label: SharedString::from(row.name.clone()),
+                },
+                |asset, _, _, cx| cx.new(|_| asset.clone()),
+            )
+            .child(preview_tile(
+                (id != 0).then(|| self.asset_previews.get(&PreviewKey::Id(id))).flatten(),
+                match row.kind.as_str() {
+                    "Mesh" => "box",
+                    "Audio" => "music",
+                    "Animation" => "person-standing",
+                    "Video" => "film",
+                    "Font" => "type",
+                    "Model" => "package",
+                    _ => "image",
+                },
+            ))
+            .child(
+                v_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .child(cell(row.name.clone(), true).text_size(tokens::text_sm()))
+                    .child(cell(detail, false).text_size(tokens::text_xs())),
+            )
+            .into_any_element()
+    }
+
+    /// A right-click on a row: its menu at the pointer.
+    fn open_asset_menu(&mut self, menu: MenuId, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+        self.asset_manager.menu_at = at;
+        menu::focus_for_pointer_menu(self, menu, window, cx);
+        cx.stop_propagation();
+        cx.notify();
+    }
+
+    /// The open row menu, at the pointer.
+    fn asset_pointer_menu(&self, query: &str, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let menu = self.open_menu?;
+        let items = match menu {
+            MenuId::AssetRow(index) => {
+                let row = (*self.shown_files(query).get(index)?).clone();
+                self.project_row_items(&row)
+            }
+            MenuId::AssetPlaceRow(index) => {
+                let rows = match self.asset_manager.source {
+                    Source::Shared => matching(&self.asset_manager.shared, query),
+                    _ => matching(&self.asset_manager.place, query),
+                };
+                let row = (*rows.get(index)?).clone();
+                self.roblox_row_items(&row)
+            }
+            _ => return None,
+        };
+        menu::at_pointer(self, menu, self.asset_manager.menu_at, items, window, cx)
+    }
+
+    /// The project's asset folders, one item each running `pick`.
+    fn folder_items(&self, pick: impl Fn(String) -> menu::Item) -> Vec<menu::Item> {
+        super::roblox::asset_folders(wavey_project::Project::find(&self.path).as_deref())
             .into_iter()
-            .map(|folder| {
-                menu::item(folder.clone()).on_click(move |shell, cx| {
-                    shell.save_roblox_asset(id, folder.clone(), true, cx)
-                })
+            .map(|folder| pick(folder).icon(IconName::Folder))
+            .collect()
+    }
+
+    /// A Roblox row's menu (This place and Shared).
+    fn roblox_row_items(&self, row: &AssetRow) -> Vec<menu::Item> {
+        let (id, uri, kind) = (row.id, row.uri.clone(), row.kind.clone());
+        let place = self.asset_manager.source != Source::Shared;
+        let mut items = Vec::new();
+        if matches!(kind.as_str(), "Mesh" | "Audio" | "Animation" | "Image" | "Video") {
+            let (uri, kind) = (uri.clone(), kind.clone());
+            items.push(
+                menu::item(t!("assetmanager-insert"))
+                    .icon(IconName::Plus)
+                    .on_click(move |shell, cx| shell.insert_asset(uri.clone(), &kind, cx)),
+            );
+        }
+        let to_project = {
+            let uri = uri.clone();
+            self.folder_items(move |folder| {
+                let uri = uri.clone();
+                menu::item(folder.clone())
+                    .on_click(move |shell, cx| shell.save_roblox_asset(uri.clone(), folder.clone(), true, cx))
             })
-            .collect();
-        let items = vec![
-            menu::item(t!("assetmanager-select-users"))
-                .on_click(move |shell, cx| shell.select_asset_users(id, cx)),
-            menu::submenu(t!("wavey-assets-save-into-project"), targets),
-        ];
-        menu::dropdown_at(
-            self,
-            menu,
-            chrome::Trigger::new(chrome::icon_button(
-                ("assets-place-more", index),
-                IconName::Ellipsis,
-                t!("assetmanager-more"),
-            )),
-            items,
-            Anchor::TopRight,
-            cx,
-        )
+        };
+        items.push(menu::submenu(t!("wavey-assets-make-wavey"), to_project).icon(IconName::PackagePlus));
+        if place {
+            items.push(
+                menu::item(t!("assetmanager-select-users"))
+                    .icon(IconName::MousePointer2)
+                    .on_click(move |shell, cx| shell.select_asset_users(id, cx)),
+            );
+        }
+        items.push(menu::separator());
+        let copy = uri.clone();
+        items.push(
+            menu::item(t!("wavey-assets-copy-id"))
+                .icon(IconName::Copy)
+                .on_click(move |shell, cx| shell.copy_asset_id(copy.clone(), cx)),
+        );
+        items.push(
+            menu::item(t!("assetmanager-reveal"))
+                .icon(IconName::FolderOpen)
+                .on_click(move |shell, cx| shell.reveal_roblox_file(&uri, cx)),
+        );
+        items
     }
 
     /// wavey: the Project tab's rows: file name over kind, folder and any
-    /// problem, with Copy (its `wavey://` reference) and, for a model,
-    /// Insert.
+    /// problem, with Insert for a model and Retry for a failed import.
     fn project_list(
         &self,
         query: &str,
@@ -494,12 +572,6 @@ impl Shell {
                     .as_ref()
                     .filter(|(path, _)| *path == row.path)
                     .map(|(_, input)| input.clone());
-                let copy_guid = row.guid.clone();
-                let copy = button(format!("assets-copy-{}", row.guid), t!("assetmanager-copy"))
-                    .tooltip(|window, cx| tooltip::text(t!("assetmanager-copy-tip"), window, cx))
-                    .on_click(
-                        cx.listener(move |shell, _, _, cx| shell.copy_project_link(&copy_guid, cx)),
-                    );
                 let insert = (row.kind == wavey_project::Kind::Model
                     && row.status == wavey_project::meta::Status::Ok)
                     .then(|| {
@@ -536,8 +608,10 @@ impl Shell {
                     self.asset_previews.get(&PreviewKey::File(row.path.clone())),
                     kind_icon(row.kind),
                 );
+                let double = row.clone();
                 h_flex()
                     .id(SharedString::from(format!("assets-file-{}", row.guid)))
+                    .w_full()
                     .px(px(8.))
                     .py(px(4.))
                     .gap(px(8.))
@@ -545,6 +619,11 @@ impl Shell {
                     .rounded(tokens::radius_tiny())
                     .hover(|this| tokens::hover_fx(this).bg(tokens::hover()))
                     .tooltip(move |window, cx| tooltip::text(tip.clone(), window, cx))
+                    .on_click(cx.listener(move |shell, event: &ClickEvent, _, cx| {
+                        if event.click_count() >= 2 {
+                            shell.insert_project_asset(&double, cx);
+                        }
+                    }))
                     .on_drag(
                         crate::shell::asset_drop::DraggedAsset {
                             uri: wavey_assets::project::uri(&row.guid, None),
@@ -555,10 +634,8 @@ impl Shell {
                     )
                     .on_mouse_down(
                         MouseButton::Right,
-                        cx.listener(move |shell, _, _, cx| {
-                            shell.open_menu = Some(MenuId::AssetRow(index));
-                            shell.menu_nav.cursor = None;
-                            cx.notify();
+                        cx.listener(move |shell, event: &MouseDownEvent, window, cx| {
+                            shell.open_asset_menu(MenuId::AssetRow(index), event.position, window, cx)
                         }),
                     )
                     .child(thumb)
@@ -607,76 +684,95 @@ impl Shell {
                     )
                     .children(insert)
                     .children(retry)
-                    .child(copy)
-                    .child(self.asset_row_menu(index, row, cx))
                     .into_any_element()
             })
             .collect()
     }
 
-    /// The "…" menu of the `index`-th project row (also its right-click).
-    fn asset_row_menu(
-        &self,
-        index: usize,
-        row: &super::ProjectRow,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement + 'static {
+    /// A project row's menu (its right-click).
+    fn project_row_items(&self, row: &super::ProjectRow) -> Vec<menu::Item> {
         use wavey_project::meta::Include;
         let path = row.path.clone();
         let p = move || path.clone();
         let guid = row.guid.clone();
-        let mut items = vec![
-            menu::item(t!("assetmanager-rename")).on_click({
+        let kind = row.kind;
+        let mut items = Vec::new();
+        if !crate::shell::asset_drop::kind_name(kind).is_empty() || kind == wavey_project::Kind::Model {
+            let row = row.clone();
+            items.push(
+                menu::item(t!("assetmanager-insert"))
+                    .icon(IconName::Plus)
+                    .on_click(move |shell, cx| shell.insert_project_asset(&row, cx)),
+            );
+        }
+        items.push(menu::item(t!("wavey-assets-edit")).icon(IconName::Pencil).on_click({
+            let p = p.clone();
+            move |shell, cx| shell.edit_asset(p(), kind, cx)
+        }));
+        items.push(menu::item(t!("assetmanager-rename")).icon(IconName::TextCursorInput).on_click({
+            let p = p.clone();
+            move |shell, cx| shell.request_asset_rename(p(), cx)
+        }));
+        let moves = {
+            let p = p.clone();
+            self.folder_items(move |folder| {
                 let p = p.clone();
-                move |shell, cx| shell.request_asset_rename(p(), cx)
-            }),
-            menu::item(t!("assetmanager-move")).on_click({
-                let p = p.clone();
-                move |shell, cx| shell.move_asset(p(), cx)
-            }),
-            menu::item(t!("assetmanager-duplicate")).on_click({
-                let p = p.clone();
-                move |shell, cx| shell.duplicate_asset(p(), cx)
-            }),
-            menu::item(t!("assetmanager-replace")).on_click({
-                let p = p.clone();
-                move |shell, cx| shell.replace_asset(p(), cx)
-            }),
-            menu::item(t!("assetmanager-delete"))
-                .icon(IconName::Trash)
-                .on_click({
-                    let p = p.clone();
-                    move |shell, cx| shell.delete_asset(p(), cx)
-                }),
-            menu::separator(),
-            menu::item(t!("assetmanager-reimport")).on_click({
-                let p = p.clone();
-                move |shell, cx| shell.retry_project_file(p(), cx)
-            }),
-            menu::item(t!("assetmanager-copy-tip")).on_click({
-                let guid = guid.clone();
-                move |shell, cx| shell.copy_project_link(&guid, cx)
-            }),
+                menu::item(folder.clone()).on_click(move |shell, cx| shell.move_asset_to(p(), folder.clone(), cx))
+            })
+        };
+        items.push(menu::submenu(t!("wavey-assets-move-to"), moves).icon(IconName::FolderOpen));
+        items.push(menu::item(t!("assetmanager-duplicate")).icon(IconName::CopyPlus).on_click({
+            let p = p.clone();
+            move |shell, cx| shell.duplicate_asset(p(), cx)
+        }));
+        items.push(menu::item(t!("assetmanager-replace")).icon(IconName::Replace).on_click({
+            let p = p.clone();
+            move |shell, cx| shell.replace_asset(p(), cx)
+        }));
+        if let Some(origin) = row.origin.clone() {
+            let p = p.clone();
+            items.push(
+                menu::item(t!("wavey-assets-reset-roblox"))
+                    .icon(IconName::RotateCcw)
+                    .on_click(move |shell, cx| shell.reset_asset_to_roblox(p(), origin.clone(), cx)),
+            );
+        }
+        items.push(menu::item(t!("assetmanager-delete")).icon(IconName::Trash).on_click({
+            let p = p.clone();
+            move |shell, cx| shell.delete_asset(p(), cx)
+        }));
+        items.push(menu::separator());
+        items.push(menu::item(t!("assetmanager-reimport")).icon(IconName::RefreshCw).on_click({
+            let p = p.clone();
+            move |shell, cx| shell.retry_project_file(p(), cx)
+        }));
+        items.push(menu::item(t!("wavey-assets-copy-id")).icon(IconName::Copy).on_click({
+            let uri = wavey_assets::project::uri(&guid, None);
+            move |shell, cx| shell.copy_asset_id(uri.clone(), cx)
+        }));
+        items.push(
             menu::item(t!("assetmanager-select-users"))
+                .icon(IconName::MousePointer2)
                 .on_click(move |shell, cx| shell.select_project_asset_users(&guid, cx)),
-            menu::item(t!("assetmanager-copy-path")).on_click({
-                let p = p.clone();
-                move |shell, cx| shell.copy_asset_path(p(), cx)
-            }),
-            menu::item(t!("assetmanager-reveal")).on_click({
-                let p = p.clone();
-                move |shell, cx| shell.reveal_asset(p(), cx)
-            }),
-            menu::separator(),
-        ];
-        for (include, label) in [
-            (Include::Auto, t!("assetmanager-include-auto")),
-            (Include::Always, t!("assetmanager-include-always")),
-            (Include::Never, t!("assetmanager-include-never")),
+        );
+        items.push(menu::item(t!("assetmanager-copy-path")).icon(IconName::ClipboardCopy).on_click({
+            let p = p.clone();
+            move |shell, cx| shell.copy_asset_path(p(), cx)
+        }));
+        items.push(menu::item(t!("assetmanager-reveal")).icon(IconName::FolderSearch).on_click({
+            let p = p.clone();
+            move |shell, cx| shell.reveal_asset(p(), cx)
+        }));
+        items.push(menu::separator());
+        for (include, label, icon) in [
+            (Include::Auto, t!("assetmanager-include-auto"), IconName::CircleDashed),
+            (Include::Always, t!("assetmanager-include-always"), IconName::CircleCheck),
+            (Include::Never, t!("assetmanager-include-never"), IconName::Ban),
         ] {
             let p = p.clone();
             items.push(
                 menu::item(label)
+                    .icon(icon)
                     .checked(row.include == include)
                     .on_click(move |shell, cx| shell.set_asset_include(p(), include, cx)),
             );
@@ -684,21 +780,11 @@ impl Shell {
         let exposed = row.expose_source;
         items.push(
             menu::item(t!("assetmanager-expose-source"))
+                .icon(IconName::Eye)
                 .checked(exposed)
                 .on_click(move |shell, cx| shell.set_asset_exposed(p(), !exposed, cx)),
         );
-        menu::dropdown_at(
-            self,
-            MenuId::AssetRow(index),
-            chrome::Trigger::new(chrome::icon_button(
-                ("assets-more", index),
-                IconName::Ellipsis,
-                t!("assetmanager-more"),
-            )),
-            items,
-            Anchor::TopRight,
-            cx,
-        )
+        items
     }
 }
 

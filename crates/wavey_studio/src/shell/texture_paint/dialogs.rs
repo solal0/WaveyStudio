@@ -318,7 +318,7 @@ impl Shell {
     }
 
     /// Reads `path` off the UI thread, then places or replaces with it.
-    fn take_image(&mut self, purpose: Purpose, path: PathBuf, cx: &mut Context<Self>) {
+    pub(super) fn take_image(&mut self, purpose: Purpose, path: PathBuf, cx: &mut Context<Self>) {
         let name = path
             .file_stem()
             .map(|s| s.to_string_lossy().into_owned())

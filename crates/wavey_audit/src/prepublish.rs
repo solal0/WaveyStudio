@@ -45,7 +45,7 @@ use wavey_reflection::ReflectionDatabase;
 
 use crate::{full_name, Check, Finding, Severity};
 
-pub use assets::{asset_ids, roblox_asset_id};
+pub use assets::asset_ids;
 
 /// Roblox refuses to import a mesh with more triangles than this
 /// (creator-docs, "Mesh requirements"), so one over it was never meant to
@@ -89,7 +89,6 @@ pub fn check(dom: &WeakDom, inputs: Inputs) -> Vec<Finding> {
     let (scripts, remotes) = crate::parse(dom);
     let mut findings = crate::audit_parsed(dom, &scripts, remotes);
     findings.extend(assets::check(dom, db, inputs.presence));
-    findings.extend(assets::roblox_owned(dom, db));
     findings.extend(scripts::check(dom, db, &scripts));
     findings.extend(parts::unanchored(dom, db));
     findings.extend(parts::geometry(dom, db, inputs.fetch));

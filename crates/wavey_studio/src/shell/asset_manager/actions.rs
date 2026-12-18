@@ -1,0 +1,229 @@
+//! wavey: what the Asset Manager's rows do beyond selecting: a double-click
+//! inserts, Edit, Reset to original, Copy id, Move to, and the Shared tab.
+
+use std::io::Read as _;
+
+use gpui_kit::*;
+use wavey_assets::{AssetCache, AssetKind, AssetRef};
+use wavey_dom::{Ref, WeakDom};
+use wavey_reflection::ReflectionDatabase;
+
+use super::{AssetRow, Load};
+use crate::explorer;
+use crate::shell::Shell;
+
+/// The kind a Shared row shows, from its file's first bytes.
+fn kind_of_file(kind: &AssetKind) -> &'static str {
+    match kind {
+        AssetKind::Png | AssetKind::Jpeg | AssetKind::Webp | AssetKind::Bmp | AssetKind::Tga | AssetKind::Dds => {
+            "Image"
+        }
+        AssetKind::RobloxMesh { .. } => "Mesh",
+        AssetKind::RobloxBinaryModel | AssetKind::RobloxXmlModel => "Model",
+        AssetKind::Ogg | AssetKind::Mp3 => "Audio",
+        AssetKind::Webm => "Video",
+        AssetKind::Unknown => "",
+    }
+}
+
+/// The Shared tab: every Roblox file this computer keeps, ids then
+/// built-in files. Reads only each file's head.
+pub(super) fn shared_rows(cache: &AssetCache) -> Vec<AssetRow> {
+    let ids = cache
+        .ids()
+        .into_iter()
+        .map(|id| (id, format!("rbxassetid://{id}"), id.to_string()));
+    let natives = cache.natives().into_iter().map(|path| {
+        let name = path.rsplit('/').next().unwrap_or(&path).to_owned();
+        (0, format!("rbxasset://{path}"), name)
+    });
+    ids.chain(natives)
+        .map(|(id, uri, name)| {
+            let mut head = Vec::with_capacity(64);
+            if let Some(file) = AssetRef::parse(&uri).ok().and_then(|r| cache.file_of(&r)) {
+                if let Ok(file) = std::fs::File::open(file) {
+                    let _ = file.take(64).read_to_end(&mut head);
+                }
+            }
+            AssetRow {
+                id,
+                uri,
+                name,
+                kind: kind_of_file(&wavey_assets::sniff(&head)).to_owned(),
+                users: Vec::new(),
+            }
+        })
+        .collect()
+}
+
+/// Where a content value goes on the instance a double-click makes.
+fn set_content(dom: &mut WeakDom, r: Ref, property: &str, uri: &str) {
+    let _ = crate::properties::edit::commit(dom, ReflectionDatabase::shared(), r, property, uri);
+}
+
+impl Shell {
+    /// The Shared tab read again, off the UI thread.
+    pub(super) fn refresh_shared_assets(&mut self, cx: &mut Context<Self>) {
+        if self.asset_manager.shared_load != Load::Ready {
+            self.asset_manager.shared_load = Load::Loading;
+        }
+        cx.spawn(async move |this, cx| {
+            let rows = cx
+                .background_spawn(async move {
+                    AssetCache::new(None)
+                        .map(|cache| shared_rows(&cache))
+                        .map_err(|e| e.to_string())
+                })
+                .await;
+            let _ = this.update(cx, |shell, cx| {
+                let manager = &mut shell.asset_manager;
+                match rows {
+                    Ok(rows) => {
+                        manager.shared = rows;
+                        manager.shared_load = Load::Ready;
+                    }
+                    Err(err) => manager.shared_load = Load::Failed(err),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// A double-click: the asset in the place, as what shows it. A mesh
+    /// becomes a MeshPart where the view looks, a sound a Sound and an
+    /// animation an Animation in Workspace, an image a Decal on the
+    /// selected part (else an ImageLabel on screen), a video a VideoFrame.
+    pub(super) fn insert_asset(&mut self, uri: String, kind: &str, cx: &mut Context<Self>) {
+        let workspace = explorer::find_service(&self.dom, "Workspace");
+        match kind {
+            "Mesh" => self.insert_part_in_view_then("MeshPart", None, cx, move |dom, r| {
+                set_content(dom, r, "MeshId", &uri)
+            }),
+            "Audio" | "Animation" => {
+                let (class, property) = if kind == "Audio" {
+                    ("Sound", "SoundId")
+                } else {
+                    ("Animation", "AnimationId")
+                };
+                self.insert_instance_placed(class, None, workspace, true, cx, move |dom, r| {
+                    set_content(dom, r, property, &uri)
+                });
+            }
+            "Image" | "Video" => {
+                let part = self.selected().filter(|&r| {
+                    self.dom
+                        .get(r)
+                        .is_some_and(|i| self.database.is_subclass_of(i.class(), "BasePart"))
+                });
+                let (class, property, parent) = match part {
+                    Some(part) if kind == "Image" => ("Decal", "Texture", Some(part)),
+                    _ if kind == "Image" => ("ImageLabel", "Image", self.screen_for_insert(cx)),
+                    _ => ("VideoFrame", "Video", self.screen_for_insert(cx)),
+                };
+                self.insert_instance_placed(class, None, parent, true, cx, move |dom, r| {
+                    set_content(dom, r, property, &uri)
+                });
+            }
+            _ => {}
+        }
+    }
+
+    /// The first ScreenGui in StarterGui, made when there is none.
+    fn screen_for_insert(&mut self, cx: &mut Context<Self>) -> Option<Ref> {
+        let starter = explorer::find_service(&self.dom, "StarterGui")?;
+        let found = self.dom.get(starter)?.children().iter().copied().find(|&r| {
+            self.dom.get(r).is_some_and(|i| i.class() == "ScreenGui")
+        });
+        if found.is_some() {
+            return found;
+        }
+        let made = std::cell::Cell::new(None);
+        self.insert_instance_placed("ScreenGui", None, Some(starter), true, cx, |_, r| made.set(Some(r)));
+        made.get()
+    }
+
+    /// A project row's double-click.
+    pub(super) fn insert_project_asset(&mut self, row: &super::ProjectRow, cx: &mut Context<Self>) {
+        if row.kind == wavey_project::Kind::Model {
+            self.insert_project_model(row.guid.clone(), row.path.clone(), cx);
+        } else {
+            let uri = wavey_assets::project::uri(&row.guid, None);
+            self.insert_asset(uri, crate::shell::asset_drop::kind_name(row.kind), cx);
+        }
+    }
+
+    /// Edit: an image in the Texture Painter; any other file in the app the
+    /// system opens it with.
+    pub(super) fn edit_asset(&mut self, path: String, kind: wavey_project::Kind, cx: &mut Context<Self>) {
+        let Some(file) = self.asset_file(&path) else {
+            return;
+        };
+        if kind == wavey_project::Kind::Texture {
+            self.edit_image_file(file, cx);
+        } else {
+            cx.open_with_system(&file);
+        }
+    }
+
+    /// Copy id: the reference a property takes, on the clipboard.
+    pub(super) fn copy_asset_id(&mut self, uri: String, cx: &mut Context<Self>) {
+        cx.write_to_clipboard(ClipboardItem::new_string(uri));
+    }
+
+    /// Reset to original: the Roblox file the asset was copied from, over
+    /// it again; its uses keep naming the project file.
+    pub(super) fn reset_asset_to_roblox(&mut self, path: String, origin: String, cx: &mut Context<Self>) {
+        self.project_op(
+            move |open| {
+                let file = super::roblox::downloaded_file(&origin)?;
+                open.with(|project| project.replace_source(&path, &file))
+                    .map(|_| t!("wavey-assets-reset-done", path = path))
+            },
+            cx,
+        );
+    }
+
+    /// Move to › `folder`.
+    pub(super) fn move_asset_to(&mut self, path: String, folder: String, cx: &mut Context<Self>) {
+        self.project_op(
+            move |open| {
+                let name = path.rsplit('/').next().unwrap_or(&path).to_owned();
+                let to = wavey_project::names::join(&folder, &name);
+                open.with(|project| project.move_asset(&path, &to))
+                    .map(|to| t!("assetmanager-moved", from = path, to = to))
+            },
+            cx,
+        );
+    }
+
+    /// Show in folder for a Roblox row: its kept copy, when there is one.
+    pub(super) fn reveal_roblox_file(&mut self, uri: &str, cx: &mut Context<Self>) {
+        let file = AssetRef::parse(uri)
+            .ok()
+            .and_then(|r| AssetCache::new(None).ok()?.file_of(&r));
+        if let Some(file) = file {
+            cx.reveal_path(&file);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shared_rows;
+
+    #[test]
+    fn shared_rows_name_and_sort_what_the_cache_keeps() {
+        let dir = std::env::temp_dir().join(format!("wavey-shared-rows-{}", std::process::id()));
+        let cache = wavey_assets::AssetCache::new(Some(dir.clone())).unwrap();
+        cache.put_id(9, b"\x89PNG\r\n\x1a\n0000").unwrap();
+        cache.put_native("sounds/a.ogg", b"OggS0000").unwrap();
+        let rows = shared_rows(&cache);
+        assert_eq!(rows[0].uri, "rbxassetid://9");
+        assert_eq!(rows[0].kind, "Image");
+        assert_eq!(rows[1].uri, "rbxasset://sounds/a.ogg");
+        assert_eq!(rows[1].name, "a.ogg");
+        assert_eq!(rows[1].kind, "Audio");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}

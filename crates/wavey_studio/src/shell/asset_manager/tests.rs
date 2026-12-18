@@ -192,6 +192,7 @@ fn the_filter_keeps_one_kind_problems_and_unused_files() {
         details: String::new(),
         include: Include::Auto,
         expose_source: false,
+        origin: None,
     };
     let mut dom = WeakDom::new();
     let part = dom.new_instance("MeshPart", "Part", None);

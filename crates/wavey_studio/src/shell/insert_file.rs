@@ -86,13 +86,14 @@ impl Shell {
     }
 
     /// [`Shell::import_into_project`] into the project folder `folder`;
-    /// with `repoint`, the place's uses of that Roblox asset id then name
-    /// the first file imported (or the same file already there).
+    /// with `roblox`, the first file imported (or the same file already
+    /// there) remembers that Roblox file as its origin, and when asked, the
+    /// place's uses of it then name the project file.
     pub(super) fn import_into_project_at(
         &mut self,
         paths: Vec<PathBuf>,
         folder: &str,
-        repoint: Option<u64>,
+        roblox: Option<(String, bool)>,
         cx: &mut Context<Self>,
     ) {
         let folder = folder.to_owned();
@@ -111,6 +112,7 @@ impl Shell {
         }
         cx.notify();
         let (progress, cancel) = (job.progress.clone(), job.cancel.clone());
+        let origin = roblox.clone();
         let work = cx.background_executor().spawn(async move {
             let open = crate::wavey::project::of_place(&place)
                 .ok_or_else(|| t!("waveyproject-not-open").to_string())?;
@@ -119,10 +121,14 @@ impl Shell {
             };
             let summary = open.import(&paths, &folder, &mut tell, &cancel)?;
             let prefabs = prefabs(open.project(), &summary);
-            let first = summary.imported.first().map(|item| item.guid.clone()).or_else(|| {
+            let first = summary.imported.first().map(|item| (item.path.clone(), item.guid.clone())).or_else(|| {
                 let (_, existing) = summary.referenced.first()?;
-                Some(open.project().library().get(existing)?.guid)
+                Some((existing.clone(), open.project().library().get(existing)?.guid))
             });
+            if let (Some((origin, _)), Some((path, _))) = (&origin, &first) {
+                let _ = open.with(|project| project.set_roblox_origin(path, Some(origin.as_str())));
+            }
+            let first = first.map(|(_, guid)| guid);
             Ok::<_, String>((summary, prefabs, first))
         });
         // Redraws the strip while the import runs.
@@ -161,9 +167,9 @@ impl Shell {
                 match result {
                     Ok((summary, prefabs, first)) => {
                         shell.imported_into_project(summary);
-                        if let (Some(id), Some(guid)) = (repoint, first) {
+                        if let (Some((id, true)), Some(guid)) = (roblox, first) {
                             let uri = wavey_assets::project::uri(&guid, None);
-                            let count = shell.repoint_roblox_uses(id, &uri, cx);
+                            let count = shell.repoint_roblox_uses(&id, &uri, cx);
                             shell.output.push(
                                 SOURCE,
                                 Feedback::Output(tn!(count, "wavey-assets-roblox-repointed", count = count, id = id, uri = uri)),

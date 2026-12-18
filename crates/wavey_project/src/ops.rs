@@ -166,6 +166,19 @@ impl Project {
         self.process(rel, &AtomicBool::new(false))
     }
 
+    /// wavey: records (or, with `None`, forgets) the Roblox file `rel` was
+    /// copied from; see [`AssetMeta::roblox_origin`].
+    pub fn set_roblox_origin(&self, rel: &str, origin: Option<&str>) -> Result<AssetMeta, Error> {
+        let mut meta = self.existing(rel)?;
+        meta.tags.retain(|tag| !tag.starts_with("roblox:"));
+        if let Some(origin) = origin {
+            meta.tags.push(format!("roblox:{origin}"));
+        }
+        meta.save(&meta::sidecar(&self.path(rel)))?;
+        self.library().set(rel, meta.clone());
+        Ok(meta)
+    }
+
     /// Sets `rel`'s Include mode and Expose Source flag (spec §7.2), each
     /// when given.
     pub fn set_options(

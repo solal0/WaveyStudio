@@ -144,7 +144,15 @@ fn empty_object() -> Value {
     Value::Object(Map::new())
 }
 
+const ROBLOX_TAG: &str = "roblox:";
+
 impl AssetMeta {
+    /// wavey: the Roblox file this one was copied from (`rbxassetid://…`
+    /// or `rbxasset://…`), kept as a `roblox:` tag.
+    pub fn roblox_origin(&self) -> Option<&str> {
+        self.tags.iter().find_map(|tag| tag.strip_prefix(ROBLOX_TAG))
+    }
+
     /// A file just copied in: raw until its importer runs.
     pub fn new(detection: &Detection, sha256: String, size: u64) -> AssetMeta {
         AssetMeta {

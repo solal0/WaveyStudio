@@ -42,7 +42,7 @@ const QUIET: Duration = Duration::from_millis(300);
 
 /// Each rule as the dock's Rules list explains it; `docs/prepublish-check.md`
 /// says the same at more length.
-pub(super) fn rules() -> [(Check, String); 10] {
+pub(super) fn rules() -> [(Check, String); 9] {
     use prepublish::{INSTANCE_BUDGET, MESH_TRIANGLE_LIMIT, PART_BUDGET, UNION_TRIANGLES};
     [
         (
@@ -84,10 +84,6 @@ pub(super) fn rules() -> [(Check, String); 10] {
         (
             Check::StreamingIndex,
             t!("misc7-prepublish-rule-streaming").into(),
-        ),
-        (
-            Check::RobloxAsset,
-            t!("wavey-prepublish-rule-roblox-asset").into(),
         ),
         (
             Check::UnvalidatedArgument,
@@ -421,29 +417,6 @@ fn rule_row(check: Check, count: usize) -> impl IntoElement {
 
 fn finding_row(index: usize, finding: &Finding, cx: &mut Context<Shell>) -> impl IntoElement {
     let (instance, line) = (finding.instance, finding.line);
-    // wavey: a Roblox asset can be copied into the project (then edited
-    // there, every use pointing at the copy) or removed from every use.
-    let roblox = prepublish::roblox_asset_id(finding).map(|id| {
-        h_flex()
-            .flex_none()
-            .gap_1()
-            .child(header_button(
-                "prepublish-roblox-copy",
-                t!("wavey-prepublish-roblox-copy"),
-                cx.listener(move |shell, _, _, cx| {
-                    cx.stop_propagation();
-                    shell.save_roblox_asset(id, "assets".into(), true, cx);
-                }),
-            ))
-            .child(header_button(
-                "prepublish-roblox-remove",
-                t!("wavey-prepublish-roblox-remove"),
-                cx.listener(move |shell, _, _, cx| {
-                    cx.stop_propagation();
-                    shell.repoint_roblox_uses(id, "", cx);
-                }),
-            ))
-    });
     h_flex()
         .id(("prepublish-finding", index))
         .w_full()
@@ -472,7 +445,6 @@ fn finding_row(index: usize, finding: &Finding, cx: &mut Context<Shell>) -> impl
                 }),
         )
         .child(div().flex_1().min_w_0().child(message(&finding.message)))
-        .children(roblox)
 }
 
 #[cfg(test)]
@@ -519,7 +491,6 @@ mod tests {
             Check::HeavyGeometry,
             Check::PlaceBudget,
             Check::StreamingIndex,
-            Check::RobloxAsset,
         ] {
             assert!(explained.contains(&check), "{}", check.id());
         }

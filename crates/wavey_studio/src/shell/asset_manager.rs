@@ -8,6 +8,7 @@
 
 #[cfg(test)]
 mod tests;
+pub(super) mod actions;
 pub(super) mod roblox;
 pub(super) mod view;
 
@@ -25,15 +26,19 @@ pub(super) enum Source {
     Project,
     #[default]
     Place,
+    /// wavey: the Roblox files downloaded on this computer, shared by every
+    /// project.
+    Shared,
 }
 
 impl Source {
-    pub(super) const ALL: [Source; 2] = [Source::Project, Source::Place];
+    pub(super) const ALL: [Source; 3] = [Source::Project, Source::Place, Source::Shared];
 
     pub(super) fn label(self) -> &'static str {
         match self {
             Source::Project => t!("assetmanager-source-project"),
             Source::Place => t!("assetmanager-source-place"),
+            Source::Shared => t!("wavey-assets-source-shared"),
         }
     }
 }
@@ -41,7 +46,10 @@ impl Source {
 /// One asset, a row of the list.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct AssetRow {
+    /// 0 for an `rbxasset://` file (Shared only).
     pub(super) id: u64,
+    /// wavey: `rbxassetid://<id>`, or the `rbxasset://` path.
+    pub(super) uri: String,
     pub(super) name: String,
     pub(super) kind: String,
     /// The instances that use it (This place only).
@@ -63,6 +71,11 @@ pub(crate) struct AssetManager {
     pub(super) query: Option<Entity<InputState>>,
     _query_changed: Option<Subscription>,
     pub(super) place: Vec<AssetRow>,
+    /// wavey: the Shared tab's rows, read when it shows.
+    pub(super) shared: Vec<AssetRow>,
+    pub(super) shared_load: Load,
+    /// wavey: where the open row menu was asked for.
+    pub(super) menu_at: Point<Pixels>,
     /// wavey: From Roblox…'s id field, while its dialog is open.
     pub(super) roblox_prompt: Option<Entity<InputState>>,
     lang: usize,
@@ -194,6 +207,8 @@ pub(super) struct ProjectRow {
     pub(super) details: String,
     pub(super) include: wavey_project::meta::Include,
     pub(super) expose_source: bool,
+    /// wavey: the Roblox file it was copied from (Make it a Wavey asset).
+    pub(super) origin: Option<String>,
 }
 
 /// `1.5 MB`, `640 B`: decimal units, one decimal past a kilobyte.
@@ -245,6 +260,7 @@ pub(super) fn project_rows(
     let mut rows: Vec<ProjectRow> = records
         .into_iter()
         .map(|(path, meta)| ProjectRow {
+            origin: meta.roblox_origin().map(str::to_owned),
             facts: facts(&meta),
             guid: meta.guid,
             path,
@@ -339,6 +355,7 @@ pub(super) fn place_assets(dom: &WeakDom) -> Vec<AssetRow> {
             let Some(id) = asset_id(text) else { continue };
             let row = found.entry(id).or_insert_with(|| AssetRow {
                 id,
+                uri: format!("rbxassetid://{id}"),
                 name: format!("{}.{property}", instance.name()),
                 kind: kind_of(property).to_owned(),
                 users: Vec::new(),
@@ -447,6 +464,9 @@ impl Shell {
 
     pub(super) fn set_asset_source(&mut self, source: Source, cx: &mut Context<Self>) {
         self.asset_manager.source = source;
+        if source == Source::Shared {
+            self.refresh_shared_assets(cx);
+        }
         cx.notify();
     }
 
@@ -473,6 +493,9 @@ impl Shell {
         }
         self.asset_manager.place = place_assets(&self.dom);
         self.refresh_project_files(cx);
+        if self.asset_manager.source == Source::Shared {
+            self.refresh_shared_assets(cx);
+        }
         cx.notify();
     }
 
@@ -550,18 +573,6 @@ impl Shell {
         .detach();
     }
 
-    /// wavey: a project row's Copy: its `wavey://` reference on the
-    /// clipboard, and in Output.
-    pub(super) fn copy_project_link(&mut self, guid: &str, cx: &mut Context<Self>) {
-        let uri = wavey_assets::project::uri(guid, None);
-        cx.write_to_clipboard(ClipboardItem::new_string(uri.clone()));
-        self.output.push(
-            t!("assetmanager-source-project"),
-            crate::command_bar::Feedback::Output(t!("assetmanager-link-copied", uri = uri)),
-        );
-        cx.notify();
-    }
-
     /// wavey: a model row's Insert: its prefab, where a Toolbox insert
     /// lands.
     pub(super) fn insert_project_model(
@@ -619,7 +630,7 @@ impl Shell {
     /// wavey: runs `op` on the open project off the UI thread; what it
     /// returns goes to Output (a warning when it fails), then the list is
     /// read again.
-    fn project_op(
+    pub(super) fn project_op(
         &mut self,
         op: impl FnOnce(&crate::wavey::project::Open) -> Result<String, String> + Send + 'static,
         cx: &mut Context<Self>,
@@ -759,40 +770,6 @@ impl Shell {
         );
     }
 
-    /// Move…: a folder picked inside the project's asset roots.
-    pub(super) fn move_asset(&mut self, path: String, cx: &mut Context<Self>) {
-        let picked = cx.prompt_for_paths(gpui_kit::PathPromptOptions {
-            files: false,
-            directories: true,
-            multiple: false,
-            prompt: Some(t!("assetmanager-move-prompt").into()),
-        });
-        cx.spawn(async move |this, cx| {
-            let Ok(Ok(Some(folders))) = picked.await else {
-                return;
-            };
-            let Some(folder) = folders.into_iter().next() else {
-                return;
-            };
-            let _ = this.update(cx, |shell, cx| {
-                shell.project_op(
-                    move |open| {
-                        let name = path.rsplit('/').next().unwrap_or(&path).to_owned();
-                        let dest = open
-                            .project()
-                            .relative(&folder)
-                            .ok_or_else(|| t!("assetmanager-outside-project").to_owned())?;
-                        let to = wavey_project::names::join(&dest, &name);
-                        open.with(|project| project.move_asset(&path, &to))
-                            .map(|to| t!("assetmanager-moved", from = path, to = to))
-                    },
-                    cx,
-                );
-            });
-        })
-        .detach();
-    }
-
     /// Replace…: another file's bytes, keeping the asset's identity.
     pub(super) fn replace_asset(&mut self, path: String, cx: &mut Context<Self>) {
         let picked = cx.prompt_for_paths(gpui_kit::PathPromptOptions {
@@ -811,7 +788,9 @@ impl Shell {
             let _ = this.update(cx, |shell, cx| {
                 shell.project_op(
                     move |open| {
+                        // Their own file now: no longer a copy of Roblox's.
                         open.with(|project| project.replace_source(&path, &file))
+                            .and_then(|_| open.with(|project| project.set_roblox_origin(&path, None)))
                             .map(|_| t!("assetmanager-replaced", path = path))
                     },
                     cx,
@@ -823,7 +802,9 @@ impl Shell {
 
     /// Copy Path and Reveal need the file's place on disk.
     pub(super) fn asset_file(&self, path: &str) -> Option<std::path::PathBuf> {
-        wavey_project::Project::find(&self.path).map(|root| root.join(path))
+        // One separator throughout: Explorer's select fails on a mixed path.
+        wavey_project::Project::find(&self.path)
+            .map(|root| path.split('/').fold(root, |at, part| at.join(part)))
     }
 
     pub(super) fn copy_asset_path(&mut self, path: String, cx: &mut Context<Self>) {

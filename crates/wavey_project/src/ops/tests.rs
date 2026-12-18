@@ -106,3 +106,16 @@ fn replace_keeps_the_guid_and_options_stick() {
     let meta = again.library().get("assets/a.txt").unwrap();
     assert_eq!((meta.include, meta.expose_source), (Include::Always, true));
 }
+
+#[test]
+fn a_roblox_origin_is_kept_and_forgotten() {
+    let (_dir, project) = new_project();
+    add(&project, "assets/a.qqq", b"payload");
+    let meta = project.set_roblox_origin("assets/a.qqq", Some("rbxassetid://42")).unwrap();
+    assert_eq!(meta.roblox_origin(), Some("rbxassetid://42"));
+    let again = project.set_roblox_origin("assets/a.qqq", Some("rbxassetid://7")).unwrap();
+    assert_eq!(again.tags.len(), 1);
+    assert_eq!(project.library().get("assets/a.qqq").unwrap().roblox_origin(), Some("rbxassetid://7"));
+    let gone = project.set_roblox_origin("assets/a.qqq", None).unwrap();
+    assert_eq!(gone.roblox_origin(), None);
+}

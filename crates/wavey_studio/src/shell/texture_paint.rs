@@ -402,7 +402,7 @@ fn uri_of(properties: &BTreeMap<String, Variant>, legacy: &str, modern: &str) ->
 
 /// Bytes behind a content URI: the local cache, Roblox's own content, or a
 /// download. Blocking.
-fn fetch(uri: &str) -> Result<Vec<u8>, String> {
+pub(in crate::shell) fn fetch(uri: &str) -> Result<Vec<u8>, String> {
     let asset = wavey_assets::AssetRef::parse(uri).map_err(|e| e.to_string())?;
     let cache = wavey_assets::AssetCache::new(None).map_err(|e| e.to_string())?;
     let native = wavey_assets::NativeContent::new(cache.native_packages_dir());
@@ -1186,6 +1186,13 @@ impl Shell {
         self.paint.blurred = None;
         self.paint.dragging = None;
         cx.notify();
+    }
+
+    /// wavey: an Asset Manager image's Edit: the Texture Painter on it.
+    pub(in crate::shell) fn edit_image_file(&mut self, path: std::path::PathBuf, cx: &mut Context<Self>) {
+        self.set_document(Document::Texture, cx);
+        self.paint.uv = None;
+        self.take_image(dialogs::Purpose::Replace, path, cx);
     }
 
     /// wavey: an image field's New…: the Texture Painter on a fresh canvas,

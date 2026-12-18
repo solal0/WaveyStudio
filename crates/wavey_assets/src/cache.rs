@@ -179,6 +179,48 @@ impl AssetCache {
         write_atomic(&self.native_path(relative_path), bytes)
     }
 
+    /// wavey: every downloaded asset id, in order (the Asset Manager's
+    /// Shared tab).
+    pub fn ids(&self) -> Vec<u64> {
+        let mut ids: Vec<u64> = std::fs::read_dir(self.root.join("ids"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|entry| entry.file_name().to_str()?.parse().ok())
+            .collect();
+        ids.sort_unstable();
+        ids
+    }
+
+    /// wavey: every kept `rbxasset://` file, `/`-separated, in order.
+    pub fn natives(&self) -> Vec<String> {
+        let root = self.root.join("native");
+        let mut found = Vec::new();
+        let mut stack = vec![root.clone()];
+        while let Some(dir) = stack.pop() {
+            for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+                let path = entry.path();
+                if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                    stack.push(path);
+                } else if let Ok(rel) = path.strip_prefix(&root) {
+                    found.push(rel.to_string_lossy().replace('\\', "/"));
+                }
+            }
+        }
+        found.sort();
+        found
+    }
+
+    /// wavey: where `reference`'s kept copy is on disk, when it is kept.
+    pub fn file_of(&self, reference: &AssetRef) -> Option<PathBuf> {
+        let path = match reference {
+            AssetRef::Id(id) => self.id_path(*id),
+            AssetRef::Native(path) => self.native_path(path),
+            _ => return None,
+        };
+        path.is_file().then_some(path)
+    }
+
     fn id_path(&self, id: u64) -> PathBuf {
         self.root.join("ids").join(id.to_string())
     }
@@ -306,6 +348,18 @@ mod tests {
     fn temp_dir() -> PathBuf {
         let n = COUNTER.fetch_add(1, Ordering::Relaxed);
         std::env::temp_dir().join(format!("rbx_assets_cache_test_{}_{n}", std::process::id()))
+    }
+
+    #[test]
+    fn ids_and_natives_list_what_is_kept() {
+        let cache = AssetCache::new(Some(temp_dir())).unwrap();
+        cache.put_id(20, b"x").unwrap();
+        cache.put_id(3, b"x").unwrap();
+        cache.put_native("textures/sky/a.png", b"x").unwrap();
+        assert_eq!(cache.ids(), [3, 20]);
+        assert_eq!(cache.natives(), ["textures/sky/a.png"]);
+        assert!(cache.file_of(&AssetRef::Id(3)).is_some());
+        assert!(cache.file_of(&AssetRef::Id(4)).is_none());
     }
 
     #[test]

@@ -71,6 +71,3 @@ wavey-gs-build-hide-roblox-ui = Hide Roblox's default interface
 wavey-gs-build-hide-roblox-ui-describe = No top bar, chat, player list, health bar, backpack, loading screen or escape menu, and none of their keys. CoreGui stays yours: put your own menus there or in PlayerGui.
 wavey-gs-build-hide-roblox-assets = Hide Roblox assets
 wavey-gs-build-hide-roblox-assets-describe = The project shows and ships none of Roblox’s files: asset IDs load nothing, and built-in content uses Wavey’s stand-ins. Your places keep their IDs, so turning it off brings them back. Reopen the place to see the change.
-wavey-prepublish-rule-roblox-asset = Every Roblox asset the place uses, once each. Make a copy imports it into the project and points every use at the copy, which you can then edit. Remove clears every use.
-wavey-prepublish-roblox-copy = Make a copy
-wavey-prepublish-roblox-remove = Remove
