@@ -33,6 +33,3 @@ ribbon3-anchor = Verankern
 ribbon3-flag-mixed = { $label }: nur bei einigen der ausgewählten Teile gesetzt
 # Tab Modell › Import
 ribbon3-import = Import
-ribbon3-import-model = Modell
-ribbon3-import-mesh = Mesh
-ribbon3-import-image = Bild

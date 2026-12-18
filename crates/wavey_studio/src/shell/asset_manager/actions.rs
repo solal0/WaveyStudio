@@ -51,6 +51,7 @@ pub(super) fn shared_rows(cache: &AssetCache) -> Vec<AssetRow> {
                 name,
                 kind: kind_of_file(&wavey_assets::sniff(&head)).to_owned(),
                 users: Vec::new(),
+                copy: None,
             }
         })
         .collect()
@@ -99,6 +100,33 @@ pub(in crate::shell) fn roblox_uses(dom: &WeakDom) -> Vec<RobloxUse> {
     found.into_values().collect()
 }
 
+/// The Shared tab's rows: `place`'s (with their users), then the
+/// computer's it hasn't; a Roblox file the project converted is its copy.
+pub(super) fn merged_shared(place: &[AssetRow], kept: &[AssetRow], project: &[super::ProjectRow]) -> Vec<AssetRow> {
+    let mut seen = std::collections::HashSet::new();
+    let mut rows: Vec<AssetRow> = place
+        .iter()
+        .chain(kept)
+        .filter(|row| seen.insert(row.uri.clone()))
+        .cloned()
+        .collect();
+    for file in project {
+        let Some(origin) = file.origin.as_deref() else { continue };
+        match rows.iter_mut().find(|row| super::roblox::same_roblox(&row.uri, origin)) {
+            Some(row) => row.copy = Some(file.path.clone()),
+            None => rows.push(AssetRow {
+                id: super::asset_id(origin).unwrap_or(0),
+                uri: origin.to_owned(),
+                name: file.path.rsplit('/').next().unwrap_or(&file.path).to_owned(),
+                kind: crate::shell::asset_drop::kind_name(file.kind).to_owned(),
+                users: Vec::new(),
+                copy: Some(file.path.clone()),
+            }),
+        }
+    }
+    rows
+}
+
 /// Where a content value goes on the instance a double-click makes.
 fn set_content(dom: &mut WeakDom, r: Ref, property: &str, uri: &str) {
     let _ = crate::properties::edit::commit(dom, ReflectionDatabase::shared(), r, property, uri);
@@ -127,16 +155,25 @@ impl Shell {
                     }
                     Err(err) => manager.shared_load = Load::Failed(err),
                 }
+                shell.merge_shared_rows();
                 cx.notify();
             });
         })
         .detach();
     }
 
+    /// The Shared tab's list made again from this place's Roblox files,
+    /// the computer's and the project's converted ones.
+    pub(super) fn merge_shared_rows(&mut self) {
+        let m = &mut self.asset_manager;
+        m.shared_view = merged_shared(&m.place, &m.shared, &m.project);
+    }
+
     /// A double-click: the asset in the place, as what shows it. A mesh
     /// becomes a MeshPart where the view looks, a sound a Sound and an
     /// animation an Animation in Workspace, an image a Decal on the
-    /// selected part (else an ImageLabel on screen), a video a VideoFrame.
+    /// selected part (else on a new part where the view looks), a video a
+    /// VideoFrame on screen.
     pub(super) fn insert_asset(&mut self, uri: String, kind: &str, cx: &mut Context<Self>) {
         let workspace = explorer::find_service(&self.dom, "Workspace");
         match kind {
@@ -153,19 +190,26 @@ impl Shell {
                     set_content(dom, r, property, &uri)
                 });
             }
-            "Image" | "Video" => {
+            "Image" => {
                 let part = self.selected().filter(|&r| {
                     self.dom
                         .get(r)
                         .is_some_and(|i| self.database.is_subclass_of(i.class(), "BasePart"))
                 });
-                let (class, property, parent) = match part {
-                    Some(part) if kind == "Image" => ("Decal", "Texture", Some(part)),
-                    _ if kind == "Image" => ("ImageLabel", "Image", self.screen_for_insert(cx)),
-                    _ => ("VideoFrame", "Video", self.screen_for_insert(cx)),
-                };
-                self.insert_instance_placed(class, None, parent, true, cx, move |dom, r| {
-                    set_content(dom, r, property, &uri)
+                match part {
+                    Some(part) => self.insert_instance_placed("Decal", None, Some(part), true, cx, move |dom, r| {
+                        set_content(dom, r, "Texture", &uri)
+                    }),
+                    None => self.insert_part_in_view_then("Part", None, cx, move |dom, part| {
+                        let decal = dom.new_instance("Decal", "Decal", Some(part));
+                        set_content(dom, decal, "Texture", &uri);
+                    }),
+                }
+            }
+            "Video" => {
+                let parent = self.screen_for_insert(cx);
+                self.insert_instance_placed("VideoFrame", None, parent, true, cx, move |dom, r| {
+                    set_content(dom, r, "Video", &uri)
                 });
             }
             _ => {}
@@ -230,14 +274,59 @@ impl Shell {
         cx.write_to_clipboard(ClipboardItem::new_string(uri));
     }
 
-    /// Reset to original: the Roblox file the asset was copied from, over
-    /// it again; its uses keep naming the project file.
-    pub(super) fn reset_asset_to_roblox(&mut self, path: String, origin: String, cx: &mut Context<Self>) {
+    /// Convert to Wavey asset: Wavey's file picker, open on the project's
+    /// `assets` folder, picks where Roblox file `uri` goes; the copy then
+    /// takes its place everywhere this place used it.
+    pub(super) fn convert_roblox_asset(&mut self, uri: String, cx: &mut Context<Self>) {
+        let again = uri.clone();
+        if !self.require_project(t!("wavey-assets-convert"), move |shell, cx| shell.convert_roblox_asset(again.clone(), cx), cx) {
+            return;
+        }
+        let Some(root) = wavey_project::Project::find(&self.path) else { return };
+        let assets = root.join("assets");
+        let _ = std::fs::create_dir_all(&assets);
+        let picked = crate::file_picker::prompt_for_paths_in(
+            cx,
+            gpui_kit::PathPromptOptions {
+                files: false,
+                directories: true,
+                multiple: false,
+                prompt: Some(t!("wavey-assets-convert-prompt").into()),
+            },
+            assets,
+        );
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(folders))) = picked.await else { return };
+            let Some(folder) = folders.into_iter().next() else { return };
+            let _ = this.update(cx, |shell, cx| {
+                let rel = folder.strip_prefix(&root).ok().map(|r| {
+                    r.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/")
+                });
+                match rel {
+                    Some(rel) => shell.save_roblox_asset(uri, if rel.is_empty() { "assets".into() } else { rel }, true, cx),
+                    None => {
+                        shell.output.push_warning(t!("wavey-assets-outside-project"));
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Revert to Roblox asset: the place names Roblox's file `origin`
+    /// again (fetched when needed) and the Wavey copy at `path` goes to the
+    /// project's trash.
+    pub(super) fn revert_to_roblox(&mut self, path: String, origin: String, cx: &mut Context<Self>) {
+        let Some(guid) = self.asset_manager.project.iter().find(|r| r.path == path).map(|r| r.guid.clone()) else {
+            return;
+        };
+        let copy = wavey_assets::project::uri(&guid, None);
+        self.repoint_roblox_uses(&copy, &origin, cx);
         self.project_op(
             move |open| {
-                let file = super::roblox::downloaded_file(&origin)?;
-                open.with(|project| project.replace_source(&path, &file))
-                    .map(|_| t!("wavey-assets-reset-done", path = path))
+                open.with(|project| project.delete_asset(&path))
+                    .map(|_| t!("wavey-assets-reverted", id = origin))
             },
             cx,
         );

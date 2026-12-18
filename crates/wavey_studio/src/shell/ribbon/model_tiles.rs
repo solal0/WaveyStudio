@@ -235,12 +235,9 @@ impl Shell {
             .into_any_element()
     }
 
-    /// Studio's Import 3D opens the model importer; the menu bar's Mesh and
-    /// Image imports sit beside it here.
+    /// wavey: Import opens the file picker; each file is imported as what
+    /// it is (a model, a mesh, an image, a sound).
     pub(super) fn import_tiles(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let item = |label: &'static str, kind: ImportKind| {
-            menu::item(label).on_click(move |shell, cx| shell.choose_import(kind, cx))
-        };
         if crate::offline::blocked() {
             return vec![super::base_tile(
                 "ribbon-import",
@@ -251,26 +248,14 @@ impl Shell {
             .tooltip(|window, cx| super::super::tooltip::text(crate::offline::TIP, window, cx))
             .into_any_element()];
         }
-        let trigger = tile(
+        vec![tile(
             &self.ribbon_nav,
             "ribbon-import",
             IconName::Import,
             t!("ribbon3-import"),
             cx,
-        );
-        vec![menu::dropdown_in_group(
-            self,
-            MenuId::RibbonImport,
-            chrome::Trigger::new(trigger),
-            [
-                item(t!("ribbon3-import-model"), ImportKind::Model),
-                item(t!("ribbon3-import-mesh"), ImportKind::Mesh),
-                item(t!("ribbon3-import-image"), ImportKind::Image),
-            ]
-            .into_iter()
-            .collect(),
-            cx,
         )
+        .on_click(cx.listener(|shell, _, _, cx| shell.choose_import(ImportKind::Model, cx)))
         .into_any_element()]
     }
 }

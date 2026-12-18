@@ -24,20 +24,19 @@ use super::Shell;
 pub(super) enum Source {
     /// wavey: the files of the project the scene belongs to.
     Project,
+    /// wavey: the Roblox files this place uses and those downloaded on this
+    /// computer, shared by every project; one the project converted shows
+    /// as its Wavey asset.
     #[default]
-    Place,
-    /// wavey: the Roblox files downloaded on this computer, shared by every
-    /// project.
     Shared,
 }
 
 impl Source {
-    pub(super) const ALL: [Source; 3] = [Source::Project, Source::Place, Source::Shared];
+    pub(super) const ALL: [Source; 2] = [Source::Project, Source::Shared];
 
     pub(super) fn label(self) -> &'static str {
         match self {
             Source::Project => t!("assetmanager-source-project"),
-            Source::Place => t!("assetmanager-source-place"),
             Source::Shared => t!("wavey-assets-source-shared"),
         }
     }
@@ -52,8 +51,10 @@ pub(super) struct AssetRow {
     pub(super) uri: String,
     pub(super) name: String,
     pub(super) kind: String,
-    /// The instances that use it (This place only).
+    /// The instances in this place that use it.
     pub(super) users: Vec<Ref>,
+    /// wavey: the project file it was converted into, shown in its place.
+    pub(super) copy: Option<String>,
 }
 
 #[derive(Clone, Default, PartialEq, Eq, Debug)]
@@ -74,6 +75,9 @@ pub(crate) struct AssetManager {
     /// wavey: the Shared tab's rows, read when it shows.
     pub(super) shared: Vec<AssetRow>,
     pub(super) shared_load: Load,
+    /// wavey: what the Shared tab lists: this place's Roblox files, then
+    /// the computer's, each converted one as its Wavey asset.
+    pub(super) shared_view: Vec<AssetRow>,
     /// wavey: where the open row menu was asked for.
     pub(super) menu_at: Point<Pixels>,
     /// wavey: From Roblox…'s id field, while its dialog is open.
@@ -359,6 +363,7 @@ pub(super) fn place_assets(dom: &WeakDom) -> Vec<AssetRow> {
                 name: format!("{}.{property}", instance.name()),
                 kind: kind_of(property).to_owned(),
                 users: Vec::new(),
+                copy: None,
             });
             if !row.users.contains(&r) {
                 row.users.push(r);
@@ -492,29 +497,12 @@ impl Shell {
             self.asset_manager.used = Some(used_guids(&self.dom));
         }
         self.asset_manager.place = place_assets(&self.dom);
+        self.merge_shared_rows();
         self.refresh_project_files(cx);
         if self.asset_manager.source == Source::Shared {
             self.refresh_shared_assets(cx);
         }
         cx.notify();
-    }
-
-    /// A place row's click: the instances using it, selected.
-    pub(super) fn select_asset_users(&mut self, id: u64, cx: &mut Context<Self>) {
-        let users = self
-            .asset_manager
-            .place
-            .iter()
-            .find(|row| row.id == id)
-            .map(|row| row.users.clone())
-            .unwrap_or_default();
-        let users: Vec<Ref> = users
-            .into_iter()
-            .filter(|&r| self.dom.get(r).is_some())
-            .collect();
-        if !users.is_empty() {
-            self.reselect(users, cx);
-        }
     }
 
     /// wavey: Find References: everything in the scene that names the
@@ -539,7 +527,7 @@ impl Shell {
         manager.in_project = crate::wavey::project::belongs(&self.path);
         if !manager.in_project {
             if manager.source == Source::Project {
-                manager.source = Source::Place;
+                manager.source = Source::Shared;
             }
             return;
         }
@@ -564,6 +552,7 @@ impl Shell {
                         manager.project = rows;
                         manager.project_load = Load::Ready;
                         shell.asset_previews.forget_files();
+                        shell.merge_shared_rows();
                     }
                     Err(err) => manager.project_load = Load::Failed(err),
                 }

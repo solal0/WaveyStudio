@@ -18,11 +18,11 @@ wavey-account-connected-key = Connecté avec la clé « { $key } ». Les asset
 wavey-account-no-scope = Cette clé n’a pas « legacy-asset:manage » : Roblox ne livrera pas d’assets avec elle.
 
 # La question du premier lancement (`src/roblox_consent.rs`) et son réglage.
-wavey-roblox-content-title = Télécharger le contenu de Roblox ?
-wavey-roblox-content-body = Dites oui et Wavey télécharge le contenu Roblox qu’utilisent ses modèles et le jeu (ciel, matériaux, animations et sons du personnage), puis récupère une ressource Roblox par ID quand une place en utilise une ou que vous le demandez, selon les conditions d’utilisation de Roblox.
-wavey-roblox-content-later = Pas maintenant : les places affichent les remplaçants de Wavey (un ciel uni, des polices intégrées, des pièces grises, du silence). Activez les téléchargements quand vous voulez dans Paramètres › Compte.
-wavey-roblox-content-yes = Télécharger depuis Roblox
-wavey-roblox-content-no = Plus tard
+wavey-roblox-content-title = Télécharger le contenu par défaut de Roblox ?
+wavey-roblox-content-body = Pour une meilleure expérience, Wavey utilise des ressources qui appartiennent à Roblox, comme le personnage, le ciel et la plaque de base. Voulez-vous les télécharger ?
+wavey-roblox-content-later = Vous pouvez les télécharger à tout moment dans Paramètres de Studio › Compte › Contenu Roblox par défaut. Une fois téléchargées, activez Paramètres de l’expérience › Compilation › Masquer les ressources Roblox pour qu’aucune ne soit incluse dans votre jeu compilé.
+wavey-roblox-content-yes = Télécharger (recommandé)
+wavey-roblox-content-no = Ignorer
 wavey-roblox-content-setting = Autoriser les téléchargements Roblox
 wavey-roblox-content-describe = Permet à Wavey de télécharger des ressources Roblox : par ID quand une place en utilise une, et quand vous le demandez (Télécharger ci-dessous, Depuis Roblox…). Désactivé, les places affichent les remplaçants de Wavey.
 wavey-dev-tools-setting = Outils de développement en ligne
@@ -35,3 +35,8 @@ wavey-roblox-defaults-done = { $kept } fichiers sur cet ordinateur, { $failed } 
 wavey-roblox-downloads-off = Activez d’abord Autoriser les téléchargements Roblox.
 wavey-updates-setting = Rechercher les mises à jour
 wavey-updates-describe = Cherche une version plus récente de Wavey Studio dans ses publications GitHub.
+wavey-welcome-title = Bienvenue dans Wavey Studio !
+wavey-welcome-body = L’éditeur de jeux Luau pour publier vos jeux Roblox en exécutables autonomes.
+wavey-welcome-assets = Wavey n’est pas affilié à Roblox. Vous ne pouvez donc pas utiliser les ressources qui appartiennent à Roblox dans vos jeux. En créant un jeu avec Wavey, vous confirmez que ses ressources vous appartiennent ou sont libres de droits.
+wavey-welcome-license = Selon la licence de chaque ressource, vous pourrez peut-être partager votre jeu, mais pas le vendre ni le publier sur des plateformes.
+wavey-welcome-continue = Continuer

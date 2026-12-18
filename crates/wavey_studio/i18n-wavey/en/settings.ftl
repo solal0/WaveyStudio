@@ -18,11 +18,11 @@ wavey-account-connected-key = Connected with key "{ $key }". Private assets are 
 wavey-account-no-scope = This key lacks "legacy-asset:manage", so Roblox won't deliver assets with it.
 
 # The first launch's question (`src/roblox_consent.rs`), and its setting.
-wavey-roblox-content-title = Download content from Roblox?
-wavey-roblox-content-body = Say yes and Wavey downloads the Roblox content its templates and Play use (sky, materials, character animations and sounds), then fetches a Roblox asset by ID when a place uses one or you ask for it, under Roblox’s Terms of Use.
-wavey-roblox-content-later = Not now: places show Wavey’s own stand-ins (a plain sky, bundled fonts, grey parts, silence). Turn downloads on any time in Settings › Account.
-wavey-roblox-content-yes = Download from Roblox
-wavey-roblox-content-no = Not now
+wavey-roblox-content-title = Download Roblox’s default content?
+wavey-roblox-content-body = For a better experience, Wavey uses some assets Roblox owns, like the player character, the sky and the baseplate. Would you like to download them?
+wavey-roblox-content-later = You can download them any time in Studio Settings › Account › Roblox default content. Once they’re downloaded, turn on Experience Settings › Build › Hide Roblox assets to keep all of them out of your built game.
+wavey-roblox-content-yes = Download (recommended)
+wavey-roblox-content-no = Ignore
 wavey-roblox-content-setting = Allow Roblox downloads
 wavey-roblox-content-describe = Lets Wavey download Roblox assets: by ID when a place uses one, and when you ask (Download below, From Roblox…). Off, places show Wavey’s own stand-ins.
 wavey-dev-tools-setting = Online developer tools
@@ -35,3 +35,8 @@ wavey-roblox-defaults-done = { $kept } files on this computer, { $failed } could
 wavey-roblox-downloads-off = Turn on Allow Roblox downloads first.
 wavey-updates-setting = Check for updates
 wavey-updates-describe = Looks for a newer Wavey Studio on its GitHub releases.
+wavey-welcome-title = Welcome to Wavey Studio!
+wavey-welcome-body = The go-to Luau game editor for shipping your Roblox games as standalone executables.
+wavey-welcome-assets = Wavey isn’t affiliated with Roblox, so you can’t use assets Roblox owns in the games you make. By making a game with Wavey, you confirm that you own its assets or that they’re free to use.
+wavey-welcome-license = Depending on each asset’s license, you may be allowed to share your game, but not to sell it or upload it to platforms.
+wavey-welcome-continue = Continue

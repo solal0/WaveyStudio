@@ -16,6 +16,7 @@ wavey-mesh-open-file = Open…
 wavey-mesh-texture = Texture
 wavey-mesh-texture-none = None
 wavey-mesh-texture-part = The part's texture
+wavey-mesh-texture-new = New texture
 wavey-mesh-texture-file = From file…
 wavey-mesh-texture-failed = Couldn’t show that texture: { $error }
 wavey-mesh-facts = { $vertices } vertices, { $triangles } triangles, { $selected } selected

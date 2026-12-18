@@ -33,6 +33,3 @@ ribbon3-anchor = Anchor
 ribbon3-flag-mixed = { $label }: only some o’ the selected parts be set
 # Model tab › import
 ribbon3-import = Haul In
-ribbon3-import-model = Model
-ribbon3-import-mesh = Mesh
-ribbon3-import-image = Picture

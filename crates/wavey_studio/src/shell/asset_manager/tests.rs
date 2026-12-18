@@ -216,3 +216,42 @@ fn the_filter_keeps_one_kind_problems_and_unused_files() {
     let unused = Filter { unused: true, ..all };
     assert!(!unused.keeps(&mesh, Some(&used)) && unused.keeps(&broken, Some(&used)));
 }
+
+#[test]
+fn a_converted_roblox_file_takes_its_rows_place_in_shared() {
+    use super::actions::merged_shared;
+    use super::{AssetRow, ProjectRow};
+    use wavey_project::meta::{Include, Status};
+    use wavey_project::Kind;
+    let roblox = |id: u64| AssetRow {
+        id,
+        uri: format!("rbxassetid://{id}"),
+        name: format!("Asset {id}"),
+        kind: "Image".into(),
+        users: Vec::new(),
+        copy: None,
+    };
+    let copy = |path: &str, origin: &str| ProjectRow {
+        guid: "6f1d7c2a-3b9e-4a52-8d07-1c4e9b3a5f10".into(),
+        path: path.into(),
+        kind: Kind::Texture,
+        status: Status::Ok,
+        message: None,
+        facts: String::new(),
+        details: String::new(),
+        include: Include::Auto,
+        expose_source: false,
+        origin: Some(origin.into()),
+    };
+    // The place's row and the computer's of the same id are one row.
+    let rows = merged_shared(
+        &[roblox(1)],
+        &[roblox(1), roblox(2)],
+        &[copy("assets/one.png", "rbxassetid://1"), copy("assets/three.png", "rbxassetid://3")],
+    );
+    let uris: Vec<&str> = rows.iter().map(|r| r.uri.as_str()).collect();
+    assert_eq!(uris, ["rbxassetid://1", "rbxassetid://2", "rbxassetid://3"]);
+    assert_eq!(rows[0].copy.as_deref(), Some("assets/one.png"));
+    assert_eq!(rows[1].copy, None);
+    assert_eq!((rows[2].copy.as_deref(), rows[2].name.as_str()), (Some("assets/three.png"), "three.png"));
+}

@@ -1195,6 +1195,14 @@ impl Shell {
         self.take_image(dialogs::Purpose::Replace, path, cx);
     }
 
+    /// wavey: the Mesh Editor's New texture: a blank canvas in the Texture
+    /// Painter with `mesh`'s UV map over it.
+    pub(in crate::shell) fn paint_new_for_mesh(&mut self, name: String, mesh: wavey_mesh::Mesh, cx: &mut Context<Self>) {
+        self.set_document(Document::Texture, cx);
+        self.new_texture(SIDE, SIDE, cx);
+        self.take_uv_map(name, Ok((mesh, None)), cx);
+    }
+
     /// wavey: an image field's New…: the Texture Painter on a fresh canvas,
     /// over the selected MeshPart's UV map when that is what is selected.
     pub(super) fn paint_new_for_selection(&mut self, cx: &mut Context<Self>) {

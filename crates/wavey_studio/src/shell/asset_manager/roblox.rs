@@ -83,32 +83,6 @@ pub(super) fn downloaded_file(uri: &str) -> Result<PathBuf, String> {
     Ok(file)
 }
 
-/// `assets` and every folder under it, project-relative with `/`, in
-/// order, a parent before its children; `assets` alone outside a project.
-pub(super) fn asset_folders(root: Option<&Path>) -> Vec<String> {
-    let mut found = vec!["assets".to_owned()];
-    let Some(root) = root else {
-        return found;
-    };
-    let mut at = 0;
-    while at < found.len() && found.len() < 200 {
-        let mut children: Vec<String> = std::fs::read_dir(root.join(&found[at]))
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter(|entry| entry.file_type().is_ok_and(|t| t.is_dir()))
-            .map(|entry| entry.file_name().to_string_lossy().into_owned())
-            .filter(|name| !name.starts_with('.'))
-            .map(|name| format!("{}/{name}", found[at]))
-            .collect();
-        children.sort();
-        let next = at + 1;
-        found.splice(next..next, children);
-        at = next;
-    }
-    found
-}
-
 impl Shell {
     /// From Roblox…: asks for the asset's id.
     pub(super) fn open_roblox_import(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -268,24 +242,5 @@ impl Shell {
                 ))
                 .into_any_element(),
         )
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::asset_folders;
-
-    #[test]
-    fn folders_list_parents_before_children_and_skip_hidden_ones() {
-        let root = std::env::temp_dir().join(format!("wavey-asset-folders-{}", std::process::id()));
-        for dir in ["assets/b/inner", "assets/a", "assets/.hidden"] {
-            std::fs::create_dir_all(root.join(dir)).unwrap();
-        }
-        assert_eq!(
-            asset_folders(Some(&root)),
-            ["assets", "assets/a", "assets/b", "assets/b/inner"]
-        );
-        assert_eq!(asset_folders(None), ["assets"]);
-        let _ = std::fs::remove_dir_all(&root);
     }
 }

@@ -77,6 +77,37 @@ impl HomeWindow {
         )
     }
 
+    fn welcome_dialog(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let paragraph = |text: &'static str| {
+            div()
+                .pt(px(10.))
+                .text_size(px(11.5))
+                .line_height(px(17.))
+                .text_color(tokens::text2())
+                .child(text)
+        };
+        let body = div()
+            .pt(px(2.))
+            .pr(px(20.))
+            .pl(px(78.))
+            .child(paragraph(t!("wavey-welcome-assets")))
+            .child(paragraph(t!("wavey-welcome-license")))
+            .into_any_element();
+        ui::dialog(
+            520.,
+            ui::dialog_glyph("sparkles", ui::accent(), tokens::accent_soft()),
+            t!("wavey-welcome-title"),
+            t!("wavey-welcome-body"),
+            Some(body),
+            vec![ui::button("welcome-continue", t!("wavey-welcome-continue"), Weight::Primary, false)
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.dialog = Some(Dialog::RobloxContent);
+                    cx.notify();
+                }))
+                .into_any_element()],
+        )
+    }
+
     fn roblox_content_dialog(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let answer = |id: &'static str, label: String, weight: Weight, on: bool| {
             ui::button(id, label, weight, false)
@@ -126,6 +157,7 @@ impl HomeWindow {
     pub(super) fn dialog_view(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let dialog = self.dialog.as_ref()?;
         Some(match dialog {
+            Dialog::Welcome => self.welcome_dialog(cx).into_any_element(),
             Dialog::RobloxContent => self.roblox_content_dialog(cx).into_any_element(),
             Dialog::DeleteTemplate { template, error } => self
                 .delete_template_dialog(template, error.as_deref(), cx)

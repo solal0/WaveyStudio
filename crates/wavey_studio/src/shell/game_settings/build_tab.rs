@@ -135,8 +135,6 @@ pub(super) enum Flag {
     VoiceChat,
     HideRobloxUi,
     HideRobloxAssets,
-    /// wavey: Roblox content's terms box.
-    RobloxTerms,
 }
 
 impl Flag {
@@ -147,7 +145,6 @@ impl Flag {
             Flag::VoiceChat => ("network", "voiceChat"),
             Flag::HideRobloxUi => ("ui", "hideRobloxDefaults"),
             Flag::HideRobloxAssets => ("roblox", "hideAssets"),
-            Flag::RobloxTerms => ("roblox", "termsAccepted"),
         }
     }
 
@@ -418,11 +415,6 @@ impl GameSettingsWindow {
                 t!("wavey-gs-build-hide-roblox-assets"),
                 t!("wavey-gs-build-hide-roblox-assets-describe"),
                 "gs-hide-roblox-assets",
-            ),
-            Flag::RobloxTerms => (
-                t!("wavey-gs-roblox-accept"),
-                t!("wavey-gs-roblox-accept-describe"),
-                "gs-roblox-terms-flag",
             ),
         };
         row(

@@ -33,6 +33,3 @@ ribbon3-anchor = Eoriañ
 ribbon3-flag-mixed = { $label }: lod eus ar pezhioù diuzet hepken a zo arventennet
 # Ivinell Patrom › enporzhiañ
 ribbon3-import = Enporzhiañ
-ribbon3-import-model = Patrom
-ribbon3-import-mesh = Mesh
-ribbon3-import-image = Skeudenn

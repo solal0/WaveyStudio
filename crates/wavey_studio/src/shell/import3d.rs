@@ -68,6 +68,7 @@ impl Shell {
             prompt: Some(
                 match kind {
                     ImportKind::Image => t!("import3d-prompt-image"),
+                    ImportKind::Model => t!("wavey-import-prompt"),
                     _ => t!("import3d-prompt-model"),
                 }
                 .into(),

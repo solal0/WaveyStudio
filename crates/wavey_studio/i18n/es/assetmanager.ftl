@@ -1,5 +1,4 @@
 # Home › Assets: the Asset Manager dock
-assetmanager-source-place = Este lugar
 assetmanager-kind-mesh = Malla
 assetmanager-kind-audio = Audio
 assetmanager-kind-animation = Animación
@@ -15,7 +14,6 @@ assetmanager-kind-plugin = Plugin
 assetmanager-search = Buscar activos
 assetmanager-options = Opciones del Administrador de activos
 assetmanager-refresh = Actualizar
-assetmanager-place-empty = Este lugar aún no usa ningún activo subido.
 assetmanager-no-match = Ningún activo coincide con “{ $query }”.
 assetmanager-instances-one = { $n } instancia
 assetmanager-instances-other = { $n } instancias

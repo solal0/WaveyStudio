@@ -1,5 +1,4 @@
 # Início › Ativos: o painel do Gerenciador de Ativos
-assetmanager-source-place = Este lugar
 assetmanager-kind-mesh = Malha
 assetmanager-kind-audio = Áudio
 assetmanager-kind-animation = Animação
@@ -15,7 +14,6 @@ assetmanager-kind-plugin = Plugin
 assetmanager-search = Buscar ativos
 assetmanager-options = Opções do Gerenciador de Ativos
 assetmanager-refresh = Atualizar
-assetmanager-place-empty = Este lugar ainda não usa ativos enviados.
 assetmanager-no-match = Nenhum ativo corresponde a “{ $query }”.
 assetmanager-instances-one = { $n } instância
 assetmanager-instances-other = { $n } instâncias

@@ -113,7 +113,8 @@ enum Drag {
     Orbit(Point<Pixels>),
     Pan(Point<Pixels>),
     Box { from: Point<Pixels>, to: Point<Pixels>, extend: bool },
-    Transform { from: Point<Pixels>, before: Vec<[f32; 3]>, pivot: [f32; 3], depth: f32 },
+    /// `axis`: the gizmo handle pressed, which wins over X/Y/Z.
+    Transform { from: Point<Pixels>, before: Vec<[f32; 3]>, pivot: [f32; 3], depth: f32, axis: Option<usize> },
 }
 
 #[derive(Default)]
@@ -201,6 +202,54 @@ impl MeshEdit {
             f32::from(at.x - b.origin.x) * self.ratio,
             f32::from(at.y - b.origin.y) * self.ratio,
         ]
+    }
+
+    /// The gizmo at the pivot, in window pixels: per axis a line (Move,
+    /// Scale) or a ring (Rotate), about 80 px long whatever the zoom.
+    fn gizmo(&self) -> Vec<(usize, Vec<[f32; 2]>)> {
+        let Some(pivot) = self.pivot().filter(|_| self.tool != Tool::Select) else { return Vec::new() };
+        let (w, h) = self.layout_size();
+        let o = self.bounds.get().origin;
+        let Some(c) = self.orbit.project(pivot, w, h) else { return Vec::new() };
+        let d = self.orbit.screen_delta(80.0, 0.0, c[2], h);
+        let reach = raster::dot(d, d).sqrt();
+        let at = |p: [f32; 3]| self.orbit.project(p, w, h).map(|q| [f32::from(o.x) + q[0], f32::from(o.y) + q[1]]);
+        let unit = |k: usize| {
+            let mut a = [0.0; 3];
+            a[k] = 1.0;
+            a
+        };
+        (0..3)
+            .filter_map(|k| {
+                let points: Option<Vec<_>> = if self.tool == Tool::Rotate {
+                    let (u, v) = (unit((k + 1) % 3), unit((k + 2) % 3));
+                    (0..=48)
+                        .map(|i| {
+                            let (s, c) = (i as f32 / 48.0 * std::f32::consts::TAU).sin_cos();
+                            at(raster::add(pivot, raster::add(raster::scale(u, reach * c), raster::scale(v, reach * s))))
+                        })
+                        .collect()
+                } else {
+                    [pivot, raster::add(pivot, raster::scale(unit(k), reach))].into_iter().map(at).collect()
+                };
+                points.map(|p| (k, p))
+            })
+            .collect()
+    }
+
+    /// The gizmo axis whose handle is within reach of `at`.
+    fn gizmo_hit(&self, at: Point<Pixels>) -> Option<usize> {
+        let p = [f32::from(at.x), f32::from(at.y)];
+        let mut best: Option<(f32, usize)> = None;
+        for (k, points) in self.gizmo() {
+            for pair in points.windows(2) {
+                let d = segment_distance(p, pair[0], pair[1]);
+                if d < 7.0 && best.is_none_or(|(b, _)| d < b) {
+                    best = Some((d, k));
+                }
+            }
+        }
+        best.map(|(_, k)| k)
     }
 
     /// The vertex group nearest `at` within reach and in sight.
@@ -339,6 +388,11 @@ impl Shell {
             Some(Drag::Box { from, to, .. }) => Some((*from, *to)),
             _ => None,
         };
+        let held = match &m.drag {
+            Some(Drag::Transform { axis, .. }) => axis.or(m.axis),
+            _ => m.axis,
+        };
+        let gizmo = (m.tool, m.gizmo(), held);
         let picture = m.picture.clone();
         let cursor_focus = focus.clone();
         div()
@@ -399,7 +453,10 @@ impl Shell {
             .child(
                 canvas(
                     |_, _, _| {},
-                    move |_, _, window, _| paint_overlay(&lines, &dots, &picked, marquee, window),
+                    move |_, _, window, _| {
+                        paint_overlay(&lines, &dots, &picked, marquee, window);
+                        paint_gizmo(gizmo.0, &gizmo.1, gizmo.2, window);
+                    },
                 )
                 .absolute()
                 .size_full(),
@@ -654,9 +711,30 @@ impl Shell {
             })
             .child(list)
             .child(
-                crate::launcher::ui::button("mesh-tex-file", t!("wavey-mesh-texture-file"), crate::launcher::ui::Weight::Ghost, true)
-                    .on_click(cx.listener(|shell, _, _, cx| shell.mesh_texture_file(cx))),
+                h_flex()
+                    .gap_1()
+                    .child(
+                        crate::launcher::ui::button("mesh-tex-new", t!("wavey-mesh-texture-new"), crate::launcher::ui::Weight::Ghost, true)
+                            .flex_1()
+                            .on_click(cx.listener(|shell, _, _, cx| shell.mesh_new_texture(cx))),
+                    )
+                    .child(
+                        crate::launcher::ui::button("mesh-tex-file", t!("wavey-mesh-texture-file"), crate::launcher::ui::Weight::Ghost, true)
+                            .flex_1()
+                            .on_click(cx.listener(|shell, _, _, cx| shell.mesh_texture_file(cx))),
+                    ),
             )
+    }
+
+    /// New texture: the Texture Painter, a blank canvas over this mesh's
+    /// UV map (as it is now, unsaved moves included).
+    fn mesh_new_texture(&mut self, cx: &mut Context<Self>) {
+        let Some(doc) = &self.mesh.doc else { return };
+        let name = doc.name.clone();
+        match wavey_mesh::parse(&doc.bytes()) {
+            Ok(mesh) => self.paint_new_for_mesh(name, mesh, cx),
+            Err(err) => self.mesh_status(err.to_string(), cx),
+        }
     }
 
     fn mesh_status(&mut self, text: impl Into<SharedString>, cx: &mut Context<Self>) {
@@ -671,7 +749,9 @@ impl Shell {
         if modifiers.alt {
             return self.mesh_view_press(at, modifiers.shift, cx);
         }
-        let hit = self.mesh.pick(at);
+        // A gizmo handle first: it drags the selection along its axis.
+        let handle = self.mesh.gizmo_hit(at);
+        let hit = if handle.is_some() { None } else { self.mesh.pick(at) };
         let tool = self.mesh.tool;
         let extend = modifiers.shift || modifiers.control;
         if let Some(g) = hit {
@@ -687,11 +767,12 @@ impl Shell {
         }
         // Move drags the vertex pressed; Rotate and Scale drag anywhere else
         // (a press on a vertex picks it, Shift on empty space boxes).
-        let transform = match tool {
-            Tool::Select => false,
-            Tool::Move => hit.is_some(),
-            Tool::Rotate | Tool::Scale => hit.is_none() && !modifiers.shift,
-        };
+        let transform = handle.is_some()
+            || match tool {
+                Tool::Select => false,
+                Tool::Move => hit.is_some(),
+                Tool::Rotate | Tool::Scale => hit.is_none() && !modifiers.shift,
+            };
         self.mesh.drag = match self.mesh.pivot().filter(|_| transform) {
             Some(pivot) => {
                 let (_, h) = self.mesh.layout_size();
@@ -701,7 +782,7 @@ impl Shell {
                     .project(pivot, 1.0, h)
                     .map_or(self.mesh.orbit.distance, |p| p[2]);
                 let before = self.mesh.doc.as_ref().map(Doc::positions).unwrap_or_default();
-                Some(Drag::Transform { from: at, before, pivot, depth })
+                Some(Drag::Transform { from: at, before, pivot, depth, axis: handle })
             }
             None if hit.is_none() => Some(Drag::Box { from: at, to: at, extend }),
             None => None,
@@ -731,13 +812,13 @@ impl Shell {
                 m.stale = true;
             }
             Some(Drag::Box { to, .. }) => *to = at,
-            Some(Drag::Transform { from, before, pivot, depth }) => {
+            Some(Drag::Transform { from, before, pivot, depth, axis }) => {
                 let d = at - *from;
                 let (dx, dy) = (f32::from(d.x), f32::from(d.y));
                 let (pivot, depth) = (*pivot, *depth);
                 let before = before.clone();
                 let tool = m.tool;
-                let axis = m.axis.map(|k| {
+                let axis = axis.or(m.axis).map(|k| {
                     let mut a = [0.0; 3];
                     a[k] = 1.0;
                     a
@@ -1257,6 +1338,46 @@ impl Shell {
     }
 }
 
+/// How far `p` is from the segment `a`-`b`.
+fn segment_distance(p: [f32; 2], a: [f32; 2], b: [f32; 2]) -> f32 {
+    let (ab, ap) = ([b[0] - a[0], b[1] - a[1]], [p[0] - a[0], p[1] - a[1]]);
+    let len2 = ab[0] * ab[0] + ab[1] * ab[1];
+    let t = if len2 < 1e-6 { 0.0 } else { ((ap[0] * ab[0] + ap[1] * ab[1]) / len2).clamp(0.0, 1.0) };
+    let (dx, dy) = (ap[0] - ab[0] * t, ap[1] - ab[1] * t);
+    (dx * dx + dy * dy).sqrt()
+}
+
+/// The gizmo: X red, Y green, Z blue, the axis held yellow; Move's lines
+/// end in an arrow, Scale's in a square.
+fn paint_gizmo(tool: Tool, axes: &[(usize, Vec<[f32; 2]>)], held: Option<usize>, window: &mut Window) {
+    const COLORS: [u32; 3] = [0xe5484d, 0x46c35a, 0x3e8ef7];
+    for (k, points) in axes {
+        let color = if held == Some(*k) { rgb(0xffd23f) } else { rgb(COLORS[*k]) };
+        let mut builder = PathBuilder::stroke(px(2.));
+        builder.move_to(point(px(points[0][0]), px(points[0][1])));
+        for p in &points[1..] {
+            builder.line_to(point(px(p[0]), px(p[1])));
+        }
+        let (Some(a), Some(b)) = (points.first(), points.last()) else { continue };
+        if tool == Tool::Move {
+            // Two barbs back from the tip.
+            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+            let len = (dx * dx + dy * dy).sqrt().max(1e-3);
+            let (ux, uy) = (dx / len * 9.0, dy / len * 9.0);
+            for (sx, sy) in [(-uy * 0.5, ux * 0.5), (uy * 0.5, -ux * 0.5)] {
+                builder.move_to(point(px(b[0]), px(b[1])));
+                builder.line_to(point(px(b[0] - ux + sx), px(b[1] - uy + sy)));
+            }
+        }
+        if let Ok(path) = builder.build() {
+            window.paint_path(path, color);
+        }
+        if tool == Tool::Scale {
+            window.paint_quad(gpui_kit::fill(Bounds::new(point(px(b[0] - 4.), px(b[1] - 4.)), size(px(8.), px(8.))), color));
+        }
+    }
+}
+
 fn paint_overlay(
     lines: &[[[f32; 2]; 2]],
     dots: &[[f32; 2]],
@@ -1289,5 +1410,16 @@ fn paint_overlay(
             point(a.x.max(b.x), a.y.max(b.y)),
         );
         window.paint_quad(gpui_kit::fill(bounds, rgba(0x3e8ef722)).border_widths(px(1.)).border_color(rgb(0x3e8ef7)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_press_beside_a_handle_is_measured_to_its_nearest_point() {
+        let d = super::segment_distance;
+        assert_eq!(d([5.0, 3.0], [0.0, 0.0], [10.0, 0.0]), 3.0);
+        assert_eq!(d([14.0, 3.0], [0.0, 0.0], [10.0, 0.0]), 5.0);
+        assert_eq!(d([1.0, 1.0], [2.0, 2.0], [2.0, 2.0]), 2f32.sqrt());
     }
 }

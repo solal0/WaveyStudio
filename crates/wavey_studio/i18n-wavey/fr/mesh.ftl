@@ -16,6 +16,7 @@ wavey-mesh-open-file = Ouvrir…
 wavey-mesh-texture = Texture
 wavey-mesh-texture-none = Aucune
 wavey-mesh-texture-part = La texture de la pièce
+wavey-mesh-texture-new = Nouvelle texture
 wavey-mesh-texture-file = Depuis un fichier…
 wavey-mesh-texture-failed = Impossible d’afficher cette texture : { $error }
 wavey-mesh-facts = { $vertices } sommets, { $triangles } triangles, { $selected } sélectionnés

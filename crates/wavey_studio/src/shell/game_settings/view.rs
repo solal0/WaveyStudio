@@ -60,7 +60,7 @@ impl GameSettingsWindow {
             .border_color(tokens::border())
             .p(px(10.))
             .gap(px(2.))
-            .children(Tab::ALL.iter().enumerate().filter(|(_, &tab)| tab != Tab::Roblox || self.shows_roblox_tab()).map(|(i, &tab)| {
+            .children(Tab::ALL.iter().enumerate().map(|(i, &tab)| {
                 let selected = tab == self.tab;
                 h_flex()
                     .id(id("gs-tab", i))
@@ -94,8 +94,6 @@ impl GameSettingsWindow {
         let tab = self.tab;
         let local_rows = self.local_rows(cx);
         let build_rows = (tab == Tab::Build).then(|| self.build_rows(cx));
-        let roblox = (tab == Tab::Roblox && self.shows_roblox_tab())
-            .then(|| (self.roblox_terms_rows(cx), self.roblox_file_rows(cx)));
         let body = v_flex()
             .id("game-settings-page")
             .flex_1()
@@ -130,15 +128,6 @@ impl GameSettingsWindow {
             .when_some(build_rows, |d, rows| {
                 let (title, badge, line) = super::build_tab::section_line();
                 d.child(section(title, Some(badge), line, rows))
-            })
-            .when_some(roblox, |d, (terms, files)| {
-                d.child(section(t!("wavey-gs-roblox-terms-section"), None, "", terms))
-                    .child(section(
-                        t!("wavey-gs-roblox-files-section"),
-                        None,
-                        t!("wavey-gs-roblox-files-line"),
-                        files,
-                    ))
             });
         v_flex()
             .flex_1()

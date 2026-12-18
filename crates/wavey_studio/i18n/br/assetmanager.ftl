@@ -1,5 +1,4 @@
 # Degemer › Danvezioù: dock ar Merour danvezioù
-assetmanager-source-place = Al lec'h-mañ
 assetmanager-kind-mesh = Rouedad
 assetmanager-kind-audio = Son
 assetmanager-kind-animation = Bevaat
@@ -15,7 +14,6 @@ assetmanager-kind-plugin = Lugant
 assetmanager-search = Klask danvezioù
 assetmanager-options = Dibarzhioù ar Merour danvezioù
 assetmanager-refresh = Freskaat
-assetmanager-place-empty = N’implij al lec'h-mañ danvez pellgaset ebet c’hoazh.
 assetmanager-no-match = Danvez ebet a glot gant “{ $query }”.
 assetmanager-instances-one = { $n } elfenn
 assetmanager-instances-other = { $n } elfenn

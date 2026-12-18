@@ -33,6 +33,3 @@ ribbon3-anchor = Ancorar
 ribbon3-flag-mixed = { $label }: só algumas das partes selecionadas estão ativadas
 # Guia Modelo › importar
 ribbon3-import = Importar
-ribbon3-import-model = Modelo
-ribbon3-import-mesh = Malha
-ribbon3-import-image = Imagem
