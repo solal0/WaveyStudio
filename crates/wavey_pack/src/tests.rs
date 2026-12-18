@@ -7,6 +7,7 @@ fn game() -> Game {
         game_id: "com.example.test".into(),
         title: "Test".into(),
         version: "1.0.0".into(),
+        hide_roblox_ui: false,
     }
 }
 

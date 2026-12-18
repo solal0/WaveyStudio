@@ -104,6 +104,8 @@ struct Running {
     /// What the Remote inspector captured, shared with every test tab's
     /// dock.
     remotes: crate::shell::remote_inspector::Shared,
+    /// Game Settings › Build › Hide Roblox's default interface.
+    hide_roblox_ui: bool,
 }
 
 /// What the next run starts from after a teleport: the place it lands in
@@ -1061,6 +1063,12 @@ impl Shell {
                 break;
             }
         });
+        let hide_roblox_ui = wavey_project::Project::find(&self.path)
+            .and_then(|root| wavey_project::manifest::Manifest::load(&root.join(wavey_project::MANIFEST)).ok())
+            .is_some_and(|m| m.hides_roblox_ui());
+        if hide_roblox_ui {
+            session.hide_roblox_ui();
+        }
         self.play.live.local.running = Some(Running {
             session,
             view,
@@ -1089,6 +1097,7 @@ impl Shell {
             test_window: None,
             audible: None,
             remotes: Default::default(),
+            hide_roblox_ui,
         });
         if windowed {
             push_row(
@@ -1102,7 +1111,7 @@ impl Shell {
             cx.notify();
             return;
         }
-        if playing {
+        if playing && !hide_roblox_ui {
             let card = self.play.live.local.card.clone().unwrap_or_else(|| {
                 let name = self.path.file_stem().unwrap_or_default();
                 Arc::new(Card::new(name.to_string_lossy().into_owned(), None, None))
@@ -1865,6 +1874,7 @@ impl Shell {
             let core = run
                 .session
                 .sim_mut(run.view)
+                .filter(|_| !run.hide_roblox_ui)
                 .map(wavey_sim::Simulation::core_gui);
             self.show_player_gui(player_gui, cx);
             self.viewport.update(cx, |viewport, _| {

@@ -421,3 +421,48 @@ fn focus_lost_reads_the_typed_text_through_script_parent() {
         "{lines:?}"
     );
 }
+
+/// wavey: a game may keep its own menus in CoreGui: laid out, drawn and
+/// clicked as PlayerGui's are.
+#[test]
+fn a_screen_in_core_gui_lays_out_and_takes_clicks() {
+    let mut session = playing(
+        r#"
+local screen = script.Parent
+screen.Parent = game:GetService("CoreGui")
+task.wait()
+task.wait()
+print("pos", screen.Button.AbsolutePosition, screen.Button.AbsoluteSize)
+screen.Button.Activated:Connect(function() print("activated") end)
+"#,
+    );
+    session.run_for(0.2);
+    let first = output(&mut session);
+    assert!(
+        first.iter().any(|l| l.contains("pos 100, 42 200, 80")),
+        "{first:?}"
+    );
+    click(&mut session, 200.0, 140.0);
+    let lines = output(&mut session);
+    assert!(lines.iter().any(|l| l.ends_with("activated")), "{lines:?}");
+}
+
+/// wavey: hiding Roblox's interface turns every core GUI kind off (and the
+/// hotbar's keys with Backpack), whatever a script asks.
+#[test]
+fn hiding_roblox_s_interface_turns_the_core_gui_off() {
+    let mut session = Session::new(place(
+        r#"
+local StarterGui = game:GetService("StarterGui")
+StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, true)
+print("backpack", StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack))
+"#,
+    ))
+    .expect("the place runs");
+    session.hide_roblox_ui();
+    session.start();
+    session.join("Player1", 1, None).expect("joins");
+    session.run_for(1.0);
+    let lines = output(&mut session);
+    assert!(lines.iter().any(|l| l.ends_with("backpack false")), "{lines:?}");
+}

@@ -68,7 +68,8 @@ pub fn shows_screen(dom: &WeakDom, database: &ReflectionDatabase, referent: Ref)
     if let Some(root) = player_gui() {
         let mut up = dom.parent(referent);
         while let Some(ancestor) = up {
-            if ancestor == root {
+            // wavey: a game's own menus may live in CoreGui too.
+            if ancestor == root || dom.get(ancestor).is_some_and(|i| i.class() == "CoreGui") {
                 return true;
             }
             up = dom.parent(ancestor);

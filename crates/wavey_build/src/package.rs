@@ -28,6 +28,7 @@ pub fn game(project: &Project) -> Game {
         game_id: manifest.game_id.clone(),
         title: title(project),
         version: manifest.version.clone(),
+        hide_roblox_ui: manifest.hides_roblox_ui(),
     }
 }
 

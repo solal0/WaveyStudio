@@ -409,15 +409,23 @@ impl Simulation {
             let mut shared = self.shared.borrow_mut();
             let viewport = shared.gui.viewport;
             crate::input::set_viewport(&mut dom, viewport);
-            let root = player.and_then(|p| {
-                dom.get(p)?
+            let class_under = |parent: Option<Ref>, class: &str| {
+                dom.get(parent?)?
                     .children()
                     .iter()
                     .copied()
-                    .find(|c| dom.get(*c).is_some_and(|i| i.class() == "PlayerGui"))
-            });
-            if let Some(root) = root {
-                shared.gui.relayout(&mut dom, self.db, root);
+                    .find(|c| dom.get(*c).is_some_and(|i| i.class() == class))
+            };
+            // wavey: a game's own menus may live in CoreGui, drawn above
+            // PlayerGui (Roblox keeps CoreGui to itself).
+            if let Some(root) = class_under(player, "PlayerGui") {
+                let core = dom
+                    .root_refs()
+                    .iter()
+                    .copied()
+                    .find(|r| dom.get(*r).is_some_and(|i| i.class() == "CoreGui"));
+                let roots: Vec<Ref> = std::iter::once(root).chain(core).collect();
+                shared.gui.relayout(&mut dom, self.db, &roots);
             }
         }
         self.flush();
@@ -603,6 +611,11 @@ impl Simulation {
                 }
             }
         }
+    }
+
+    /// [`crate::Session::hide_roblox_ui`] for this client.
+    pub fn hide_roblox_ui(&mut self) {
+        self.shared.borrow_mut().gui.no_roblox_ui = true;
     }
 
     /// What the default core GUI shows now (see [`crate::gui::CoreGui`]);

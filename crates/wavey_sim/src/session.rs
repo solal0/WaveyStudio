@@ -246,6 +246,8 @@ pub struct Session {
     moving: HashSet<Ref>,
     fetcher: Option<std::sync::Arc<dyn wavey_assets::AssetFetcher>>,
     avatars: Option<std::rc::Rc<dyn crate::players::Avatars>>,
+    /// [`Session::hide_roblox_ui`].
+    no_roblox_ui: bool,
     services: Option<wavey_lua::server::Services>,
     /// Teleport GUIs players bring into this run, by user id, placed in
     /// their client's DataModel as they join.
@@ -409,6 +411,7 @@ impl Session {
             moving: HashSet::new(),
             fetcher: None,
             avatars: None,
+            no_roblox_ui: false,
             services: None,
             arriving: std::collections::HashMap::new(),
             script_timeout: None,
@@ -678,6 +681,9 @@ impl Session {
         }
         if let Some(avatars) = &self.avatars {
             sim.set_avatars(avatars.clone());
+        }
+        if self.no_roblox_ui {
+            sim.hide_roblox_ui();
         }
         let mut services = self.services.clone();
         if let Some(gui) = self.arriving.remove(&user_id) {
@@ -1293,6 +1299,16 @@ impl Session {
             client.sim.set_pacing(pacing);
         }
         self.pacing = pacing;
+    }
+
+    /// wavey: Game Settings › Build › Hide Roblox's default interface, for
+    /// every client from now on: none of Roblox's core GUI or its keys
+    /// (the hotbar's number keys). CoreGui itself stays the game's to use.
+    pub fn hide_roblox_ui(&mut self) {
+        self.no_roblox_ui = true;
+        for client in &mut self.clients {
+            client.sim.hide_roblox_ui();
+        }
     }
 
     pub fn set_fetcher(&mut self, fetcher: std::sync::Arc<dyn wavey_assets::AssetFetcher>) {

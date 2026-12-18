@@ -62,7 +62,9 @@ jobs:
         run: cargo fetch --locked
 
       - name: cargo build --release
-        run: cargo build --release -p wavey_studio --bin waveystudio -p wavey_player --bin waveyplayer
+        run: |
+          cargo build --release -p wavey_studio --bin waveystudio
+          cargo build --release -p wavey_player --bin waveyplayer
 
       # The crates' licence notices the About window points at, made the way
       # release.yml makes them.

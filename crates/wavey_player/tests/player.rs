@@ -151,6 +151,7 @@ fn a_built_game_runs_from_its_pack_alone() {
         profile: "release".into(),
         player: PathBuf::from(env!("CARGO_BIN_EXE_waveyplayer")),
         cache: Some(base.join("empty-cache")),
+        cancel: None,
     };
     let outcome = wavey_build::build(&options, &|_| {}).unwrap_or_else(|failure| {
         panic!(

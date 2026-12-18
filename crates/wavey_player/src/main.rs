@@ -1,11 +1,35 @@
 //! `waveyplayer`: see the crate documentation.
+// wavey: a built game is this program renamed; players get no console.
+#![cfg_attr(windows, windows_subsystem = "windows")]
 
 use std::process::ExitCode;
 
 use wavey_player::cli::{self, Command};
 use wavey_player::{content, game::Game, smoke, window};
 
+/// Run from a terminal, a GUI-subsystem program prints nowhere: attach to
+/// the parent's console then. Pipes a parent gave (the build's smoke test)
+/// are kept.
+#[cfg(windows)]
+fn attach_parent_console() {
+    use windows_sys::Win32::System::Console::{
+        AttachConsole, GetStdHandle, ATTACH_PARENT_PROCESS, STD_ERROR_HANDLE, STD_OUTPUT_HANDLE,
+    };
+    // SAFETY: plain Win32 calls with no pointers.
+    unsafe {
+        let has = |which| {
+            let handle = GetStdHandle(which);
+            !handle.is_null() && handle != windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE
+        };
+        if !has(STD_OUTPUT_HANDLE) && !has(STD_ERROR_HANDLE) {
+            AttachConsole(ATTACH_PARENT_PROCESS);
+        }
+    }
+}
+
 fn main() -> ExitCode {
+    #[cfg(windows)]
+    attach_parent_console();
     let args = match cli::parse(std::env::args().skip(1)) {
         Ok(args) => args,
         Err(why) => {

@@ -128,27 +128,32 @@ impl Text {
     }
 }
 
-/// The page's on/off choices, under `capabilities.network`.
+/// The page's on/off choices, under `capabilities`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Flag {
     Multiplayer,
     VoiceChat,
+    HideRobloxUi,
 }
 
 impl Flag {
-    fn key(self) -> &'static str {
+    /// (section, key) under `capabilities`.
+    fn key(self) -> (&'static str, &'static str) {
         match self {
-            Flag::Multiplayer => "multiplayer",
-            Flag::VoiceChat => "voiceChat",
+            Flag::Multiplayer => ("network", "multiplayer"),
+            Flag::VoiceChat => ("network", "voiceChat"),
+            Flag::HideRobloxUi => ("ui", "hideRobloxDefaults"),
         }
     }
 
     pub(super) fn get(self, m: &Manifest) -> bool {
-        m.capabilities["network"][self.key()].as_bool() == Some(true)
+        let (section, key) = self.key();
+        m.capabilities[section][key].as_bool() == Some(true)
     }
 
     pub(super) fn set(self, m: &mut Manifest, on: bool) {
-        object(&mut m.capabilities, "network")[self.key()] = json!(on);
+        let (section, key) = self.key();
+        object(&mut m.capabilities, section)[key] = json!(on);
     }
 }
 
@@ -380,6 +385,7 @@ impl GameSettingsWindow {
             ));
         }
         rows.push(self.flag_row(project, Flag::VoiceChat, cx));
+        rows.push(self.flag_row(project, Flag::HideRobloxUi, cx));
         rows
     }
 
@@ -395,6 +401,11 @@ impl GameSettingsWindow {
                 t!("wavey-gs-build-voice"),
                 t!("wavey-gs-build-voice-describe"),
                 "gs-voice",
+            ),
+            Flag::HideRobloxUi => (
+                t!("wavey-gs-build-hide-roblox-ui"),
+                t!("wavey-gs-build-hide-roblox-ui-describe"),
+                "gs-hide-roblox-ui",
             ),
         };
         row(

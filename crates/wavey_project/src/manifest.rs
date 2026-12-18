@@ -175,6 +175,12 @@ impl Manifest {
 
     /// Reads and checks `path`. A newer format is [`Error::NewerFormat`];
     /// the caller may still open it read-only with [`Manifest::parse_any`].
+    /// Game Settings › Build › Hide Roblox's default interface: no core GUI,
+    /// chat, loading screen or escape menu in the game.
+    pub fn hides_roblox_ui(&self) -> bool {
+        self.capabilities["ui"]["hideRobloxDefaults"].as_bool() == Some(true)
+    }
+
     pub fn load(path: &Path) -> Result<Manifest, Error> {
         let manifest = Manifest::parse_any(path)?;
         if manifest.format_version > FORMAT_VERSION {

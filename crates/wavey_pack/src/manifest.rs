@@ -84,6 +84,10 @@ pub struct Game {
     pub game_id: String,
     pub title: String,
     pub version: String,
+    /// `wavey_project::Manifest::hides_roblox_ui`. Left out when false, so
+    /// older packs read the same.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hide_roblox_ui: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

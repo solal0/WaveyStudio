@@ -122,17 +122,24 @@ pub(crate) fn inside(rect: [f32; 4], p: [f32; 2]) -> bool {
 pub(crate) fn layout(
     dom: &WeakDom,
     db: &ReflectionDatabase,
-    root: Ref,
+    roots: &[Ref],
     viewport: [f32; 2],
     safe: [f32; 4],
 ) -> Vec<Laid> {
-    let mut screens: Vec<(i64, Ref)> = dom
-        .get(root)
-        .map(|i| i.children().to_vec())
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|c| is(db, dom, *c, "ScreenGui"))
-        .map(|c| (float(dom, db, c, "DisplayOrder") as i64, c))
+    // wavey: a later root's screens paint above an earlier one's (CoreGui's
+    // over PlayerGui's), whatever their DisplayOrder.
+    let mut screens: Vec<((usize, i64), Ref)> = roots
+        .iter()
+        .enumerate()
+        .flat_map(|(at, root)| {
+            dom.get(*root)
+                .map(|i| i.children().to_vec())
+                .unwrap_or_default()
+                .into_iter()
+                .map(move |c| (at, c))
+        })
+        .filter(|(_, c)| is(db, dom, *c, "ScreenGui"))
+        .map(|(at, c)| ((at, float(dom, db, c, "DisplayOrder") as i64), c))
         .collect();
     screens.sort_by_key(|(order, _)| *order);
     let window = [0.0, 0.0, viewport[0], viewport[1]];

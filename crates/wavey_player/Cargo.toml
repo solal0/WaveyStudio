@@ -36,6 +36,9 @@ serde_json = "1"
 wgpu = "30.0"
 winit = "0.30"
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Console"] }
+
 [dev-dependencies]
 # The end-to-end test builds a game with this Player as its runtime.
 wavey_build = { path = "../wavey_build" }

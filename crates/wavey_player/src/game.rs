@@ -17,6 +17,8 @@ pub struct Line {
 pub struct Game {
     pub session: Session,
     pub name: String,
+    /// The game hides Roblox's default interface (the escape menu here).
+    pub hide_roblox_ui: bool,
     frames: u64,
     /// What the local player hears, once [`Game::play_sound`] opened an
     /// output.
@@ -76,9 +78,14 @@ impl Game {
         if let Some(client) = session.sim_mut(Peer::Client(0)) {
             client.watch_view_changes();
         }
+        let hide_roblox_ui = project.as_ref().is_some_and(|p| p.hide_roblox_ui);
+        if hide_roblox_ui {
+            session.hide_roblox_ui();
+        }
         Ok(Game {
             session,
             name: name.to_owned(),
+            hide_roblox_ui,
             frames: 0,
             sound: None,
             log: crate::log::Log::default(),

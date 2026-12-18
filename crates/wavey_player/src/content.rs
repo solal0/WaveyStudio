@@ -131,6 +131,7 @@ pub fn pack_game(pack: Arc<wavey_pack::PackReader>) -> Result<(WeakDom, Project)
             content,
             data_key: game.game_id.clone(),
             name,
+            hide_roblox_ui: game.hide_roblox_ui,
         },
     ))
 }
@@ -149,6 +150,7 @@ pub fn project(scene: &Path) -> Result<Option<Project>, String> {
         _mount: mount,
         data_key: project.manifest().game_id.clone(),
         name: project.manifest().name.clone(),
+        hide_roblox_ui: project.manifest().hides_roblox_ui(),
     }))
 }
 
@@ -158,6 +160,8 @@ pub struct Project {
     pub name: String,
     /// What the game's per-user folders are named for: its `gameId`.
     pub data_key: String,
+    /// No escape menu: Escape is the game's.
+    pub hide_roblox_ui: bool,
     _mount: wavey_assets::project::Mount,
 }
 

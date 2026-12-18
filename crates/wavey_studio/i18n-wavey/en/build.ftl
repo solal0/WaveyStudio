@@ -67,3 +67,5 @@ wavey-assets-filter-unused = Unused in this scene
 wavey-assets-import = Import…
 wavey-assets-open-folder = Open folder
 wavey-assets-import-prompt = Import into the project
+wavey-gs-build-hide-roblox-ui = Hide Roblox's default interface
+wavey-gs-build-hide-roblox-ui-describe = No top bar, chat, player list, health bar, backpack, loading screen or escape menu, and none of their keys. CoreGui stays yours: put your own menus there or in PlayerGui.

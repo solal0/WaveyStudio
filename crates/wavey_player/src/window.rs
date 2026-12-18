@@ -393,7 +393,7 @@ impl ApplicationHandler for App {
                     }
                     return;
                 }
-                if code == KeyCode::Escape {
+                if code == KeyCode::Escape && !self.game.hide_roblox_ui {
                     if down && !event.repeat {
                         self.set_menu(true);
                     }

@@ -211,6 +211,9 @@ pub struct Gui {
     /// takes that, not the US character of each key.
     text_input: bool,
     disabled: HashSet<&'static str>,
+    /// wavey: the game hides Roblox's interface: every core GUI kind reads
+    /// off, whatever `SetCoreGuiEnabled` says.
+    pub(crate) no_roblox_ui: bool,
     core: HashMap<String, Arg>,
     topbar: f64,
     /// `SendNotification`s, for the editor to show: (title, text).
@@ -243,6 +246,7 @@ impl Default for Gui {
             shift: [false; 2],
             text_input: false,
             disabled: HashSet::new(),
+            no_roblox_ui: false,
             core: HashMap::new(),
             topbar: TOPBAR_TRANSPARENCY,
             notifications: Vec::new(),
@@ -359,6 +363,9 @@ impl Gui {
     }
 
     pub fn core_enabled(&self, kind: &str) -> bool {
+        if self.no_roblox_ui {
+            return false;
+        }
         match kind {
             "All" => CORE_TYPES.iter().all(|k| !self.disabled.contains(k)),
             _ => !self.disabled.contains(kind),
@@ -369,8 +376,8 @@ impl Gui {
     /// `AbsolutePosition`, `AbsoluteSize` and `AbsoluteRotation` where they
     /// changed (counted from below the top bar inset, as Roblox's are
     /// whether or not a screen ignores it: GuiRuntime `button_pos`).
-    pub(crate) fn relayout(&mut self, dom: &mut WeakDom, db: &ReflectionDatabase, root: Ref) {
-        self.laid = layout::layout(dom, db, root, self.viewport, self.safe_insets);
+    pub(crate) fn relayout(&mut self, dom: &mut WeakDom, db: &ReflectionDatabase, roots: &[Ref]) {
+        self.laid = layout::layout(dom, db, roots, self.viewport, self.safe_insets);
         for laid in &self.laid {
             let v2 = |x: f32, y: f32| Variant::Vector2(Vector2Data { x, y });
             let mut values = vec![

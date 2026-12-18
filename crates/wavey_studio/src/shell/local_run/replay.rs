@@ -228,6 +228,8 @@ impl Shell {
             test_window: None,
             audible: None,
             remotes: Default::default(),
+            // A replay shows what was recorded, core GUI included.
+            hide_roblox_ui: false,
         });
         self.properties = Properties::new(self.database.clone());
         self.rebuild_explorer(cx);
