@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Packs one release build. Every target gets Wavey Studio-<version>-<target>,
+# Packs one release build. Every target gets WaveyStudio-<version>-<target>,
 # a .zip on Windows and a .tar.gz elsewhere, with one top folder holding the
 # program (Wavey Studio.exe, a signed Wavey Studio.app, or rbxnative), the README
 # and the license notices: that's what the updater installs from
 # (`updater/release.rs`). On top of it:
 #
-# - Windows: Wavey Studio-<version>-windows-x64-setup.exe, a per-user Inno
-#   Setup installer (packaging/windows/Wavey Studio.iss).
-# - macOS: Wavey Studio-<version>-macos-arm64.dmg, the same app beside an
+# - Windows: WaveyStudio-<version>-windows-x64-setup.exe, a per-user Inno
+#   Setup installer (packaging/windows/RbxNative.iss).
+# - macOS: WaveyStudio-<version>-macos-arm64.dmg, the same app beside an
 #   Applications link, signed like the app.
-# - Linux: Wavey Studio-<version>-x86_64.AppImage (appimage.sh), and
+# - Linux: WaveyStudio-<version>-x86_64.AppImage (appimage.sh), and
 #   waveystudio-<version>-<target>.tar.gz, the program under its 0.1.0 name,
 #   because that's the only package 0.1.0's updater can find. The editor
 #   renames itself once it runs from it (`updater/compat.rs`).
@@ -24,7 +24,7 @@ bin="$3"
 mkdir -p "$4"
 out="$(cd "$4" && pwd)"
 
-name="Wavey Studio-$version-$target"
+name="WaveyStudio-$version-$target"
 work="$(mktemp -d)"
 stage="$work/$name"
 mkdir -p "$stage"
@@ -59,14 +59,14 @@ case "$target" in
     # Git Bash would rewrite the /D switches into paths.
     MSYS_NO_PATHCONV=1 "$iscc" /Q "/DVersion=$version" \
       "/DSource=$(cygpath -w "$stage")" "/DOutput=$(cygpath -w "$out")" \
-      "/DRepo=$(cygpath -w "$PWD")" "$(cygpath -w packaging/windows/Wavey Studio.iss)"
+      "/DRepo=$(cygpath -w "$PWD")" "$(cygpath -w packaging/windows/RbxNative.iss)"
     ;;
   *apple-darwin)
     app="$stage/Wavey Studio.app"
     .github/release/macos-app.sh "$bin/waveystudio" "$version" "$app"
     # Without this, macOS tar adds ._* AppleDouble files that break the seal.
     COPYFILE_DISABLE=1 tar -C "$work" -czf "$out/$name.tar.gz" "$name"
-    .github/release/macos-dmg.sh "$app" "$out/Wavey Studio-$version-macos-arm64.dmg"
+    .github/release/macos-dmg.sh "$app" "$out/WaveyStudio-$version-macos-arm64.dmg"
     ;;
   *)
     cp "$bin/waveystudio" "$stage/rbxnative"
@@ -85,7 +85,7 @@ case "$target" in
     cp "$stage/rbxnative" "$work/$legacy/waveystudio"
     tar -C "$work" -czf "$out/$legacy.tar.gz" "$legacy"
 
-    .github/release/appimage.sh "$version" "$stage" "$out/Wavey Studio-$version-x86_64.AppImage"
+    .github/release/appimage.sh "$version" "$stage" "$out/WaveyStudio-$version-x86_64.AppImage"
     ;;
 esac
 

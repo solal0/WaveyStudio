@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Wavey Studio-<version>-x86_64.AppImage from a staged Linux package
+# Builds WaveyStudio-<version>-x86_64.AppImage from a staged Linux package
 # folder (package.sh's): the program, its desktop entry, icon and MIME
 # types. It links the same system libraries as the tarball and bundles
 # none. The updater replaces the AppImage file itself (`updater/install.rs`).

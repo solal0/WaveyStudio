@@ -95,12 +95,12 @@ pub(super) fn package_name(version: &Version, target: &str) -> String {
     } else {
         "tar.gz"
     };
-    format!("Wavey Studio-{version}-{target}.{extension}")
+    format!("WaveyStudio-{version}-{target}.{extension}")
 }
 
 /// The Linux AppImage, which replaces itself whole rather than unpacking.
 pub(super) fn appimage_name(version: &Version) -> String {
-    format!("Wavey Studio-{version}-x86_64.AppImage")
+    format!("WaveyStudio-{version}-x86_64.AppImage")
 }
 
 /// `v0.2.0` or `0.2.0`.

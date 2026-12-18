@@ -71,7 +71,7 @@ function Install-WaveyStudio {
     catch { throw "Couldn't read the release from GitHub ($api): $($_.Exception.Message)" }
     $tag = $release.tag_name
     $Version = $tag.TrimStart('v')
-    $asset = "Wavey Studio-$Version-$target.zip"
+    $asset = "WaveyStudio-$Version-$target.zip"
     function Get-AssetUrl([string]$name) {
         $found = $release.assets | Where-Object { $_.name -eq $name } | Select-Object -First 1
         if (-not $found) { throw "Release $tag has no $name" }

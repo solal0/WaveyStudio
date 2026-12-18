@@ -54,12 +54,12 @@ def fit($text; $max; $more):
 def asset($pattern): [.assets[]? | select(.name | test($pattern))] | first;
 
 (.body // "" | gsub("\r"; "") | sub("^\\s+"; "") | sub("\\s+$"; "")) as $body
-| asset("^Wavey Studio-.*-windows-x64-setup\\.exe$") as $setup
-| asset("^Wavey Studio-.*-x86_64-pc-windows-msvc\\.zip$") as $winzip
-| (asset("^Wavey Studio-.*-macos-arm64\\.dmg$") // null) as $dmg
-| (if $dmg then null else asset("^Wavey Studio-.*-aarch64-apple-darwin\\.tar\\.gz$") end) as $mactar
-| asset("^Wavey Studio-.*-x86_64\\.AppImage$") as $appimage
-| (asset("^Wavey Studio-.*-x86_64-unknown-linux-gnu\\.tar\\.gz$")
+| asset("^WaveyStudio-.*-windows-x64-setup\\.exe$") as $setup
+| asset("^WaveyStudio-.*-x86_64-pc-windows-msvc\\.zip$") as $winzip
+| (asset("^WaveyStudio-.*-macos-arm64\\.dmg$") // null) as $dmg
+| (if $dmg then null else asset("^WaveyStudio-.*-aarch64-apple-darwin\\.tar\\.gz$") end) as $mactar
+| asset("^WaveyStudio-.*-x86_64\\.AppImage$") as $appimage
+| (asset("^WaveyStudio-.*-x86_64-unknown-linux-gnu\\.tar\\.gz$")
    // asset("^waveystudio-.*-x86_64-unknown-linux-gnu\\.tar\\.gz$")) as $linuxtar
 | ([
     ([link("Installer (.exe)"; $setup), link("Portable .zip"; $winzip)] | select(length > 0)

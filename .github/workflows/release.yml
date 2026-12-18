@@ -186,7 +186,7 @@ jobs:
           # release they were tested against.
           cp "$GITHUB_WORKSPACE"/packaging/install/install.{sh,ps1} ../release/
           cd ../release
-          sha256sum Wavey Studio-* waveystudio-* install.sh install.ps1 > SHA256SUMS
+          sha256sum WaveyStudio-* waveystudio-* install.sh install.ps1 > SHA256SUMS
           cat SHA256SUMS
           umask 077
           key="$RUNNER_TEMP/minisign.key"
@@ -202,7 +202,7 @@ jobs:
         working-directory: release
         run: |
           ls -l
-          for package in Wavey Studio-* waveystudio-*; do
+          for package in WaveyStudio-* waveystudio-*; do
             echo "== $package"
             case "$package" in
               *.zip) unzip -l "$package" ;;

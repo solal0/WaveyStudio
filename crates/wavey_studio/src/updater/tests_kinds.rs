@@ -21,7 +21,7 @@ fn os(path: &Path) -> Option<OsString> {
 #[test]
 fn an_appimage_is_found_only_from_inside_its_mount() {
     let dir = scratch("appimage-env");
-    let image = dir.join("Wavey Studio-0.2.0-x86_64.AppImage");
+    let image = dir.join("WaveyStudio-0.2.0-x86_64.AppImage");
     fs::write(&image, "image").unwrap();
     let mount = Path::new("/tmp/.mount_RbxNatXYZ");
     let exe = mount.join("usr/bin/rbxnative");
@@ -48,7 +48,7 @@ fn an_appimage_is_replaced_by_the_downloaded_one() {
     let image = dir.join("Wavey Studio.AppImage");
     fs::write(&image, "old").unwrap();
     let staging = install::Staging::new(&dir).unwrap();
-    let download = staging.path().join("Wavey Studio-0.2.0-x86_64.AppImage");
+    let download = staging.path().join("WaveyStudio-0.2.0-x86_64.AppImage");
     fs::write(&download, "new").unwrap();
 
     let location = Location::AppImage(image.clone());

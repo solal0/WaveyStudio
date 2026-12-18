@@ -100,7 +100,7 @@ jobs:
           echo "SHORT_SHA=$short_sha" >> "$GITHUB_ENV"
           mkdir dist
           if [ "${{ matrix.os }}" = macos ]; then
-            cp "$RUNNER_TEMP/Wavey Studio.dmg" "dist/Wavey Studio-$short_sha.dmg"
+            cp "$RUNNER_TEMP/Wavey Studio.dmg" "dist/WaveyStudio-$short_sha.dmg"
           else
             # Cargo's binary is waveystudio; it ships under the release's name.
             cp "target/release/${{ matrix.exe }}" "dist/${{ matrix.name }}"
@@ -126,6 +126,6 @@ jobs:
       # disk image keeps the app inside it whole.
       - uses: actions/upload-artifact@v4
         with:
-          name: Wavey Studio-${{ matrix.os }}-${{ env.SHORT_SHA }}
+          name: WaveyStudio-${{ matrix.os }}-${{ env.SHORT_SHA }}
           path: dist/
           if-no-files-found: error

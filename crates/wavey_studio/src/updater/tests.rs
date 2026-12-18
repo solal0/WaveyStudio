@@ -32,10 +32,10 @@ fn release(tag: &str, prerelease: bool) -> Release {
     Release::parse(&format!(
         r#"{{"tag_name":"{tag}","html_url":"https://github.com/solal0/WaveyStudio/releases/tag/{tag}",
             "prerelease":{prerelease},"draft":false,"assets":[
-            {{"name":"Wavey Studio-0.2.0-x86_64-unknown-linux-gnu.tar.gz","browser_download_url":"https://x/linux"}},
-            {{"name":"Wavey Studio-0.2.0-aarch64-apple-darwin.tar.gz","browser_download_url":"https://x/mac"}},
-            {{"name":"Wavey Studio-0.2.0-x86_64-pc-windows-msvc.zip","browser_download_url":"https://x/win"}},
-            {{"name":"Wavey Studio-0.2.0-x86_64.AppImage","browser_download_url":"https://x/appimage"}},
+            {{"name":"WaveyStudio-0.2.0-x86_64-unknown-linux-gnu.tar.gz","browser_download_url":"https://x/linux"}},
+            {{"name":"WaveyStudio-0.2.0-aarch64-apple-darwin.tar.gz","browser_download_url":"https://x/mac"}},
+            {{"name":"WaveyStudio-0.2.0-x86_64-pc-windows-msvc.zip","browser_download_url":"https://x/win"}},
+            {{"name":"WaveyStudio-0.2.0-x86_64.AppImage","browser_download_url":"https://x/appimage"}},
             {{"name":"SHA256SUMS","browser_download_url":"https://x/sums"}},
             {{"name":"SHA256SUMS.minisig","browser_download_url":"https://x/sig"}}]}}"#
     ))
@@ -95,7 +95,7 @@ fn the_package_for_each_target_is_picked_by_name() {
         .is_err());
     assert_eq!(
         release::package_name(&version, "x86_64-pc-windows-msvc"),
-        "Wavey Studio-0.2.0-x86_64-pc-windows-msvc.zip"
+        "WaveyStudio-0.2.0-x86_64-pc-windows-msvc.zip"
     );
 }
 

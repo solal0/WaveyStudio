@@ -134,7 +134,7 @@ asset_url() {
   tr ',' '\n' < "$tmp/release.json" | sed -n "s|.*\"browser_download_url\": *\"\([^\"]*/$1\)\".*|\1|p" | head -n 1
 }
 has_asset() { [ -n "$(asset_url "$1")" ]; }
-asset="Wavey Studio-$version-$target.tar.gz"
+asset="WaveyStudio-$version-$target.tar.gz"
 exe=rbxnative
 [ "$os" = macos ] && exe=Wavey Studio
 if ! has_asset "$asset"; then
