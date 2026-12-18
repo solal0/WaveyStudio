@@ -15,8 +15,8 @@ impl Shell {
         cx.notify();
     }
 
-    pub(in crate::shell) fn set_offline(&mut self, on: bool, cx: &mut Context<Self>) {
-        wavey_net::set_forced(on);
+    pub(in crate::shell) fn set_updates(&mut self, on: bool, cx: &mut Context<Self>) {
+        wavey_net::set_updates(on);
         self.save_settings();
         cx.notify();
     }

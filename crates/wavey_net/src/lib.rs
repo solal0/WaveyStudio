@@ -285,6 +285,29 @@ pub fn dev_tools() -> bool {
 
 const DEV_TOOLS_OFF: &str = "online developer tools are off (Settings › Account)";
 
+// wavey: Settings › Account › Check for updates. On by default.
+static UPDATES: AtomicBool = AtomicBool::new(true);
+
+pub fn set_updates(on: bool) {
+    UPDATES.store(on, Ordering::Relaxed);
+}
+
+pub fn updates() -> bool {
+    UPDATES.load(Ordering::Relaxed)
+}
+
+/// The updater's requests: Wavey's own GitHub releases and the storage
+/// their files redirect to.
+fn is_update_request(host: &str, path: &str) -> bool {
+    const REPO: &str = "/solal0/WaveyStudio/";
+    match host.to_ascii_lowercase().as_str() {
+        "api.github.com" => path.starts_with("/repos/solal0/WaveyStudio/releases"),
+        "github.com" => path.starts_with(REPO),
+        "objects.githubusercontent.com" | "release-assets.githubusercontent.com" => true,
+        _ => false,
+    }
+}
+
 /// The message a Roblox download refused for want of consent carries.
 const NO_CONSENT: &str = "Roblox downloads are off (Settings › Account)";
 
@@ -297,6 +320,9 @@ fn is_account_path(host: &str, path: &str) -> bool {
 
 /// Why the Wavey profile refuses `host` (and `path` on it), if it does.
 fn wavey_refusal(host: &str, path: &str) -> Option<&'static str> {
+    if updates() && is_update_request(host, path) {
+        return None;
+    }
     if DEV_HOSTS.contains(&host.to_ascii_lowercase().as_str()) {
         return (!dev_tools()).then_some(DEV_TOOLS_OFF);
     }
@@ -413,6 +439,19 @@ pub fn agent() -> Agent {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_updater_reaches_wavey_s_releases_and_nothing_else() {
+        assert_eq!(
+            wavey_refusal("api.github.com", "/repos/solal0/WaveyStudio/releases/latest"),
+            None
+        );
+        assert_eq!(
+            wavey_refusal("github.com", "/solal0/WaveyStudio/releases/download/v1/x.zip"),
+            None
+        );
+        assert!(wavey_refusal("api.github.com", "/repos/someone/else/releases").is_some());
+    }
 
     // wavey: profile tests. They read the default profile and never change it.
     #[test]

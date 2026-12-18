@@ -49,9 +49,6 @@ settingswindow3-recovery-open = Open auto-saves
 
 # Settings › Account
 settingswindow3-offline-env = On (RBX_NATIVE_OFFLINE)
-settingswindow3-offline = Offline mode
-settingswindow3-offline-detected = Roblox can’t be reached right now, so Wavey Studio is offline already. Publishing, cloud places, DataStores and the legacy Sober / Roséline Play wait for the network; Local Run and cached assets keep working.
-settingswindow3-offline-describe = Work without the network: nothing reaches Roblox or the web. Publishing, cloud places, DataStores and the legacy Sober / Roséline Play are off; Local Run and cached assets keep working.
 
 # Discord
 settingswindow3-discord-describe = Show “Editing in Wavey Studio” on your Discord profile.

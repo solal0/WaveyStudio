@@ -758,7 +758,7 @@ impl Shell {
             optimize_graph_on_open,
             // The app-wide switch, applied once at launch (`main`): a window
             // opened later must not put back the value it was booted with.
-            offline: _,
+            updates: _,
             roblox_content: _,
             dev_tools: _,
             mcp_server,
@@ -2390,7 +2390,7 @@ impl Shell {
             output_rich_text: self.output_rich_text,
             output_display: self.output_display,
             optimize_graph_on_open: self.optimize_graph_on_open,
-            offline: wavey_net::forced(),
+            updates: wavey_net::updates(),
             roblox_content: crate::roblox_consent::answer(),
             dev_tools: wavey_net::dev_tools(),
             mcp_server: self.mcp_enabled,

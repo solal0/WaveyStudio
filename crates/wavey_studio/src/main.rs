@@ -318,7 +318,9 @@ fn main() {
     // Offline mode is one switch for the whole app, kept in `wavey_net` from
     // here on: every window reads it there, and Settings › Account writes
     // it there and to disk.
-    wavey_net::set_forced(settings.offline);
+    // wavey: no Offline mode: each online feature has its own switch
+    // (RBX_NATIVE_OFFLINE still holds everything offline).
+    wavey_net::set_updates(settings.updates);
     // wavey: nothing of Roblox's is downloaded until the user says yes.
     roblox_consent::load(settings.roblox_content);
     wavey_net::set_dev_tools(settings.dev_tools);

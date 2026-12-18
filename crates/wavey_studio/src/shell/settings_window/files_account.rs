@@ -230,25 +230,19 @@ impl SettingsWindow {
             Section::new(
                 t!("wavey-settings-network"),
                 vec![{
-                    let offline = wavey_net::forced();
-                    let detected = wavey_net::status() == wavey_net::Status::Detected;
+                    let on = wavey_net::updates();
                     let control = if wavey_net::env_forced() {
                         readout(t!("settingswindow3-offline-env")).into_any_element()
                     } else {
                         toggle(
-                            "offline-mode",
-                            offline,
-                            self.set(move |shell, cx| shell.set_offline(!offline, cx)),
+                            "updates",
+                            on,
+                            self.set(move |shell, cx| shell.set_updates(!on, cx)),
                         )
                         .into_any_element()
                     };
-                    Row::new(t!("settingswindow3-offline"), control)
-                        .describe(if detected {
-                            t!("settingswindow3-offline-detected")
-                        } else {
-                            t!("settingswindow3-offline-describe")
-                        })
-                        .changed(offline, |shell, cx| shell.set_offline(false, cx))
+                    Row::new(t!("wavey-updates-setting"), control)
+                        .describe(t!("wavey-updates-describe"))
                 }, {
                     let on = wavey_net::roblox_content();
                     Row::new(

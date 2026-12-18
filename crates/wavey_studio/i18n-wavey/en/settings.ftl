@@ -33,3 +33,5 @@ wavey-roblox-defaults-download = Download
 wavey-roblox-defaults-running = Downloading…
 wavey-roblox-defaults-done = { $kept } files on this computer, { $failed } couldn’t be downloaded.
 wavey-roblox-downloads-off = Turn on Allow Roblox downloads first.
+wavey-updates-setting = Check for updates
+wavey-updates-describe = Asks Wavey’s GitHub releases for a newer Wavey Studio. Nothing else is sent.

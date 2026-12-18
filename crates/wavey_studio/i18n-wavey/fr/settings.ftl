@@ -33,3 +33,5 @@ wavey-roblox-defaults-download = Télécharger
 wavey-roblox-defaults-running = Téléchargement…
 wavey-roblox-defaults-done = { $kept } fichiers sur cet ordinateur, { $failed } n’ont pas pu être téléchargés.
 wavey-roblox-downloads-off = Activez d’abord Autoriser les téléchargements Roblox.
+wavey-updates-setting = Rechercher les mises à jour
+wavey-updates-describe = Demande aux versions GitHub de Wavey s’il existe un Wavey Studio plus récent. Rien d’autre n’est envoyé.

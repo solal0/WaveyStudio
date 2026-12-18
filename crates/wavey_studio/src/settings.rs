@@ -119,8 +119,8 @@ pub(crate) struct Settings {
     /// Whether opening a script's Graph side tidies it, rather than
     /// restoring the layout saved for it.
     pub(crate) optimize_graph_on_open: bool,
-    /// Offline mode, turned on by hand (`wavey_net::set_forced`).
-    pub(crate) offline: bool,
+    /// wavey: Settings › Account › Check for updates (`wavey_net::set_updates`).
+    pub(crate) updates: bool,
     /// The user's answer to downloading Roblox's content (`roblox_consent`):
     /// `None` until they answer the first-launch prompt.
     pub(crate) roblox_content: Option<bool>,
@@ -318,7 +318,7 @@ impl Default for Settings {
             output_rich_text: false,
             output_display: OutputDisplay::default(),
             optimize_graph_on_open: false,
-            offline: false,
+            updates: true,
             roblox_content: None,
             dev_tools: false,
             mcp_server: true,
@@ -542,10 +542,10 @@ fn load_from(path: &Path) -> Settings {
             .get("optimize_graph_on_open")
             .and_then(|v| v.as_bool())
             .unwrap_or(false),
-        offline: value
-            .get("offline")
+        updates: value
+            .get("updates")
             .and_then(|v| v.as_bool())
-            .unwrap_or(false),
+            .unwrap_or(true),
         roblox_content: value.get("roblox_content").and_then(|v| v.as_bool()),
         dev_tools: value.get("dev_tools").and_then(|v| v.as_bool()).unwrap_or(false),
         mcp_server: value
@@ -915,7 +915,7 @@ fn save_to(settings: &Settings, path: &Path) -> Result<(), SettingsError> {
     value["device_custom"] = settings.device_custom.json();
     value["device_scaling"] = settings.device_scaling.key().into();
     value["device_keyboard_layout"] = settings.device_keyboard_layout.key().into();
-    value["offline"] = settings.offline.into();
+    value["updates"] = settings.updates.into();
     value["roblox_content"] = settings.roblox_content.into();
     value["dev_tools"] = settings.dev_tools.into();
     value["recent_icons"] = settings.recent_icons.into();

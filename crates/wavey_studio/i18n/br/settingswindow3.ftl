@@ -52,9 +52,6 @@ settingswindow3-recovery-open = Digeriñ an enrolladurioù emgefreek
 
 # Arventennoù › Kont
 settingswindow3-offline-env = Enaou (RBX_NATIVE_OFFLINE)
-settingswindow3-offline = Mod ezlinenn
-settingswindow3-offline-detected = Ne c'haller ket tizhout Roblox bremañ, setu ez eo ezlinenn Wavey Studio dija. An embann, al lec'hioù er goumoulenn, an DataStores hag ar C'hoari kozh Sober / Roséline a c'hortoz ar rouedad; Local Run hag an danvezioù krubuilhet a gendalc'h da vont en-dro.
-settingswindow3-offline-describe = Labourat hep rouedad: netra ne dizh Roblox pe ar web. An embann, al lec'hioù er goumoulenn, an DataStores hag ar C'hoari kozh Sober / Roséline a zo lazhet; Local Run hag an danvezioù krubuilhet a gendalc'h da vont en-dro.
 
 # Discord
 settingswindow3-discord-describe = Diskouez “Editing in Wavey Studio” war ho profil Discord.
