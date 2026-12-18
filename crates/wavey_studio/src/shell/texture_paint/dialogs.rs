@@ -299,7 +299,7 @@ impl Shell {
 
     /// An image file from anywhere, for `purpose`.
     pub(super) fn open_image_file(&mut self, purpose: Purpose, cx: &mut Context<Self>) {
-        let prompt = cx.prompt_for_paths(PathPromptOptions {
+        let prompt = crate::file_picker::prompt_for_paths(cx, PathPromptOptions {
             files: true,
             directories: false,
             multiple: false,

@@ -210,7 +210,7 @@ impl TemplatesWindow {
 
     /// The `upload` button and the empty state's "Import .luau files…".
     pub(super) fn import(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let picked = cx.prompt_for_paths(PathPromptOptions {
+        let picked = crate::file_picker::prompt_for_paths(cx, PathPromptOptions {
             files: true,
             directories: false,
             multiple: true,

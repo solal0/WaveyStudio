@@ -224,7 +224,7 @@ impl Shell {
         }
         let last = LAST_DIRECTORY.lock().ok().and_then(|last| last.clone());
         let directory = start_directory(&self.path, last);
-        let picked = cx.prompt_for_new_path(&directory, Some(&suggested));
+        let picked = crate::file_picker::prompt_for_new_path(cx, &directory, Some(&suggested));
         cx.spawn(async move |this, cx| {
             let Ok(picked) = picked.await else {
                 return;

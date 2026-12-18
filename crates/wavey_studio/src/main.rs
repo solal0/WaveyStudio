@@ -146,6 +146,7 @@ mod discord_presence;
 mod display;
 mod dragger;
 mod explorer;
+mod file_picker;
 mod folder_colors;
 mod freeze;
 mod game_settings;

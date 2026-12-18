@@ -717,14 +717,10 @@ impl Shell {
             let p = p.clone();
             move |shell, cx| shell.request_asset_rename(p(), cx)
         }));
-        let moves = {
+        items.push(menu::item(t!("wavey-assets-move")).icon(IconName::FolderOpen).on_click({
             let p = p.clone();
-            self.folder_items(move |folder| {
-                let p = p.clone();
-                menu::item(folder.clone()).on_click(move |shell, cx| shell.move_asset_to(p(), folder.clone(), cx))
-            })
-        };
-        items.push(menu::submenu(t!("wavey-assets-move-to"), moves).icon(IconName::FolderOpen));
+            move |shell, cx| shell.move_asset(p(), cx)
+        }));
         items.push(menu::item(t!("assetmanager-duplicate")).icon(IconName::CopyPlus).on_click({
             let p = p.clone();
             move |shell, cx| shell.duplicate_asset(p(), cx)

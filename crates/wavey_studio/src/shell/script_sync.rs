@@ -116,7 +116,7 @@ impl Shell {
             self.begin_sync(root, PathBuf::from(dir), cx);
             return;
         }
-        let prompt = cx.prompt_for_paths(PathPromptOptions {
+        let prompt = crate::file_picker::prompt_for_paths(cx, PathPromptOptions {
             files: false,
             directories: true,
             multiple: false,

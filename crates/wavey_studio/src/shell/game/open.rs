@@ -20,7 +20,7 @@ impl Shell {
             let paths = std::env::split_paths(&paths).collect();
             return self.open_game_paths(paths, cx);
         }
-        let picked = cx.prompt_for_paths(PathPromptOptions {
+        let picked = crate::file_picker::prompt_for_paths(cx, PathPromptOptions {
             files: true,
             directories: false,
             multiple: true,

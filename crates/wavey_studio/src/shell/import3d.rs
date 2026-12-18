@@ -61,7 +61,7 @@ pub(crate) struct Imported {
 impl Shell {
     /// The file picker behind both Import menu items.
     pub(crate) fn choose_import(&mut self, kind: ImportKind, cx: &mut Context<Self>) {
-        let prompt = cx.prompt_for_paths(PathPromptOptions {
+        let prompt = crate::file_picker::prompt_for_paths(cx, PathPromptOptions {
             files: true,
             directories: false,
             multiple: true,

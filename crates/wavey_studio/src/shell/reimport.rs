@@ -242,7 +242,7 @@ impl Shell {
     /// Configure…: picks the file `target` reimports from, giving it an id
     /// first if it has none.
     pub(super) fn configure_reimport(&mut self, target: Ref, cx: &mut Context<Self>) {
-        let prompt = cx.prompt_for_paths(PathPromptOptions {
+        let prompt = crate::file_picker::prompt_for_paths(cx, PathPromptOptions {
             files: true,
             directories: false,
             multiple: false,

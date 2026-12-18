@@ -117,7 +117,7 @@ fn file_label(path: &Path) -> String {
 impl Shell {
     /// File › Merge Place…: asks for the common base file, then for theirs.
     pub(crate) fn open_merge_place(&mut self, cx: &mut Context<Self>) {
-        let prompt = cx.prompt_for_paths(PathPromptOptions {
+        let prompt = crate::file_picker::prompt_for_paths(cx, PathPromptOptions {
             files: true,
             directories: false,
             multiple: false,
@@ -131,7 +131,7 @@ impl Shell {
                 return;
             };
             let _ = shell.update(cx, |_, cx| {
-                let prompt = cx.prompt_for_paths(PathPromptOptions {
+                let prompt = crate::file_picker::prompt_for_paths(cx, PathPromptOptions {
                     files: true,
                     directories: false,
                     multiple: false,

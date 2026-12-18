@@ -307,7 +307,7 @@ impl GameSettingsWindow {
         let Some(root) = self.project.as_ref().map(|p| p.root().to_path_buf()) else {
             return;
         };
-        let prompt = cx.prompt_for_paths(PathPromptOptions {
+        let prompt = crate::file_picker::prompt_for_paths(cx, PathPromptOptions {
             files: true,
             directories: false,
             multiple: false,

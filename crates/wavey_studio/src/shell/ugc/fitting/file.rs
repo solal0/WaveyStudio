@@ -81,7 +81,7 @@ fn v3(v: [f32; 3]) -> Variant {
 
 impl FittingWindow {
     pub(super) fn choose_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let prompt = cx.prompt_for_paths(PathPromptOptions {
+        let prompt = crate::file_picker::prompt_for_paths(cx, PathPromptOptions {
             files: true,
             directories: false,
             multiple: false,

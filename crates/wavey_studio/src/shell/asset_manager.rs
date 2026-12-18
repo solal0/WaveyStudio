@@ -772,7 +772,7 @@ impl Shell {
 
     /// Replace…: another file's bytes, keeping the asset's identity.
     pub(super) fn replace_asset(&mut self, path: String, cx: &mut Context<Self>) {
-        let picked = cx.prompt_for_paths(gpui_kit::PathPromptOptions {
+        let picked = crate::file_picker::prompt_for_paths(cx, gpui_kit::PathPromptOptions {
             files: true,
             directories: false,
             multiple: false,
@@ -818,7 +818,7 @@ impl Shell {
         if !self.require_project(t!("wavey-assets-import-action"), Shell::choose_project_import, cx) {
             return;
         }
-        let prompt = cx.prompt_for_paths(PathPromptOptions {
+        let prompt = crate::file_picker::prompt_for_paths(cx, PathPromptOptions {
             files: true,
             directories: false,
             multiple: true,

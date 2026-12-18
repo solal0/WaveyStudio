@@ -272,7 +272,7 @@ impl Shell {
         if let Some(path) = std::env::var_os(PICK_VARIABLE) {
             return self.insert_model_files(vec![PathBuf::from(path)], parent, cx);
         }
-        let prompt = cx.prompt_for_paths(PathPromptOptions {
+        let prompt = crate::file_picker::prompt_for_paths(cx, PathPromptOptions {
             files: true,
             directories: false,
             multiple: true,

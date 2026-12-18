@@ -47,7 +47,7 @@ impl Shell {
             self.open_picked(PathBuf::from(path), cx);
             return;
         }
-        let picked = cx.prompt_for_paths(PathPromptOptions {
+        let picked = crate::file_picker::prompt_for_paths(cx, PathPromptOptions {
             files: true,
             directories: false,
             multiple: false,

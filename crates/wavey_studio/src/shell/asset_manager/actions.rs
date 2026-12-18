@@ -228,16 +228,41 @@ impl Shell {
     }
 
     /// Move to › `folder`.
-    pub(super) fn move_asset_to(&mut self, path: String, folder: String, cx: &mut Context<Self>) {
-        self.project_op(
-            move |open| {
-                let name = path.rsplit('/').next().unwrap_or(&path).to_owned();
-                let to = wavey_project::names::join(&folder, &name);
-                open.with(|project| project.move_asset(&path, &to))
-                    .map(|to| t!("assetmanager-moved", from = path, to = to))
-            },
+    /// Move…: Wavey's file picker, open on the asset's folder, picks
+    /// another folder of the project.
+    pub(super) fn move_asset(&mut self, path: String, cx: &mut Context<Self>) {
+        let Some(file) = self.asset_file(&path) else { return };
+        let start = file.parent().map(std::path::Path::to_path_buf).unwrap_or(file);
+        let picked = crate::file_picker::prompt_for_paths_in(
             cx,
+            gpui_kit::PathPromptOptions {
+                files: false,
+                directories: true,
+                multiple: false,
+                prompt: Some(t!("wavey-assets-move-prompt").into()),
+            },
+            start,
         );
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(folders))) = picked.await else { return };
+            let Some(folder) = folders.into_iter().next() else { return };
+            let _ = this.update(cx, |shell, cx| {
+                shell.project_op(
+                    move |open| {
+                        let name = path.rsplit('/').next().unwrap_or(&path).to_owned();
+                        let dest = open
+                            .project()
+                            .relative(&folder)
+                            .ok_or_else(|| t!("wavey-assets-outside-project").to_owned())?;
+                        let to = wavey_project::names::join(&dest, &name);
+                        open.with(|project| project.move_asset(&path, &to))
+                            .map(|to| t!("assetmanager-moved", from = path, to = to))
+                    },
+                    cx,
+                );
+            });
+        })
+        .detach();
     }
 
     /// Make all Wavey assets: every Roblox file the place names copied into

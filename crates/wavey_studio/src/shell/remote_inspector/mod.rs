@@ -456,7 +456,7 @@ impl Shell {
             .parent()
             .map(std::path::Path::to_path_buf)
             .unwrap_or_else(|| ".".into());
-        let picked = cx.prompt_for_new_path(&directory, Some(&name));
+        let picked = crate::file_picker::prompt_for_new_path(cx, &directory, Some(&name));
         cx.spawn(async move |this, cx| {
             let Ok(picked) = picked.await else {
                 return;

@@ -61,7 +61,7 @@ impl Shell {
         multiple: bool,
         cx: &mut Context<Self>,
     ) {
-        let picked = cx.prompt_for_paths(PathPromptOptions {
+        let picked = crate::file_picker::prompt_for_paths(cx, PathPromptOptions {
             files: true,
             directories: false,
             multiple,
@@ -105,7 +105,7 @@ impl Shell {
             .parent()
             .map(std::path::Path::to_path_buf)
             .unwrap_or_else(|| ".".into());
-        let picked = cx.prompt_for_new_path(&directory, Some(&name));
+        let picked = crate::file_picker::prompt_for_new_path(cx, &directory, Some(&name));
         cx.spawn(async move |this, cx| {
             let path = match picked.await {
                 Ok(Ok(Some(path))) => Some(path),

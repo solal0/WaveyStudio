@@ -172,7 +172,7 @@ impl Shell {
             .parent()
             .map(Path::to_path_buf)
             .unwrap_or_else(|| PathBuf::from("."));
-        let picked = cx.prompt_for_new_path(&directory, Some(&file_name));
+        let picked = crate::file_picker::prompt_for_new_path(cx, &directory, Some(&file_name));
         cx.spawn(async move |this, cx| {
             let Ok(picked) = picked.await else {
                 return;

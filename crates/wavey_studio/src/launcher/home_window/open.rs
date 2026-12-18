@@ -114,7 +114,7 @@ impl HomeWindow {
         if let Some(folder) = std::env::var_os(super::capture::FOLDER_VARIABLE) {
             return self.create_loren_in(Path::new(&folder), cx);
         }
-        let picked = cx.prompt_for_paths(PathPromptOptions {
+        let picked = crate::file_picker::prompt_for_paths(cx, PathPromptOptions {
             files: false,
             directories: true,
             multiple: false,
@@ -192,7 +192,7 @@ impl HomeWindow {
     }
 
     pub(super) fn open_file(&mut self, cx: &mut Context<Self>) {
-        let picked = cx.prompt_for_paths(PathPromptOptions {
+        let picked = crate::file_picker::prompt_for_paths(cx, PathPromptOptions {
             files: true,
             directories: false,
             multiple: false,
