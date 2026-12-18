@@ -164,7 +164,15 @@ fn add_missing_sidecars(from: &Path, to: &Path) {
             let _ = fs::copy(source, target);
         }
     }
+    // wavey: the Player runtime builds copy; it must match this editor's
+    // pack format, so it is always replaced. Nothing runs it in place.
+    let player = from.join(PLAYER);
+    if player.is_file() {
+        let _ = fs::copy(player, to.join(PLAYER));
+    }
 }
+
+const PLAYER: &str = "waveyplayer.exe";
 
 pub(super) fn clear_stale_staging(dir: &Path, older_than: std::time::Duration) {
     let Ok(entries) = fs::read_dir(dir) else {

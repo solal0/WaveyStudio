@@ -135,7 +135,7 @@ jobs:
         shell: bash
         env:
           RBX_NATIVE_RELEASE: ${{ needs.prepare.outputs.version }}
-        run: cargo build --release --locked -p wavey_studio --bin waveystudio --target "$TARGET"
+        run: cargo build --release --locked -p wavey_studio --bin waveystudio -p wavey_player --bin waveyplayer --target "$TARGET"
 
       - uses: actions/download-artifact@v4
         with:

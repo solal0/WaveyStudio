@@ -43,6 +43,7 @@ Name: "associate"; Description: "Open .rbxl and .rbxlx places with Wavey Studio"
 
 [Files]
 Source: "{#Source}\Wavey Studio.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Source}\waveyplayer.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Source}\*.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Source}\*.html"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Source}\CREDITS.md"; DestDir: "{app}"; Flags: ignoreversion

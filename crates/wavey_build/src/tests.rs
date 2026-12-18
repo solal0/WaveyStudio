@@ -153,23 +153,22 @@ fn a_broken_script_stops_the_build_and_says_where() {
 }
 
 #[test]
-fn a_placeholder_game_id_ships_only_as_a_development_build() {
+fn a_placeholder_game_id_becomes_a_permanent_one_on_the_first_build() {
     let dir = tempfile::tempdir().unwrap();
     let root = project(dir.path(), Template::Baseplate);
     let (mut project, _) = wavey_project::Project::open(&root).unwrap();
     project
         .edit_manifest(|m| m.game_id = "local.raw-game".into())
         .unwrap();
-    let failure = build(&options(&root, "release"), &|_| {}).unwrap_err();
-    assert!(failure
-        .diagnostics
-        .iter()
-        .any(|d| d.rule == "bad-gameid" && d.severity == Severity::Error));
-    let outcome = built(&root, "development");
-    assert!(outcome
-        .diagnostics
-        .iter()
-        .any(|d| d.rule == "bad-gameid" && d.severity == Severity::Warning));
+    let outcome = built(&root, "release");
+    assert!(outcome.diagnostics.iter().any(|d| d.rule == "gameid-set"));
+    let (project, _) = wavey_project::Project::open(&root).unwrap();
+    let id = project.manifest().game_id.clone();
+    assert!(id.starts_with("game.") && game_id_problem(&id).is_none(), "{id}");
+    // The next build keeps it.
+    built(&root, "release");
+    let (project, _) = wavey_project::Project::open(&root).unwrap();
+    assert_eq!(project.manifest().game_id, id);
 }
 
 #[test]

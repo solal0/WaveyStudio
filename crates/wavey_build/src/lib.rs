@@ -367,11 +367,24 @@ impl Run<'_> {
         let root = wavey_project::Project::find(&options.project).ok_or_else(|| {
             self.fail(format!("no Wavey project at {}", options.project.display()))
         })?;
-        let (project, reconciled) =
+        let (mut project, reconciled) =
             wavey_project::Project::open(&root).map_err(|err| self.fail(err.to_string()))?;
         if project.read_only() {
             return Err(self
                 .fail("the project was saved by a newer Wavey; update Wavey to build it".into()));
+        }
+        // wavey: a new project's placeholder gameId becomes a permanent one
+        // on its first build, so nobody has to know what a gameId is.
+        if project.manifest().game_id.starts_with("local.") {
+            let id = permanent_game_id(project.manifest());
+            project
+                .edit_manifest(|m| m.game_id = id.clone())
+                .map_err(|err| self.fail(err.to_string()))?;
+            self.diags.push(Diagnostic::info(
+                "gameid-set",
+                "wavey.project.json",
+                format!("gameId set to {id:?}. Players' saves are kept under it, so keep it."),
+            ));
         }
         for (path, why) in &reconciled.failed {
             self.diags
@@ -381,7 +394,7 @@ impl Run<'_> {
             .map_err(|err| self.fail(err))?;
         if !options.player.is_file() {
             return Err(self.fail(format!(
-                "the Player runtime is missing: {} (it ships beside Wavey Studio)",
+                "{} is missing. Reinstall Wavey Studio.",
                 options.player.display()
             )));
         }
@@ -392,7 +405,7 @@ impl Run<'_> {
         let game_id = &project.manifest().game_id;
         if let Some(problem) = game_id_problem(game_id) {
             let release = profile.kind == profile::Kind::Release;
-            let message = format!("gameId {game_id:?} {problem}; it names players' save folders, so set it once in Project Settings before shipping");
+            let message = format!("gameId {game_id:?} {problem}. Fix it in Game Settings › Build.");
             self.diags.push(if release {
                 Diagnostic::error("bad-gameid", "wavey.project.json", message)
             } else {
@@ -404,7 +417,7 @@ impl Run<'_> {
                 "roblox-content-missing",
                 "",
                 format!(
-                    "{} Roblox file(s) the game uses are not kept on this machine yet (first: {}); build with `wavey build --fetch` or play the game once in Studio, or it downloads them at its first run",
+                    "{} Roblox file(s) couldn't be included (first: {}). The game tries to download them when it starts.",
                     kept.missing.len(),
                     kept.missing[0]
                 ),
@@ -417,9 +430,9 @@ impl Run<'_> {
                 "roblox-content",
                 "",
                 format!(
-                    "carries {} Roblox file(s), {} KiB, so it plays offline (listed in data/game.wavepack's ROBLOX-CONTENT.txt). They are Roblox's, not yours: sharing this build shares them, under Roblox's Terms of Use. To leave them out, set the profile's contentPolicy.robloxContent to \"download\" (players then download them at first run, if they can)",
+                    "Includes {} Roblox file(s) ({} MB). They belong to Roblox: share this build privately, don't sell or publish it.",
                     kept.ids.len() + kept.native.len(),
-                    kept.bytes() / 1024
+                    kept.bytes().div_ceil(1024 * 1024)
                 ),
             ));
         }
@@ -473,8 +486,8 @@ pub fn find_player(named: Option<&Path>) -> Result<PathBuf, String> {
         .cloned()
         .ok_or_else(|| {
             format!(
-                "no Player runtime: expected {} (or pass --player)",
-                candidates[0].display()
+                "waveyplayer.exe, which every game is built from, isn't in {}. Reinstall Wavey Studio.",
+                dir.display()
             )
         })
 }
@@ -513,6 +526,21 @@ pub fn roblox_needs(
 
 /// Why `game_id` can't ship, if it can't: reverse-DNS, lower-case letters,
 /// digits, `-` and `_`, at least two parts, not the `local.` placeholder.
+/// `game.<slug>-<8 hex of projectId>`: valid reverse-DNS, unique per
+/// project, and the same every time for the same project.
+fn permanent_game_id(manifest: &wavey_project::manifest::Manifest) -> String {
+    let slug = wavey_project::names::slug(&manifest.name).replace(['.', ' '], "-");
+    let slug = if slug.is_empty() { "game".into() } else { slug };
+    let tag: String = manifest
+        .project_id
+        .chars()
+        .filter(char::is_ascii_hexdigit)
+        .take(8)
+        .collect::<String>()
+        .to_ascii_lowercase();
+    format!("game.{slug}-{tag}")
+}
+
 pub fn game_id_problem(game_id: &str) -> Option<&'static str> {
     if game_id.starts_with("local.") {
         return Some("is the placeholder a new project gets");

@@ -367,11 +367,7 @@ impl GameSettingsWindow {
                 .project_invalid
                 .iter()
                 .find(|(t, _)| *t == text)
-                .map(|(_, why)| why.clone())
-                .or_else(|| {
-                    (text == Text::GameId && project.edit.game_id.starts_with("local."))
-                        .then(|| t!("wavey-gs-build-game-id-placeholder").to_owned())
-                });
+                .map(|(_, why)| why.clone());
             if text == Text::MaxPlayers {
                 rows.push(self.flag_row(project, Flag::Multiplayer, cx));
             }

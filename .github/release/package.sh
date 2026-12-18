@@ -47,6 +47,8 @@ flatpak_id=io.github.chteau.rbx_native.Editor
 case "$target" in
   *windows*)
     cp "$bin/waveystudio.exe" "$stage/Wavey Studio.exe"
+    # Build and Build as .exe copy this runtime into the game.
+    cp "$bin/waveyplayer.exe" "$stage/waveyplayer.exe"
     # Play's network simulator loads these from beside the editor.
     .github/release/windivert.sh "$stage"
     (cd "$work" && 7z a -tzip -bso0 "$out/$name.zip" "$name")
