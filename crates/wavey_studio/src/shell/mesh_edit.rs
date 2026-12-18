@@ -982,6 +982,10 @@ impl Shell {
         cx: &mut Context<Self>,
     ) {
         self.set_document(Document::Mesh, cx);
+        // The texture list names the project's images.
+        if self.asset_manager.project.is_empty() {
+            self.refresh_project_files(cx);
+        }
         self.mesh_status(t!("wavey-mesh-loading", name = name.clone()), cx);
         let texture = part.as_ref().and_then(|(_, t)| t.clone());
         let place = self.path.clone();

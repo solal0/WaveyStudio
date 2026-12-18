@@ -164,7 +164,7 @@ impl GameSettingsWindow {
                             cx,
                         ))
                         .into_any_element(),
-                    kit::secondary_button(("gs-roblox-remove", i), "trash-2", t!("wavey-gs-roblox-remove"))
+                    kit::secondary_button(("gs-roblox-remove", i), "trash", t!("wavey-gs-roblox-remove"))
                         .on_click(self.on_shell(
                             move |shell, cx| {
                                 shell.repoint_roblox_uses(&remove, "", cx);
@@ -185,7 +185,7 @@ impl GameSettingsWindow {
                     kit::secondary_button(("gs-roblox-replace", i), "replace", t!("wavey-gs-roblox-replace"))
                         .on_click(self.on_shell(move |shell, cx| shell.replace_asset(replace.clone(), cx), cx))
                         .into_any_element(),
-                    kit::secondary_button(("gs-roblox-delete", i), "trash-2", t!("wavey-gs-roblox-delete"))
+                    kit::secondary_button(("gs-roblox-delete", i), "trash", t!("wavey-gs-roblox-delete"))
                         .on_click(self.on_shell(move |shell, cx| shell.delete_asset(delete.clone(), cx), cx))
                         .into_any_element(),
                 ],

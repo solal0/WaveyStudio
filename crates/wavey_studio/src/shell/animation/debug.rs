@@ -27,7 +27,8 @@
 //! `select=<part>` (select that part of the bound rig, as a click on it
 //! would), `document=viewport|animation|ui|texture|mesh` (switch the central document),
 //! `mesh-open` (the first MeshPart in the Mesh Editor), `mesh-select` (its
-//! upper vertices picked), `picker` (Wavey's file picker, opened),
+//! upper vertices picked), `picker` (Wavey's file picker, opened), `roblox-content` (Game Settings'
+//! Roblox content page),
 //! `texture-uv` (the first MeshPart's UV map in the Texture Painter),
 //! `layout=roblox-studio` (the docks as Roblox Studio arranges them),
 //! `theme=<id>` (switch the theme live, as Settings › Appearance does),
@@ -408,6 +409,7 @@ impl Shell {
                     }
                 }
                 "mesh-select" => self.mesh_select_some(cx),
+                "roblox-content" => self.show_roblox_content(cx),
                 "picker" => {
                     // Nothing waits for the pick: the window is what's shown.
                     drop(crate::file_picker::prompt_for_paths(
