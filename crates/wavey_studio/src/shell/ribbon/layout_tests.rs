@@ -235,7 +235,8 @@ fn a_tighter_ribbon_keeps_every_command() {
 /// fold, into one More dropdown.
 #[test]
 fn only_our_extras_fold_and_studio_s_buttons_stay_tiles() {
-    for tab in [Tab::Home, Tab::Model] {
+    {
+        let tab = Tab::Model;
         let full = groups(tab);
         let tight = compacted(tab, full.clone(), 1);
         let more: Vec<Item> = tight
@@ -264,10 +265,11 @@ fn only_our_extras_fold_and_studio_s_buttons_stay_tiles() {
         Tab::Model,
         &[Item::Group, Item::Lock, Item::SolidModeling]
     ));
-    assert!(more_free(
-        Tab::Home,
-        &[Item::Group, Item::Ungroup, Item::Lock, Item::Anchor]
-    ));
+    // wavey: Home has no More at all.
+    assert!(!compacted(Tab::Home, groups(Tab::Home), compact_levels(Tab::Home))
+        .iter()
+        .flatten()
+        .any(|item| matches!(item, Item::More(_))));
 }
 
 fn more_free(tab: Tab, items: &[Item]) -> bool {

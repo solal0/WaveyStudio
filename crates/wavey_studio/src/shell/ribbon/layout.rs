@@ -77,20 +77,13 @@ pub(in crate::shell) enum Item {
 }
 
 /// Home's own extras, the ones Studio doesn't have.
-const HOME_MORE: &[Item] = &[
-    Item::Dock(Panel::Layers),
-    Item::Dock(Panel::Loren),
-    Item::Dock(Panel::PrePublish),
-    Item::Dock(Panel::SecurityAudit),
-];
-
 /// Model's own extra, the Sun tool.
 const MODEL_MORE: &[Item] = &[Item::Sun];
 
 /// `tab`'s own extras, the ones [`compacted`] folds.
 fn extras(tab: Tab) -> &'static [Item] {
     match tab {
-        Tab::Home => HOME_MORE,
+        // wavey: Home never folds into More; narrow, it goes dense.
         Tab::Model => MODEL_MORE,
         _ => &[],
     }
