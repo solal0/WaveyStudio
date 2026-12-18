@@ -82,6 +82,10 @@ impl HomeWindow {
             ui::button(id, label, weight, false)
                 .on_click(cx.listener(move |this, _, _, cx| {
                     crate::roblox_consent::answer_and_save(on);
+                    if on {
+                        // Everything the templates and Play use, now.
+                        let _ = crate::roblox_consent::download_defaults();
+                    }
                     this.dialog = None;
                     cx.notify();
                 }))

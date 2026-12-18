@@ -43,3 +43,53 @@ pub(crate) fn answer_and_save(on: bool) {
         eprintln!("[wavey] could not save the Roblox download choice: {error}");
     }
 }
+
+/// The Roblox defaults download ([`download_defaults`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Download {
+    Idle,
+    Running,
+    Done { kept: usize, failed: usize },
+}
+
+static DOWNLOAD: std::sync::Mutex<Download> = std::sync::Mutex::new(Download::Idle);
+
+pub(crate) fn download_state() -> Download {
+    DOWNLOAD.lock().map_or(Download::Idle, |state| *state)
+}
+
+/// Downloads, on a thread, every Roblox file Wavey's templates and Play
+/// use (`wavey_build::default_roblox_seeds`) into the asset cache; what is
+/// already there is skipped. `None` when downloads are off or one is
+/// running already.
+pub(crate) fn download_defaults() -> Option<std::thread::JoinHandle<()>> {
+    if !wavey_net::roblox_content() {
+        return None;
+    }
+    {
+        let mut state = DOWNLOAD.lock().ok()?;
+        if *state == Download::Running {
+            return None;
+        }
+        *state = Download::Running;
+    }
+    Some(std::thread::spawn(|| {
+        use wavey_assets::{AssetCache, AssetResolver, NativeContent};
+        let done = AssetCache::new(None).ok().map(|cache| {
+            let native = NativeContent::new(cache.native_packages_dir());
+            let fetcher = wavey_assets::project::KeptFirst(wavey_viewer::web_fetcher());
+            let resolver = AssetResolver::new(cache, Box::new(fetcher), native);
+            wavey_sim::offline_pack::build(
+                &resolver,
+                "roblox-defaults",
+                wavey_build::default_roblox_seeds(),
+                &std::sync::atomic::AtomicBool::new(false),
+                &|_| {},
+            )
+        });
+        let (kept, failed) = done.map_or((0, 0), |m| (m.assets.len(), m.failed.len()));
+        if let Ok(mut state) = DOWNLOAD.lock() {
+            *state = Download::Done { kept, failed };
+        }
+    }))
+}

@@ -19,11 +19,17 @@ wavey-account-no-scope = Cette clé n’a pas « legacy-asset:manage » : Rob
 
 # La question du premier lancement (`src/roblox_consent.rs`) et son réglage.
 wavey-roblox-content-title = Télécharger le contenu de Roblox ?
-wavey-roblox-content-body = Wavey n’inclut aucun fichier de Roblox. Les places faites dans Roblox Studio utilisent le contenu intégré de Roblox (ciel, polices, sons, maillages et textures par défaut) et des ressources du Creator Store. Wavey peut les télécharger depuis Roblox pour vous, comme le fait Roblox Studio, et les garder sur cet ordinateur. C’est vous qui les téléchargez, selon les conditions d’utilisation de Roblox.
+wavey-roblox-content-body = Wavey n’inclut aucun fichier de Roblox. Si vous acceptez, Wavey télécharge maintenant le contenu Roblox qu’utilisent ses modèles et le mode Jouer (ciel, matériaux, animations et sons des personnages), puis ne récupère une ressource Roblox par son ID que quand une place l’utilise ou que vous le demandez. Tout reste sur cet ordinateur. C’est vous qui le téléchargez, selon les conditions d’utilisation de Roblox.
 wavey-roblox-content-later = Plus tard : Wavey ne contacte jamais Roblox et utilise ses propres remplaçants (un ciel uni, des polices fournies, des pièces grises, le silence). Vous pouvez activer les téléchargements à tout moment dans Paramètres › Compte.
 wavey-roblox-content-yes = Télécharger depuis Roblox
 wavey-roblox-content-no = Plus tard
-wavey-roblox-content-setting = Télécharger le contenu de Roblox
-wavey-roblox-content-describe = Le contenu intégré de Roblox et les ressources publiques qu’utilise une place sont téléchargés depuis Roblox et gardés sur cet ordinateur. Désactivé, Wavey ne contacte jamais Roblox et utilise ses propres remplaçants. Rouvrez une place pour voir le changement.
+wavey-roblox-content-setting = Autoriser les téléchargements Roblox
+wavey-roblox-content-describe = Permet à Wavey de récupérer une ressource Roblox par son ID quand une place l’utilise, et de télécharger du contenu Roblox quand vous le demandez (le bouton Télécharger ci-dessous, l’import d’un ID). Ce qui est téléchargé reste sur cet ordinateur. Désactivé, Wavey ne contacte jamais Roblox et les places affichent les remplaçants de Wavey.
 wavey-dev-tools-setting = Outils de développement en ligne
 wavey-dev-tools-describe = Permet à Wally de télécharger des paquets et à l’éditeur de script de télécharger les définitions de l’API Luau, depuis GitHub et le registre Wally. Rien de Roblox.
+wavey-roblox-defaults-setting = Contenu Roblox par défaut
+wavey-roblox-defaults-describe = Chaque fichier Roblox qu’utilisent les modèles de Wavey et le mode Jouer : le ciel, les matériaux, les animations et les sons des personnages. Les fichiers déjà présents sont ignorés.
+wavey-roblox-defaults-download = Télécharger
+wavey-roblox-defaults-running = Téléchargement…
+wavey-roblox-defaults-done = { $kept } fichiers sur cet ordinateur, { $failed } n’ont pas pu être téléchargés.
+wavey-roblox-downloads-off = Activez d’abord Autoriser les téléchargements Roblox.

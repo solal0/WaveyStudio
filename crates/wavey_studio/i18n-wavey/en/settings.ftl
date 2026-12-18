@@ -19,11 +19,17 @@ wavey-account-no-scope = This key lacks "legacy-asset:manage", so Roblox won't d
 
 # The first launch's question (`src/roblox_consent.rs`), and its setting.
 wavey-roblox-content-title = Download content from Roblox?
-wavey-roblox-content-body = Wavey doesn’t ship any of Roblox’s files. Places made in Roblox Studio use Roblox’s built-in content (sky, fonts, sounds, default meshes and textures) and assets from the Creator Store. Wavey can download them from Roblox for you, as Roblox Studio does, and keep them on this computer. You download them yourself, under Roblox’s Terms of Use.
+wavey-roblox-content-body = Wavey doesn’t ship any of Roblox’s files. Say yes and Wavey downloads, now, the Roblox content its templates and Play use (sky, materials, character animations and sounds), then fetches a Roblox asset by ID only when a place uses one or you ask for it. Everything stays on this computer. You download it yourself, under Roblox’s Terms of Use.
 wavey-roblox-content-later = Not now: Wavey never contacts Roblox and uses its own stand-ins (a plain sky, bundled fonts, grey parts, silence). You can turn downloads on any time in Settings › Account.
 wavey-roblox-content-yes = Download from Roblox
 wavey-roblox-content-no = Not now
-wavey-roblox-content-setting = Download content from Roblox
-wavey-roblox-content-describe = Roblox’s built-in content and the public assets a place uses are downloaded from Roblox and kept on this computer. Off, Wavey never contacts Roblox and uses its own stand-ins instead. Reopen a place to see the change.
+wavey-roblox-content-setting = Allow Roblox downloads
+wavey-roblox-content-describe = Lets Wavey fetch a Roblox asset by its ID when a place uses one, and download Roblox content when you ask it to (the Download button below, importing an asset ID). What comes down stays on this computer. Off, Wavey never contacts Roblox and places show Wavey’s own stand-ins.
 wavey-dev-tools-setting = Online developer tools
 wavey-dev-tools-describe = Lets Wally download packages and the script editor download Luau API definitions, from GitHub and the Wally registry. Nothing of Roblox's.
+wavey-roblox-defaults-setting = Roblox default content
+wavey-roblox-defaults-describe = Every Roblox file Wavey’s templates and Play use: the sky, materials, character animations and sounds. Files already on this computer are skipped.
+wavey-roblox-defaults-download = Download
+wavey-roblox-defaults-running = Downloading…
+wavey-roblox-defaults-done = { $kept } files on this computer, { $failed } couldn’t be downloaded.
+wavey-roblox-downloads-off = Turn on Allow Roblox downloads first.

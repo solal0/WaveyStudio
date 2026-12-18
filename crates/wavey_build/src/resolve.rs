@@ -144,7 +144,7 @@ pub fn resolve(project: &Project, profile: &Profile, diags: &mut Vec<Diagnostic>
         }
     }
     let roblox = if profile.carry_roblox {
-        roblox_seeds(&scenes, &refs)
+        roblox_seeds(scenes.iter().map(|s| &s.dom), &refs)
     } else {
         BTreeSet::new()
     };
@@ -255,7 +255,10 @@ const SKY: [&str; 8] = [
 /// What the game will ask Roblox's content for: what its scenes name, what
 /// every Play needs (animations, character sounds, the R15 noob), the
 /// texture packs of the materials its parts use, and the default sky.
-fn roblox_seeds(scenes: &[SceneIn], refs: &BTreeSet<AssetRef>) -> BTreeSet<AssetRef> {
+pub(crate) fn roblox_seeds<'a>(
+    scenes: impl Iterator<Item = &'a WeakDom>,
+    refs: &BTreeSet<AssetRef>,
+) -> BTreeSet<AssetRef> {
     let mut seeds: BTreeSet<AssetRef> = refs
         .iter()
         .filter(|r| matches!(r, AssetRef::Id(_) | AssetRef::Native(_)))
@@ -267,11 +270,11 @@ fn roblox_seeds(scenes: &[SceneIn], refs: &BTreeSet<AssetRef>) -> BTreeSet<Asset
     }
     seeds.extend(SKY.iter().map(|p| AssetRef::Native((*p).to_owned())));
     let database = wavey_reflection::ReflectionDatabase::shared();
-    for scene in scenes {
-        let set = material_set(&scene.dom);
+    for dom in scenes {
+        let set = material_set(dom);
         let mut names = BTreeSet::from(["Plastic".to_owned()]);
-        for r in scene.dom.all_refs() {
-            let Some(instance) = scene.dom.get(r) else {
+        for r in dom.all_refs() {
+            let Some(instance) = dom.get(r) else {
                 continue;
             };
             if let Some(&Variant::Enum(value)) = instance.properties().get("Material") {

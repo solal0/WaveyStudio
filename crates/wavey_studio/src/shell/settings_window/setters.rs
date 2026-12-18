@@ -21,6 +21,22 @@ impl Shell {
         cx.notify();
     }
 
+    /// Settings › Account › Roblox default content › Download.
+    pub(in crate::shell) fn download_roblox_defaults(&mut self, cx: &mut Context<Self>) {
+        if let Some(job) = crate::roblox_consent::download_defaults() {
+            cx.spawn(async move |this, cx| {
+                cx.background_executor()
+                    .spawn(async move {
+                        let _ = job.join();
+                    })
+                    .await;
+                let _ = this.update(cx, |_, cx| cx.notify());
+            })
+            .detach();
+        }
+        cx.notify();
+    }
+
     pub(in crate::shell) fn set_dev_tools(&mut self, on: bool, cx: &mut Context<Self>) {
         wavey_net::set_dev_tools(on);
         self.save_settings();

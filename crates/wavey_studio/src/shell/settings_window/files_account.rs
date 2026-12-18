@@ -3,6 +3,7 @@
 //! and Discord Rich Presence.
 
 use gpui_kit::component::h_flex;
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::slider::{SliderEvent, SliderState, SliderValue};
 use gpui_kit::*;
@@ -260,6 +261,29 @@ impl SettingsWindow {
                     )
                     .describe(t!("wavey-roblox-content-describe"))
                 }, {
+                    use crate::roblox_consent::Download;
+                    let on = wavey_net::roblox_content();
+                    let state = crate::roblox_consent::download_state();
+                    let ready = on && state != Download::Running;
+                    let button = secondary_button(
+                        "roblox-defaults",
+                        "download",
+                        t!("wavey-roblox-defaults-download"),
+                    )
+                    .when(ready, |b| {
+                        b.on_click(self.set(|shell, cx| shell.download_roblox_defaults(cx)))
+                    })
+                    .when(!ready, |b| b.opacity(0.4).cursor_default());
+                    let describe = match state {
+                        _ if !on => t!("wavey-roblox-downloads-off").to_owned(),
+                        Download::Idle => t!("wavey-roblox-defaults-describe").to_owned(),
+                        Download::Running => t!("wavey-roblox-defaults-running").to_owned(),
+                        Download::Done { kept, failed } => {
+                            t!("wavey-roblox-defaults-done", kept = kept, failed = failed)
+                        }
+                    };
+                    Row::new(t!("wavey-roblox-defaults-setting"), button).describe(describe)
+                }, {
                     let on = wavey_net::dev_tools();
                     Row::new(
                         t!("wavey-dev-tools-setting"),
@@ -358,6 +382,17 @@ impl SettingsWindow {
                 AccountStatus::Failed(err) => t!("wavey-account-failed", error = err),
                 _ => t!("wavey-account-describe").to_owned(),
             };
+            // wavey: the key is only ever used to download from Roblox.
+            if !wavey_net::roblox_content() {
+                return Section::new(
+                    t!("wavey-account-section"),
+                    vec![Row::new(
+                        t!("wavey-account-roblox"),
+                        div().opacity(0.4).child(control),
+                    )
+                    .describe(t!("wavey-roblox-downloads-off"))],
+                );
+            }
             Row::new(t!("wavey-account-roblox"), control).describe(describe)
         };
         Section::new(t!("wavey-account-section"), vec![row])

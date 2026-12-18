@@ -512,6 +512,21 @@ pub fn last_output(project: &Path, profile: &str) -> Option<(PathBuf, PathBuf)> 
     Some((dir, program))
 }
 
+/// wavey: every Roblox file Wavey's own templates and Play need (the
+/// first-launch download and Settings › Account's Download button).
+pub fn default_roblox_seeds() -> std::collections::BTreeSet<wavey_assets::AssetRef> {
+    let scenes: Vec<_> = wavey_project::templates::Template::ALL
+        .into_iter()
+        .map(|template| {
+            let mut scene = wavey_project::templates::plain_scene();
+            template.apply(&mut scene);
+            scene
+        })
+        .collect();
+    let refs = scenes.iter().flat_map(wavey_assets::refs::in_dom).collect();
+    resolve::roblox_seeds(scenes.iter(), &refs)
+}
+
 pub fn roblox_needs(
     options: &Options,
 ) -> Result<std::collections::BTreeSet<wavey_assets::AssetRef>, String> {

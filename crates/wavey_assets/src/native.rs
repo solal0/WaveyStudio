@@ -117,12 +117,18 @@ impl NativeContent {
 
     /// The sources tried once the CDN has failed, in order.
     fn fetch_fallback(&self, path: &str) -> Option<Fetched> {
-        self.fetch_from_sober(path)
+        // wavey: a Roblox install's files are Roblox's too; read only once
+        // the user allowed Roblox downloads.
+        let allowed =
+            wavey_net::profile() != wavey_net::Profile::Wavey || wavey_net::roblox_content();
+        allowed
+            .then(|| self.fetch_from_sober(path))
+            .flatten()
             .map(|bytes| Fetched {
                 bytes,
                 source: Source::Sober,
             })
-            .or_else(|| self.fetch_from_local_install(path))
+            .or_else(|| allowed.then(|| self.fetch_from_local_install(path)).flatten())
             // wavey: Wavey Core Content last, for a path nothing else had
             // (owner decision A-7: Roblox's own file comes first).
             .or_else(|| {

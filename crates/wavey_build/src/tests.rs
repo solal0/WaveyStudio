@@ -208,3 +208,12 @@ fn a_cancelled_build_stops_at_the_next_stage_and_keeps_the_last_good_one() {
     );
     assert!(!root.join("build/development.previous").exists());
 }
+
+#[test]
+fn the_default_download_covers_play_and_the_sky() {
+    let seeds = default_roblox_seeds();
+    assert!(seeds.len() > 20, "{}", seeds.len());
+    assert!(seeds
+        .iter()
+        .any(|r| matches!(r, wavey_assets::AssetRef::Native(p) if p.starts_with("sky/"))));
+}
