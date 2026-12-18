@@ -1,6 +1,6 @@
 # Window title and search
-argondiffwindow-title-argon = Diff Argon: { $project }
-argondiffwindow-title-merge = Fusion d’emplacement: { $name }
+argondiffwindow-title-argon = Diff Argon : { $project }
+argondiffwindow-title-merge = Fusion d’emplacement : { $name }
 argondiffwindow-search-placeholder = Filtrer les changements
 
 # Header
@@ -18,8 +18,8 @@ argondiffwindow-filter-updated = Modifiés
 argondiffwindow-filter-removed = Supprimés
 
 # Footer
-argondiffwindow-note-shared = Vue en lecture seule: la synchronisation des éléments partagés l’applique.
-argondiffwindow-note-presence = Vue en lecture seule: ces changements sont déjà dans votre emplacement.
+argondiffwindow-note-shared = Vue en lecture seule : la synchronisation des éléments partagés l’applique.
+argondiffwindow-note-presence = Vue en lecture seule : ces changements sont déjà dans votre emplacement.
 argondiffwindow-note-pending = Rien n’est appliqué tant que vous n’acceptez pas.
 argondiffwindow-close = Fermer
 argondiffwindow-cancel = Annuler
@@ -72,6 +72,6 @@ argondiffwindow-merge-count-one = { $n } conflit · non résolus : { $unresolve
 argondiffwindow-merge-count-other = { $n } conflits · non résolus : { $unresolved }
 argondiffwindow-merge-mark-resolved = Marquer comme résolu
 argondiffwindow-merge-all-resolved = Tous les conflits sont résolus.
-argondiffwindow-merge-unresolved-one = { $n } conflit non résolu: les conflits non résolus conservent votre version.
-argondiffwindow-merge-unresolved-other = { $n } conflits non résolus: les conflits non résolus conservent votre version.
+argondiffwindow-merge-unresolved-one = { $n } conflit non résolu : les conflits non résolus conservent votre version.
+argondiffwindow-merge-unresolved-other = { $n } conflits non résolus : les conflits non résolus conservent votre version.
 argondiffwindow-merge-apply = Appliquer

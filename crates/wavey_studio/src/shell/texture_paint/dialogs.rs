@@ -1068,7 +1068,7 @@ mod tests {
             taken(&dir, "Bricks", Some("jpg")),
             Some(dir.join("Bricks.jpg"))
         );
-        let rows = tree_rows(&[dir.clone()], &HashSet::from([dir.clone()]));
+        let rows = tree_rows(std::slice::from_ref(&dir), &HashSet::from([dir.clone()]));
         assert_eq!(rows, vec![(dir.clone(), 0), (dir.join("sub"), 1)]);
         let _ = std::fs::remove_dir_all(&dir);
     }

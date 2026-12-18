@@ -259,6 +259,13 @@ impl SettingsWindow {
                         ),
                     )
                     .describe(t!("wavey-roblox-content-describe"))
+                }, {
+                    let on = wavey_net::dev_tools();
+                    Row::new(
+                        t!("wavey-dev-tools-setting"),
+                        toggle("dev-tools", on, self.set(move |shell, cx| shell.set_dev_tools(!on, cx))),
+                    )
+                    .describe(t!("wavey-dev-tools-describe"))
                 }],
             ),
             self.roblox_account_section(cx),

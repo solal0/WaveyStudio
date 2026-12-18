@@ -760,6 +760,7 @@ impl Shell {
             // opened later must not put back the value it was booted with.
             offline: _,
             roblox_content: _,
+            dev_tools: _,
             mcp_server,
             increment_names,
             expand_on_select,
@@ -2391,6 +2392,7 @@ impl Shell {
             optimize_graph_on_open: self.optimize_graph_on_open,
             offline: wavey_net::forced(),
             roblox_content: crate::roblox_consent::answer(),
+            dev_tools: wavey_net::dev_tools(),
             mcp_server: self.mcp_enabled,
             increment_names: self.increment_names,
             expand_on_select: self.expand_on_select,

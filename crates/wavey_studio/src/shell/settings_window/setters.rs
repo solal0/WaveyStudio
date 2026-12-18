@@ -21,6 +21,12 @@ impl Shell {
         cx.notify();
     }
 
+    pub(in crate::shell) fn set_dev_tools(&mut self, on: bool, cx: &mut Context<Self>) {
+        wavey_net::set_dev_tools(on);
+        self.save_settings();
+        cx.notify();
+    }
+
     pub(in crate::shell) fn set_roblox_content(&mut self, on: bool, cx: &mut Context<Self>) {
         crate::roblox_consent::load(Some(on));
         self.save_settings();

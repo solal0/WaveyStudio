@@ -18,11 +18,11 @@ ribbon4-dock-watch = Espions
 ribbon4-dock-tests = Tests
 ribbon4-dock-bytecode = Bytecode
 ribbon4-dock-panel = Panneau
-ribbon4-toolbox-tooltip = Boîte à outils: insérer des éléments du Creator Store
-ribbon4-analysis-tooltip = Analyse: le panneau Script Analysis
-ribbon4-bytecode-tooltip = Bytecode: le résultat de la compilation de ce script par Luau
-ribbon4-pre-publish-tooltip = Prépublication: les points à vérifier avant de publier
-ribbon4-dock-toggle-tooltip = { $label }: afficher ou masquer le panneau { $label }
+ribbon4-toolbox-tooltip = Boîte à outils : insérer des éléments du Creator Store
+ribbon4-analysis-tooltip = Analyse : le panneau Script Analysis
+ribbon4-bytecode-tooltip = Bytecode : le résultat de la compilation de ce script par Luau
+ribbon4-pre-publish-tooltip = Prépublication : les points à vérifier avant de publier
+ribbon4-dock-toggle-tooltip = { $label } : afficher ou masquer le panneau { $label }
 # Ribbon › Script tab
 ribbon4-format = Formater
 ribbon4-format-no-script = aucun script n’est ouvert dans l’Éditeur de script
@@ -33,8 +33,8 @@ ribbon4-find-in-place = Rechercher dans l’emplacement
 ribbon4-replace-in-place = Remplacer dans l’emplacement
 # Ribbon › view toggles
 ribbon4-command = Commande
-ribbon4-command-tooltip = Commande: la Barre de commande
+ribbon4-command-tooltip = Commande : la Barre de commande
 ribbon4-show-ui = Afficher l’IU
 ribbon4-fullbright = Pleine clarté
 ribbon4-pseudo-loc = Pseudo-loc
-ribbon4-pseudo-loc-tooltip = Pseudo-localiser: afficher chaque texte d’interface allongé et accentué, et signaler ce qui ne tient plus
+ribbon4-pseudo-loc-tooltip = Pseudo-localiser : afficher chaque texte d’interface allongé et accentué, et signaler ce qui ne tient plus

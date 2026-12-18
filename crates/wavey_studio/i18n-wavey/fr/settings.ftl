@@ -25,3 +25,5 @@ wavey-roblox-content-yes = Télécharger depuis Roblox
 wavey-roblox-content-no = Plus tard
 wavey-roblox-content-setting = Télécharger le contenu de Roblox
 wavey-roblox-content-describe = Le contenu intégré de Roblox et les ressources publiques qu’utilise une place sont téléchargés depuis Roblox et gardés sur cet ordinateur. Désactivé, Wavey ne contacte jamais Roblox et utilise ses propres remplaçants. Rouvrez une place pour voir le changement.
+wavey-dev-tools-setting = Outils de développement en ligne
+wavey-dev-tools-describe = Permet à Wally de télécharger des paquets et à l’éditeur de script de télécharger les définitions de l’API Luau, depuis GitHub et le registre Wally. Rien de Roblox.

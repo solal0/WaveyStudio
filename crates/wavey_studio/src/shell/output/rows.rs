@@ -5,6 +5,7 @@ use gpui_kit::component::{h_flex, v_flex, ActiveTheme, Icon, Sizable};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 
+use crate::command_bar::Feedback;
 use crate::settings::OutputDisplay;
 use crate::tokens;
 
@@ -67,6 +68,7 @@ pub(super) fn output_row(
         None => icon,
     };
     let bare = entry.is_bare_warning();
+    let link = row_link(entry, cx);
     if show.studio {
         let label = div()
             .min_w_0()
@@ -92,6 +94,7 @@ pub(super) fn output_row(
             .when(!bare, |this| {
                 this.child(studio_suffix(entry.truncated_source().to_string()))
             })
+            .when_some(link, |this, link| this.cursor_pointer().on_click(link))
             .into_any_element();
     }
 
@@ -106,7 +109,8 @@ pub(super) fn output_row(
         // first line. The zero-width space makes the icon's box one text
         // line tall, centring it on that line as `items_center` did on a
         // single-line row.
-        .child(h_flex().flex_none().text_xs().child(icon).child("\u{200B}"));
+        .child(h_flex().flex_none().text_xs().child(icon).child("\u{200B}"))
+        .when_some(link, |this, link| this.cursor_pointer().on_click(link));
 
     if show.timestamp {
         row = row.child(
@@ -167,6 +171,32 @@ fn source_text(entry: &OutputEntry, cx: &App) -> StyledText {
 }
 
 /// A click that opens `location`'s script at its line (`Shell::play_reveal`).
+/// wavey: where clicking a plain error or warning goes: the Settings page
+/// it names ("(Settings › Account)"), or the script line it starts with
+/// (`Path.To.Script:12: ...`, opened in the place's copy).
+fn row_link(
+    entry: &OutputEntry,
+    cx: &mut Context<Shell>,
+) -> Option<impl Fn(&ClickEvent, &mut Window, &mut App) + 'static> {
+    let (Feedback::Error(text) | Feedback::Warning(text)) = &entry.feedback else {
+        return None;
+    };
+    let settings = text.contains("(Settings › Account)");
+    let location = game::parse(game::Context::LocalRun, text).location;
+    if !settings && location.is_none() {
+        return None;
+    }
+    let shell = cx.weak_entity();
+    Some(move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
+        cx.stop_propagation();
+        let _ = shell.update(cx, |shell, cx| match &location {
+            _ if settings => shell.open_settings_on("account", cx),
+            Some(location) => shell.play_reveal(game::Context::LocalRun, location, window, cx),
+            None => {}
+        });
+    })
+}
+
 fn reveal(
     context: game::Context,
     location: &game::Location,

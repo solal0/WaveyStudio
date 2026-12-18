@@ -43,9 +43,9 @@ constrainttool-universal = Cardan
 constrainttool-vector-force = Force vectorielle
 
 # Ribbon tooltips
-constrainttool-tip-active = { $kind }: { $prompt }. Esc pour arrêter
-constrainttool-tip-active-multiple = { $kind }: { $prompt } (mode contraintes multiples, M). Esc pour arrêter
-constrainttool-tip-attachment = { $kind }: cliquez sur une pièce pour en placer une
-constrainttool-tip-constraint = { $kind }: joindre deux pièces ou attaches avec cette contrainte
-constrainttool-tip-weld = { $kind }: joindre deux pièces, ou les pièces sélectionnées qui se touchent
+constrainttool-tip-active = { $kind } : { $prompt }. Esc pour arrêter
+constrainttool-tip-active-multiple = { $kind } : { $prompt } (mode contraintes multiples, M). Esc pour arrêter
+constrainttool-tip-attachment = { $kind } : cliquez sur une pièce pour en placer une
+constrainttool-tip-constraint = { $kind } : joindre deux pièces ou attaches avec cette contrainte
+constrainttool-tip-weld = { $kind } : joindre deux pièces, ou les pièces sélectionnées qui se touchent
 constrainttool-tip-kinds = { $name } : types

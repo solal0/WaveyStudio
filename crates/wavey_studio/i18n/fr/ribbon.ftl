@@ -9,11 +9,11 @@ ribbon-tab-plugins = Plugins
 
 # Avatar and UI tiles
 ribbon-avatar-settings = Paramètres
-ribbon-avatar-settings-tooltip = Paramètres d’avatar: les règles d’avatar de l’emplacement
+ribbon-avatar-settings-tooltip = Paramètres d’avatar : les règles d’avatar de l’emplacement
 ribbon-avatar-setup = Configurer
-ribbon-avatar-setup-tooltip = Configurer: créer automatiquement un rig R15 à partir d’un maillage de personnage
+ribbon-avatar-setup-tooltip = Configurer : créer automatiquement un rig R15 à partir d’un maillage de personnage
 ribbon-style-editor = Éditeur de style
-ribbon-style-editor-tooltip = Éditeur de style: les feuilles de style et les règles de l’emplacement
+ribbon-style-editor-tooltip = Éditeur de style : les feuilles de style et les règles de l’emplacement
 ribbon-gui = IU
 
 # Test › view switch and stats
@@ -43,7 +43,7 @@ ribbon-save-run = Enregistrer
 ribbon-save-run-tooltip = Enregistre la dernière exécution locale, pour la rejouer plus tard ou en CI.
 
 # Why a button is greyed
-ribbon-unavailable = { $label }: { $reason }
+ribbon-unavailable = { $label } : { $reason }
 ribbon-reason-no-test = aucun test n’est en cours
 ribbon-reason-local-run-running = une exécution locale est en cours
 ribbon-reason-local-run-already = une exécution locale est déjà en cours
@@ -80,10 +80,10 @@ ribbon-data-menu-tooltip = DataStores utilisés par les exécutions locales
 ribbon-controller = Manette
 
 # View toggles and menus
-ribbon-show-ui-hide-tooltip = Afficher l’IU: masquer les ScreenGui dessinés sur la vue 3D
-ribbon-show-ui-draw-tooltip = Afficher l’IU: dessiner à nouveau les ScreenGui sur la vue 3D
-ribbon-fullbright-off-tooltip = Pleine lumière: éclairer à nouveau la vue 3D avec le Lighting de l’emplacement
-ribbon-fullbright-on-tooltip = Pleine lumière: lumière uniforme et sans ombres, pour voir dans un emplacement sombre. Lighting n’est pas modifié
+ribbon-show-ui-hide-tooltip = Afficher l’IU : masquer les ScreenGui dessinés sur la vue 3D
+ribbon-show-ui-draw-tooltip = Afficher l’IU : dessiner à nouveau les ScreenGui sur la vue 3D
+ribbon-fullbright-off-tooltip = Pleine lumière : éclairer à nouveau la vue 3D avec le Lighting de l’emplacement
+ribbon-fullbright-on-tooltip = Pleine lumière : lumière uniforme et sans ombres, pour voir dans un emplacement sombre. Lighting n’est pas modifié
 ribbon-tooltip-with-key = { $what } ({ $key })
 ribbon-manage-templates = Gérer les modèles…
 ribbon-play-here = Jouer ici

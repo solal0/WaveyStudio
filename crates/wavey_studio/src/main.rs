@@ -321,6 +321,7 @@ fn main() {
     wavey_net::set_forced(settings.offline);
     // wavey: nothing of Roblox's is downloaded until the user says yes.
     roblox_consent::load(settings.roblox_content);
+    wavey_net::set_dev_tools(settings.dev_tools);
     // wavey: the owner's Roblox account, if they connected one (D-27).
     shell::roblox_account::load_saved_key();
     // Before anything builds the reflection database, which the cached

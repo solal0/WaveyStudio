@@ -124,6 +124,8 @@ pub(crate) struct Settings {
     /// The user's answer to downloading Roblox's content (`roblox_consent`):
     /// `None` until they answer the first-launch prompt.
     pub(crate) roblox_content: Option<bool>,
+    /// wavey: Settings › Account › Online developer tools (`wavey_net::set_dev_tools`).
+    pub(crate) dev_tools: bool,
     /// Whether the MCP server (Settings › AI assistants) listens. On by
     /// default: it only answers on 127.0.0.1, to a client holding the token.
     pub(crate) mcp_server: bool,
@@ -318,6 +320,7 @@ impl Default for Settings {
             optimize_graph_on_open: false,
             offline: false,
             roblox_content: None,
+            dev_tools: false,
             mcp_server: true,
             increment_names: true,
             expand_on_select: true,
@@ -544,6 +547,7 @@ fn load_from(path: &Path) -> Settings {
             .and_then(|v| v.as_bool())
             .unwrap_or(false),
         roblox_content: value.get("roblox_content").and_then(|v| v.as_bool()),
+        dev_tools: value.get("dev_tools").and_then(|v| v.as_bool()).unwrap_or(false),
         mcp_server: value
             .get("mcp_server")
             .and_then(|v| v.as_bool())
@@ -913,6 +917,7 @@ fn save_to(settings: &Settings, path: &Path) -> Result<(), SettingsError> {
     value["device_keyboard_layout"] = settings.device_keyboard_layout.key().into();
     value["offline"] = settings.offline.into();
     value["roblox_content"] = settings.roblox_content.into();
+    value["dev_tools"] = settings.dev_tools.into();
     value["recent_icons"] = settings.recent_icons.into();
     value["window_state"] = settings.window_state.key().into();
     value["local_run_settings"] = settings.game.json();

@@ -260,6 +260,31 @@ pub fn roblox_content() -> bool {
     ROBLOX_CONTENT.load(Ordering::Relaxed)
 }
 
+// wavey: Settings › Account › Online developer tools. Off by default.
+static DEV_TOOLS: AtomicBool = AtomicBool::new(false);
+
+/// What the script tools download from (Wally packages, luau-lsp's API
+/// definitions): GitHub and the Wally registry, nothing of Roblox's.
+const DEV_HOSTS: [&str; 6] = [
+    "api.github.com",
+    "github.com",
+    "codeload.github.com",
+    "raw.githubusercontent.com",
+    "objects.githubusercontent.com",
+    "api.wally.run",
+];
+
+/// Lets the Wavey profile reach [`DEV_HOSTS`] (or stops it).
+pub fn set_dev_tools(on: bool) {
+    DEV_TOOLS.store(on, Ordering::Relaxed);
+}
+
+pub fn dev_tools() -> bool {
+    DEV_TOOLS.load(Ordering::Relaxed)
+}
+
+const DEV_TOOLS_OFF: &str = "online developer tools are off (Settings › Account)";
+
 /// The message a Roblox download refused for want of consent carries.
 const NO_CONSENT: &str = "Roblox downloads are off (Settings › Account)";
 
@@ -272,6 +297,9 @@ fn is_account_path(host: &str, path: &str) -> bool {
 
 /// Why the Wavey profile refuses `host` (and `path` on it), if it does.
 fn wavey_refusal(host: &str, path: &str) -> Option<&'static str> {
+    if DEV_HOSTS.contains(&host.to_ascii_lowercase().as_str()) {
+        return (!dev_tools()).then_some(DEV_TOOLS_OFF);
+    }
     if !(is_content_host(host) || is_account_path(host, path)) {
         Some(BLOCKED)
     } else if !roblox_content() {

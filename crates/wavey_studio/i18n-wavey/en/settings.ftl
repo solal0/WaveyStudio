@@ -25,3 +25,5 @@ wavey-roblox-content-yes = Download from Roblox
 wavey-roblox-content-no = Not now
 wavey-roblox-content-setting = Download content from Roblox
 wavey-roblox-content-describe = Roblox’s built-in content and the public assets a place uses are downloaded from Roblox and kept on this computer. Off, Wavey never contacts Roblox and uses its own stand-ins instead. Reopen a place to see the change.
+wavey-dev-tools-setting = Online developer tools
+wavey-dev-tools-describe = Lets Wally download packages and the script editor download Luau API definitions, from GitHub and the Wally registry. Nothing of Roblox's.

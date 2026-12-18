@@ -293,18 +293,22 @@ impl Shell {
     ) -> Option<Ref> {
         use super::super::output::game::Context as Side;
         let path: Vec<String> = path.split('.').map(str::to_string).collect();
+        // wavey: Local Run and edit-time errors name the place's own scripts.
         let tree = match context {
-            Side::Server => &self.play.live.server,
-            Side::Client => &self.play.live.client,
-            Side::LocalRun => return None,
+            Side::Server => Some(&self.play.live.server),
+            Side::Client => Some(&self.play.live.client),
+            Side::LocalRun => None,
         };
-        let mut players: Vec<String> = find_path(&tree.dom, &["Players".to_string()])
-            .and_then(|p| tree.dom.get(p))
-            .map(|p| {
-                p.children()
-                    .iter()
-                    .filter_map(|c| tree.dom.get(*c).map(|i| i.name().to_string()))
-                    .collect()
+        let mut players: Vec<String> = tree
+            .and_then(|tree| {
+                let p = find_path(&tree.dom, &["Players".to_string()])?;
+                let p = tree.dom.get(p)?;
+                Some(
+                    p.children()
+                        .iter()
+                        .filter_map(|c| tree.dom.get(*c).map(|i| i.name().to_string()))
+                        .collect(),
+                )
             })
             .unwrap_or_default();
         // After the test the live trees are gone: a `Workspace.<name>`
