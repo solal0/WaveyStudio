@@ -13,7 +13,7 @@ wavey-texture-eraser = Gomme
 wavey-texture-fill = Remplissage
 wavey-texture-edit-uv = Modifier les UV
 wavey-texture-size = { $size } px
-wavey-texture-hint = Sélectionnez une MeshPart et choisissez UV › Carte UV de la sélection pour peindre sur ses UV. Enregistrer met l’image dans le projet ou ailleurs.
+wavey-texture-hint = Pour peindre sur les UV d’une MeshPart, sélectionnez-la et choisissez UV › Carte UV de la sélection. Enregistrer garde l’image dans le projet ou où vous voulez.
 wavey-texture-no-meshpart = Sélectionnez d’abord une MeshPart.
 wavey-texture-no-uv-map = Ouvrez d’abord la carte UV d’une MeshPart.
 wavey-texture-loading = Lecture de { $name }…
@@ -129,8 +129,8 @@ wavey-texture-save-asset-title = Enregistrer comme ressource
 wavey-texture-save-file-title = Enregistrer comme fichier
 wavey-texture-save-confirm = Enregistrer
 wavey-texture-name-invalid = Un nom ne peut pas être vide ni contenir les caractères : < >  : " / \ |  ? *
-wavey-texture-name-taken = Ce nom est déjà utilisé par une autre ressource, enregistrez pour l’écraser.
-wavey-texture-file-taken = Un fichier porte déjà ce nom ici, enregistrez pour l’écraser.
+wavey-texture-name-taken = Une autre ressource porte ce nom. Enregistrez de nouveau pour la remplacer.
+wavey-texture-file-taken = Un fichier porte déjà ce nom ici. Enregistrez de nouveau pour le remplacer.
 
 # Le sélecteur de couleur, le menu et les propriétés d’un calque, et les pointes (`texture_paint/popups.rs`).
 wavey-texture-ok = OK

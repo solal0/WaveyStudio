@@ -27,7 +27,9 @@
 //! `select=<part>` (select that part of the bound rig, as a click on it
 //! would), `document=viewport|animation|ui|texture|mesh` (switch the central document),
 //! `mesh-open` (the first MeshPart in the Mesh Editor), `mesh-select` (its
-//! upper vertices picked), `picker` (Wavey's file picker, opened),
+//! upper vertices picked), `picker` (Wavey's file picker, opened), `mesh-tool=move|rotate|scale`,
+//! `assets=shared|project` (the Asset Manager on that tab), `convert=<uri>`
+//! (that Roblox asset made a Wavey asset in `assets`),
 //! `texture-uv` (the first MeshPart's UV map in the Texture Painter),
 //! `layout=roblox-studio` (the docks as Roblox Studio arranges them),
 //! `theme=<id>` (switch the theme live, as Settings › Appearance does),
@@ -408,6 +410,17 @@ impl Shell {
                     }
                 }
                 "mesh-select" => self.mesh_select_some(cx),
+                "mesh-tool" => self.mesh_debug_tool(arg, cx),
+                "assets" => {
+                    self.set_panel_open(crate::shell::Panel::AssetManager, true, cx);
+                    let source = if arg == "project" {
+                        crate::shell::asset_manager::Source::Project
+                    } else {
+                        crate::shell::asset_manager::Source::Shared
+                    };
+                    self.set_asset_source(source, cx);
+                }
+                "convert" => self.save_roblox_asset(arg.to_owned(), "assets".into(), true, cx),
                 "picker" => {
                     // Nothing waits for the pick: the window is what's shown.
                     drop(crate::file_picker::prompt_for_paths(

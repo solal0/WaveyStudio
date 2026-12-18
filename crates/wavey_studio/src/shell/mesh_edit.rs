@@ -1014,6 +1014,17 @@ impl Shell {
     }
 
     /// The upper half of the vertices picked, for the scripted screenshots.
+    /// The scripted steps' tool pick.
+    pub(super) fn mesh_debug_tool(&mut self, name: &str, cx: &mut Context<Self>) {
+        self.mesh.tool = match name {
+            "move" => Tool::Move,
+            "rotate" => Tool::Rotate,
+            "scale" => Tool::Scale,
+            _ => Tool::Select,
+        };
+        cx.notify();
+    }
+
     pub(super) fn mesh_select_some(&mut self, cx: &mut Context<Self>) {
         let m = &mut self.mesh;
         let Some(doc) = &m.doc else { return };

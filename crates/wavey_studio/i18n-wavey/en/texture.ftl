@@ -13,12 +13,12 @@ wavey-texture-eraser = Eraser
 wavey-texture-fill = Fill
 wavey-texture-edit-uv = Edit UVs
 wavey-texture-size = { $size } px
-wavey-texture-hint = Select a MeshPart and pick UV › UV Map of Selection to paint over its UVs. Save puts the image in the project or anywhere.
+wavey-texture-hint = To paint over a MeshPart’s UVs, select it and choose UV › UV Map of Selection. Save keeps the image in the project or anywhere you like.
 wavey-texture-no-meshpart = Select a MeshPart first.
 wavey-texture-no-uv-map = Open a MeshPart's UV map first.
 wavey-texture-loading = Reading { $name }…
 wavey-texture-loaded = { $name }: { $triangles } triangles. Paint, or press Edit UVs to drag its vertices.
-wavey-texture-failed = Could not do that: { $error }
+wavey-texture-failed = Couldn’t do that: { $error }
 wavey-texture-unwrapped = Unwrapped into { $islands } islands.
 wavey-texture-saved = Saved { $path }.
 
@@ -130,8 +130,8 @@ wavey-texture-save-asset-title = Save as asset
 wavey-texture-save-file-title = Save as file
 wavey-texture-save-confirm = Save
 wavey-texture-name-invalid = A name can’t be empty or hold < > : " / \ | ? *.
-wavey-texture-name-taken = This name is already used by another asset, save to overwrite.
-wavey-texture-file-taken = A file already has this name here, save to overwrite.
+wavey-texture-name-taken = Another asset has this name. Save again to replace it.
+wavey-texture-file-taken = A file here has this name. Save again to replace it.
 
 # The colour picker, layer menu and Properties, and brush tips (`texture_paint/popups.rs`).
 wavey-texture-ok = OK
