@@ -462,6 +462,16 @@ impl Shell {
                 live.export_mesh,
                 |shell, _, cx| shell.export_selected(Export::Fbx, cx),
             ),
+            row(
+                "edit-mesh",
+                IconName::Box,
+                t!("wavey-mesh-edit"),
+                self.dom.get(target).is_some_and(|i| i.class() == "MeshPart"),
+                move |shell, _, cx| {
+                    shell.reselect(vec![target], cx);
+                    shell.mesh_open_selected(cx);
+                },
+            ),
         ];
         let mut rows = Vec::from(rows);
         if super::super::reimport::enabled() {

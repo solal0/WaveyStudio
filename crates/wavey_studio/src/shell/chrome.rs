@@ -105,15 +105,18 @@ pub(crate) enum Document {
     Animation,
     /// wavey: the texture painter, see `shell::texture_paint`.
     Texture,
+    /// wavey: the mesh editor, see `shell::mesh_edit`.
+    Mesh,
 }
 
 impl Document {
-    pub(super) const ALL: [Document; 5] = [
+    pub(super) const ALL: [Document; 6] = [
         Document::Viewport,
         Document::Scripts,
         Document::UiEditor,
         Document::Animation,
         Document::Texture,
+        Document::Mesh,
     ];
 
     /// The tab's title: the place's own name on its tab, since that tab
@@ -134,6 +137,7 @@ impl Document {
             Document::UiEditor => t!("misc4-document-ui-editor"),
             Document::Animation => t!("misc4-document-animation"),
             Document::Texture => t!("wavey-texture-document"),
+            Document::Mesh => t!("wavey-mesh-document"),
         }
     }
 
@@ -144,6 +148,7 @@ impl Document {
             Document::UiEditor => IconName::LayoutDashboard,
             Document::Animation => IconName::Film,
             Document::Texture => IconName::Paintbrush,
+            Document::Mesh => IconName::Box,
         }
     }
 }

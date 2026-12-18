@@ -25,7 +25,9 @@
 //! Rotate-tool drag writes it, then run one editor frame, which reads it back
 //! as a key; an auto-rigged T-pose arm lies along X, so it bends about Z),
 //! `select=<part>` (select that part of the bound rig, as a click on it
-//! would), `document=viewport|animation|ui|texture` (switch the central document),
+//! would), `document=viewport|animation|ui|texture|mesh` (switch the central document),
+//! `mesh-open` (the first MeshPart in the Mesh Editor), `mesh-select` (its
+//! upper vertices picked), `picker` (Wavey's file picker, opened),
 //! `texture-uv` (the first MeshPart's UV map in the Texture Painter),
 //! `layout=roblox-studio` (the docks as Roblox Studio arranges them),
 //! `theme=<id>` (switch the theme live, as Settings › Appearance does),
@@ -363,6 +365,7 @@ impl Shell {
                         "animation" => Document::Animation,
                         "ui" => Document::UiEditor,
                         "texture" => Document::Texture,
+                        "mesh" => Document::Mesh,
                         _ => Document::Viewport,
                     };
                     self.set_document(document, cx);
@@ -389,6 +392,28 @@ impl Shell {
                         }
                         None => self.anim.fail("No MeshPart in the place".to_string()),
                     }
+                }
+                // The selected (or first) MeshPart in the Mesh Editor, read
+                // on this thread; `mesh-select` then picks every vertex.
+                "mesh-open" => {
+                    let first = self.dom.all_refs().into_iter().find(|&r| {
+                        self.dom.get(r).is_some_and(|i| i.class() == "MeshPart")
+                    });
+                    match first {
+                        Some(part) => {
+                            self.reselect(vec![part], cx);
+                            self.mesh_open_selected(cx);
+                        }
+                        None => self.anim.fail("No MeshPart in the place".to_string()),
+                    }
+                }
+                "mesh-select" => self.mesh_select_some(cx),
+                "picker" => {
+                    // Nothing waits for the pick: the window is what's shown.
+                    drop(crate::file_picker::prompt_for_paths(
+                        cx,
+                        PathPromptOptions { files: true, directories: false, multiple: true, prompt: None },
+                    ));
                 }
                 "layout" if arg == "roblox-studio" => self.roblox_studio_layout(cx),
                 "theme" => self.pick_theme(arg, cx),

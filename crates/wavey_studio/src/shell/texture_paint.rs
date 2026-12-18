@@ -389,7 +389,7 @@ fn fit(bounds: Bounds<Pixels>, size: (u32, u32)) -> ([f32; 2], f32) {
 
 /// A legacy content property (`MeshId`, `TextureID`), or its `Content` twin
 /// when the legacy one is unset, as the viewer reads them.
-fn uri_of(properties: &BTreeMap<String, Variant>, legacy: &str, modern: &str) -> Option<String> {
+pub(in crate::shell) fn uri_of(properties: &BTreeMap<String, Variant>, legacy: &str, modern: &str) -> Option<String> {
     [legacy, modern]
         .iter()
         .find_map(|key| match properties.get(*key)? {
@@ -441,7 +441,7 @@ fn write_image(image: &RgbaImage, path: &Path) -> Result<(), String> {
 }
 
 /// A MeshPart's mesh, and its texture when it has one. Blocking.
-fn read_uv_map(
+pub(in crate::shell) fn read_uv_map(
     mesh: &str,
     texture: Option<String>,
 ) -> Result<(wavey_mesh::Mesh, Option<RgbaImage>), String> {

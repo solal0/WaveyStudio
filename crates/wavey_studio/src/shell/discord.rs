@@ -106,7 +106,7 @@ impl Shell {
             Document::UiEditor => Kind::UiDesigning,
             Document::Scripts => Kind::Scripting,
             Document::Animation => Kind::Animating,
-            Document::Texture => Kind::Building,
+            Document::Texture | Document::Mesh => Kind::Building,
         }
     }
 
@@ -116,6 +116,7 @@ impl Shell {
             Document::Viewport => t!("misc5-discord-viewport").into(),
             Document::UiEditor => t!("misc5-discord-ui-editor").into(),
             Document::Texture => t!("wavey-texture-discord").into(),
+            Document::Mesh => t!("wavey-mesh-discord").into(),
             Document::Animation => t!(
                 "misc5-discord-animation-editor",
                 name = self.anim.editor.clip.name

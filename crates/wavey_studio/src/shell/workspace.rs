@@ -147,6 +147,7 @@ impl Shell {
             Document::UiEditor => self.ui_editor(window, cx),
             Document::Animation => self.animation_editor(window, cx),
             Document::Texture => self.texture_editor(window, cx),
+            Document::Mesh => self.mesh_editor(window, cx),
         }
     }
 

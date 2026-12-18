@@ -36,12 +36,22 @@ pub(super) fn native_path(text: &str) -> Option<String> {
     }
 }
 
+/// [`native_path`] when the file is Roblox's: Wavey's own generated
+/// content (`wavey-local/`, `rbx-native-local/`) is not.
+pub(in crate::shell) fn roblox_native(text: &str) -> Option<String> {
+    native_path(text).filter(|p| !p.starts_with("wavey-local/") && !p.starts_with("rbx-native-local/"))
+}
+
 /// Whether content value `text` names the same Roblox file as `uri`
 /// (`rbxassetid://…`, a Roblox asset link, or `rbxasset://…`).
 pub(in crate::shell) fn same_roblox(text: &str, uri: &str) -> bool {
     match (asset_id(uri), asset_id(text)) {
         (Some(a), Some(b)) => a == b,
-        (None, None) => native_path(uri).is_some_and(|p| native_path(text) == Some(p)),
+        (None, None) => match native_path(uri) {
+            Some(p) => native_path(text) == Some(p),
+            // Not Roblox's: the same text (a waveyasset:// id).
+            None => text == uri,
+        },
         _ => false,
     }
 }

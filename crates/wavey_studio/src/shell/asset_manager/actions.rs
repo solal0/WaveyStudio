@@ -80,7 +80,7 @@ pub(in crate::shell) fn roblox_uses(dom: &WeakDom) -> Vec<RobloxUse> {
             };
             let uri = match super::asset_id(text) {
                 Some(id) => format!("rbxassetid://{id}"),
-                None => match super::roblox::native_path(text) {
+                None => match super::roblox::roblox_native(text) {
                     Some(path) if !path.is_empty() => format!("rbxasset://{path}"),
                     _ => continue,
                 },
@@ -196,16 +196,32 @@ impl Shell {
         }
     }
 
-    /// Edit: an image in the Texture Painter; any other file in the app the
-    /// system opens it with.
+    /// Edit: an image in the Texture Painter, a mesh (or a model's first
+    /// mesh) in the Mesh Editor; any other file in the app the system opens
+    /// it with.
     pub(super) fn edit_asset(&mut self, path: String, kind: wavey_project::Kind, cx: &mut Context<Self>) {
         let Some(file) = self.asset_file(&path) else {
             return;
         };
-        if kind == wavey_project::Kind::Texture {
-            self.edit_image_file(file, cx);
-        } else {
-            cx.open_with_system(&file);
+        let guid = self.asset_manager.project.iter().find(|r| r.path == path).map(|r| r.guid.clone());
+        let name = file.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        match (kind, guid) {
+            (wavey_project::Kind::Texture, _) => self.edit_image_file(file, cx),
+            (wavey_project::Kind::Mesh, Some(guid)) => {
+                let rel = path.to_ascii_lowercase().ends_with(".mesh").then_some(path);
+                self.edit_mesh(name, wavey_assets::project::uri(&guid, None), rel, None, cx);
+            }
+            (wavey_project::Kind::Model, Some(guid)) => {
+                let key = crate::wavey::project::of_place(&self.path)
+                    .and_then(|open| open.project().library().get(&path))
+                    .and_then(|meta| meta.sub_assets.into_iter().find(|s| s.kind == wavey_project::Kind::Mesh))
+                    .map(|sub| sub.key);
+                match key {
+                    Some(key) => self.edit_mesh(name, wavey_assets::project::uri(&guid, Some(&key)), None, None, cx),
+                    None => cx.open_with_system(&file),
+                }
+            }
+            _ => cx.open_with_system(&file),
         }
     }
 
@@ -227,7 +243,6 @@ impl Shell {
         );
     }
 
-    /// Move to › `folder`.
     /// Move…: Wavey's file picker, open on the asset's folder, picks
     /// another folder of the project.
     pub(super) fn move_asset(&mut self, path: String, cx: &mut Context<Self>) {
