@@ -14,7 +14,7 @@ debugging-enable-breakpoint = Enable Breakpoint
 debugging-delete-breakpoint = Delete Breakpoint
 
 # Edit Breakpoint popup
-debugging-edit-title = Edit Breakpoint — line { $line }
+debugging-edit-title = Edit Breakpoint: line { $line }
 debugging-condition = Condition
 debugging-log-message = Log Message
 debugging-continue-execution = Continue Execution
@@ -35,7 +35,7 @@ debugging-line = Line { $line }
 debugging-dock-options = Dock options
 debugging-remove-watch = Remove watch
 debugging-watch-placeholder = Add a watch expression
-debugging-values-running = Running — values show when the script pauses
+debugging-values-running = Running: values show when the script pauses
 debugging-values-idle = Values show while a debugged script is paused
 
 # Debug controls

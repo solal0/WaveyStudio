@@ -18,7 +18,7 @@ use crate::lua_enum::LuaEnumItem;
 
 const DEVICES: &str = include_str!("devices.tsv");
 const NO_DEVICE: &str =
-    "StudioDeviceSimulatorService: no device is active — call SetDeviceAsync() first";
+    "StudioDeviceSimulatorService: no device is active, call SetDeviceAsync() first";
 
 #[derive(Clone)]
 struct Device {

@@ -18,24 +18,24 @@ ribbon4-dock-watch = Inspección
 ribbon4-dock-tests = Pruebas
 ribbon4-dock-bytecode = Bytecode
 ribbon4-dock-panel = Panel
-ribbon4-toolbox-tooltip = Caja de herramientas — insertar elementos de la Creator Store
-ribbon4-analysis-tooltip = Análisis — el panel Script Analysis
-ribbon4-bytecode-tooltip = Bytecode — a qué compila Luau este script
-ribbon4-pre-publish-tooltip = Prepublicar — qué revisar antes de publicar
-ribbon4-dock-toggle-tooltip = { $label } — mostrar u ocultar el panel { $label }
+ribbon4-toolbox-tooltip = Caja de herramientas: insertar elementos de la Creator Store
+ribbon4-analysis-tooltip = Análisis: el panel Script Analysis
+ribbon4-bytecode-tooltip = Bytecode: a qué compila Luau este script
+ribbon4-pre-publish-tooltip = Prepublicar: qué revisar antes de publicar
+ribbon4-dock-toggle-tooltip = { $label }: mostrar u ocultar el panel { $label }
 # Ribbon › Script tab
 ribbon4-format = Formatear
 ribbon4-format-no-script = no hay ningún script abierto en el Editor de scripts
-ribbon4-format-tooltip = Formatear documento — formatear este script con StyLua
-ribbon4-format-tooltip-with-key = Formatear documento — formatear este script con StyLua ({ $key })
+ribbon4-format-tooltip = Formatear documento: formatear este script con StyLua
+ribbon4-format-tooltip-with-key = Formatear documento: formatear este script con StyLua ({ $key })
 ribbon4-find = Buscar
 ribbon4-find-in-place = Buscar en el lugar
 ribbon4-replace-in-place = Reemplazar en el lugar
 # Ribbon › view toggles
 ribbon4-command = Comandos
-ribbon4-command-tooltip = Comandos — la Barra de comandos
+ribbon4-command-tooltip = Comandos: la Barra de comandos
 ribbon4-show-ui = Mostrar UI
 ribbon4-fullbright = Fullbright
 ribbon4-pseudo-loc = Pseudo-loc
-ribbon4-pseudo-loc-tooltip = Pseudolocalizar — dibujar todo el texto de la GUI más largo y con acentos, y marcar lo que ya no cabe
+ribbon4-pseudo-loc-tooltip = Pseudolocalizar: dibujar todo el texto de la GUI más largo y con acentos, y marcar lo que ya no cabe
 

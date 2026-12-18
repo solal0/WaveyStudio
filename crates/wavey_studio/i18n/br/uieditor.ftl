@@ -12,7 +12,7 @@ uieditor-step-viewport-remove = lemel eus ar gwelva
 
 # Steuenn
 uieditor-canvas-gone = Aet eo kuit ar GUI diwar ar steuenn.
-uieditor-canvas-empty = Diuzit ur ScreenGui, BillboardGui pe SurfaceGui, pe un dra bennak e-barzh, evit e lakaat war ar steuenn — pe krogit gant ur ScreenGui gant ar + amañ dindan.
+uieditor-canvas-empty = Diuzit ur ScreenGui, BillboardGui pe SurfaceGui, pe un dra bennak e-barzh, evit e lakaat war ar steuenn, pe krogit gant ur ScreenGui gant ar + amañ dindan.
 
 # Follenn ViewportFrame
 uieditor-sheet-search-placeholder = Klask er Workspace

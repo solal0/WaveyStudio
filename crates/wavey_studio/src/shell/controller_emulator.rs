@@ -333,7 +333,7 @@ impl ControllerEmulator {
                 let item = div().id(ElementId::Name(id)).child(pill);
                 match device.unavailable() {
                     Some(reason) => item.opacity(0.5).tooltip(move |window, cx| {
-                        super::tooltip::text(format!("{} — {reason}", device.label()), window, cx)
+                        super::tooltip::text(format!("{}: {reason}", device.label()), window, cx)
                     }),
                     None => item.cursor_pointer().on_click(cx.listener(
                         move |this, _: &ClickEvent, _, cx| this.select_device(device, cx),

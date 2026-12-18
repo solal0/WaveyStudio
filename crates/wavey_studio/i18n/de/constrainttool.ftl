@@ -43,9 +43,9 @@ constrainttool-universal = Universalgelenk
 constrainttool-vector-force = Vektorkraft
 
 # Tooltips im Menüband
-constrainttool-tip-active = { $kind } — { $prompt }. Esc zum Beenden
-constrainttool-tip-active-multiple = { $kind } — { $prompt } (Mehrfach-Constraint-Modus, M). Esc zum Beenden
-constrainttool-tip-attachment = { $kind } — Teil anklicken, um eins zu platzieren
-constrainttool-tip-constraint = { $kind } — zwei Teile oder Attachments damit verbinden
-constrainttool-tip-weld = { $kind } — zwei Teile oder die ausgewählten, sich berührenden Teile verbinden
+constrainttool-tip-active = { $kind }: { $prompt }. Esc zum Beenden
+constrainttool-tip-active-multiple = { $kind }: { $prompt } (Mehrfach-Constraint-Modus, M). Esc zum Beenden
+constrainttool-tip-attachment = { $kind }: Teil anklicken, um eins zu platzieren
+constrainttool-tip-constraint = { $kind }: zwei Teile oder Attachments damit verbinden
+constrainttool-tip-weld = { $kind }: zwei Teile oder die ausgewählten, sich berührenden Teile verbinden
 constrainttool-tip-kinds = { $name }-Arten

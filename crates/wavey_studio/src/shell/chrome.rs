@@ -1245,6 +1245,6 @@ impl RenderOnce for Trigger {
 mod logo_tests {
     #[test]
     fn the_owner_s_ico_decodes_for_the_title_bar() {
-        assert!(super::logo_image().is_some());
+        assert_eq!(super::app_icon().dimensions(), (256, 256));
     }
 }

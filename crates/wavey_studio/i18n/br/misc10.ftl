@@ -1,7 +1,7 @@
 # Patrom › Gwiadenn
 misc10-texture-tile = Gwiadenn
 misc10-texture-unavailable = diuzit ur MeshPart evit lakaat ur wiadenn warnañ
-misc10-texture-tooltip = Gwiadenn — lakaat ur wiadenn war ar rouedadoù diuzet
+misc10-texture-tooltip = Gwiadenn: lakaat ur wiadenn war ar rouedadoù diuzet
 misc10-texture-generate = Krouiñ gant an IA
 misc10-texture-generate-hint = N'en deus ket ganer gwiadennoù IA Roblox API foran ebet, neuze ne dro nemet e Studio
 misc10-texture-paste = Pegañ an ID danvez

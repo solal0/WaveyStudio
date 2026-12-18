@@ -17,7 +17,7 @@ game-instances-one = { $n } instance
 game-instances-other = { $n } instances
 
 # Find in Game
-game-find-window-title = Hunt in Game — { $name }
+game-find-window-title = Hunt in Game: { $name }
 game-find-placeholder = Hunt in every script
 game-replace-placeholder = Swap with
 game-find-search-failed = Couldn’t search { $failures }
@@ -55,7 +55,7 @@ game-close = Close
 
 # Sync Shared
 game-shared-instance-gone = the instance be gone
-game-sync-window-title = Sync Shared Booty — { $name }
+game-sync-window-title = Sync Shared Booty: { $name }
 game-sync-read-failed = Couldn’t read { $failures }
 game-sync-updated-one = { $label }: { $n } updated
 game-sync-updated-other = { $label }: { $n } updated

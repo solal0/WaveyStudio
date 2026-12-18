@@ -1,6 +1,6 @@
 # Titl ar prenestr ha klask
-argondiffwindow-title-argon = Diforc'hioù Argon — { $project }
-argondiffwindow-title-merge = Kendeuziñ al lec'h — { $name }
+argondiffwindow-title-argon = Diforc'hioù Argon: { $project }
+argondiffwindow-title-merge = Kendeuziñ al lec'h: { $name }
 argondiffwindow-search-placeholder = Silañ ar c'hemmoù
 
 # Talbenn
@@ -27,8 +27,8 @@ argondiffwindow-filter-updated = Hizivaet
 argondiffwindow-filter-removed = Dilamet
 
 # Traoñ
-argondiffwindow-note-shared = Ur gweled lenn hepken — Sync Shared a lak anezhañ da dalvezout.
-argondiffwindow-note-presence = Ur gweled lenn hepken — emañ ar c'hemmoù-se en ho lec'h dija.
+argondiffwindow-note-shared = Ur gweled lenn hepken: Sync Shared a lak anezhañ da dalvezout.
+argondiffwindow-note-presence = Ur gweled lenn hepken: emañ ar c'hemmoù-se en ho lec'h dija.
 argondiffwindow-note-pending = Netra ne vo lakaet e pleustr a-raok ma asantot.
 argondiffwindow-close = Serriñ
 argondiffwindow-cancel = Nullañ
@@ -105,9 +105,9 @@ argondiffwindow-merge-count-few = { $n } c'henstok · { $unresolved } diziskoulm
 argondiffwindow-merge-count-many = { $n } a genstokoù · { $unresolved } diziskoulmet
 argondiffwindow-merge-mark-resolved = Merkañ evel diskoulmet
 argondiffwindow-merge-all-resolved = Diskoulmet eo an holl genstokoù.
-argondiffwindow-merge-unresolved-one = { $n } diziskoulmet — ar c'henstokoù diziskoulmet a vir ho handelv.
-argondiffwindow-merge-unresolved-other = { $n } diziskoulmet — ar c'henstokoù diziskoulmet a vir ho handelv.
-argondiffwindow-merge-unresolved-two = { $n } diziskoulmet — ar c'henstokoù diziskoulmet a vir ho handelv.
-argondiffwindow-merge-unresolved-few = { $n } diziskoulmet — ar c'henstokoù diziskoulmet a vir ho handelv.
-argondiffwindow-merge-unresolved-many = { $n } a genstokoù diziskoulmet — ar c'henstokoù diziskoulmet a vir ho handelv.
+argondiffwindow-merge-unresolved-one = { $n } diziskoulmet: ar c'henstokoù diziskoulmet a vir ho handelv.
+argondiffwindow-merge-unresolved-other = { $n } diziskoulmet: ar c'henstokoù diziskoulmet a vir ho handelv.
+argondiffwindow-merge-unresolved-two = { $n } diziskoulmet: ar c'henstokoù diziskoulmet a vir ho handelv.
+argondiffwindow-merge-unresolved-few = { $n } diziskoulmet: ar c'henstokoù diziskoulmet a vir ho handelv.
+argondiffwindow-merge-unresolved-many = { $n } a genstokoù diziskoulmet: ar c'henstokoù diziskoulmet a vir ho handelv.
 argondiffwindow-merge-apply = Arloañ

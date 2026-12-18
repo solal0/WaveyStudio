@@ -64,11 +64,11 @@ misc6-properties-filter-key = Sift Properties ({ $key })
 # Pivot tools
 misc6-pivot = Pivot
 misc6-pivot-failed = pivot: { $error }
-misc6-pivot-edit-tooltip = Edit Pivot — haul or spin the pivot, not the part
+misc6-pivot-edit-tooltip = Edit Pivot: haul or spin the pivot, not the part
 misc6-pivot-snap = Snap
-misc6-pivot-snap-on-tooltip = Snap (on) — the pivot leaps to corners, edges an’ centres
-misc6-pivot-snap-off-tooltip = Snap (off) — the pivot leaps to corners, edges an’ centres
+misc6-pivot-snap-on-tooltip = Snap (on): the pivot leaps to corners, edges an’ centres
+misc6-pivot-snap-off-tooltip = Snap (off): the pivot leaps to corners, edges an’ centres
 misc6-pivot-reset = Reset ’er
 misc6-pivot-nothing = pick a part or a model
-misc6-pivot-reset-tooltip = Reset — the pivot back to the centre o’ the boundin’ box
+misc6-pivot-reset-tooltip = Reset: the pivot back to the centre o’ the boundin’ box
 

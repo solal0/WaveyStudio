@@ -1,7 +1,7 @@
 # Model › Texture
 misc10-texture-tile = Textur
 misc10-texture-unavailable = wählen Sie ein MeshPart aus, um es zu texturieren
-misc10-texture-tooltip = Textur — eine Textur auf die ausgewählten Meshes anwenden
+misc10-texture-tooltip = Textur: eine Textur auf die ausgewählten Meshes anwenden
 misc10-texture-generate = Mit KI erzeugen
 misc10-texture-generate-hint = Der KI-Texturgenerator von Roblox hat keine öffentliche API und läuft daher nur in Studio
 misc10-texture-paste = Asset-ID einfügen

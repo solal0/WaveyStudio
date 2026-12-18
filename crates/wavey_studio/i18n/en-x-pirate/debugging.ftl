@@ -14,7 +14,7 @@ debugging-enable-breakpoint = Rouse Breakpoint
 debugging-delete-breakpoint = Scuttle Breakpoint
 
 # Edit Breakpoint popup
-debugging-edit-title = Tinker Breakpoint — line { $line }
+debugging-edit-title = Tinker Breakpoint: line { $line }
 debugging-condition = Condition
 debugging-log-message = Log Message, Arr
 debugging-continue-execution = Keep Sailin’
@@ -35,7 +35,7 @@ debugging-line = Line { $line }
 debugging-dock-options = Dock riggin’
 debugging-remove-watch = Scuttle watch
 debugging-watch-placeholder = Add a watch expression, matey
-debugging-values-running = Sailin’ — values show when the script drops anchor
+debugging-values-running = Sailin’: values show when the script drops anchor
 debugging-values-idle = Values show while a debugged script be paused
 
 # Debug controls

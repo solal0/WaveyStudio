@@ -1,6 +1,6 @@
 # Fenstertitel und Suche
-argondiffwindow-title-argon = Argon-Diff — { $project }
-argondiffwindow-title-merge = Ort zusammenführen — { $name }
+argondiffwindow-title-argon = Argon-Diff: { $project }
+argondiffwindow-title-merge = Ort zusammenführen: { $name }
 argondiffwindow-search-placeholder = Änderungen filtern
 
 # Kopfzeile
@@ -18,8 +18,8 @@ argondiffwindow-filter-updated = Geändert
 argondiffwindow-filter-removed = Entfernt
 
 # Fußzeile
-argondiffwindow-note-shared = Nur zur Ansicht — „Sync Shared“ wendet sie an.
-argondiffwindow-note-presence = Nur zur Ansicht — diese Änderungen sind bereits in Ihrem Ort.
+argondiffwindow-note-shared = Nur zur Ansicht: „Sync Shared“ wendet sie an.
+argondiffwindow-note-presence = Nur zur Ansicht: diese Änderungen sind bereits in Ihrem Ort.
 argondiffwindow-note-pending = Erst nach dem Annehmen wird etwas angewendet.
 argondiffwindow-close = Schließen
 argondiffwindow-cancel = Abbrechen
@@ -72,6 +72,6 @@ argondiffwindow-merge-count-one = { $n } Konflikt · { $unresolved } ungelöst
 argondiffwindow-merge-count-other = { $n } Konflikte · { $unresolved } ungelöst
 argondiffwindow-merge-mark-resolved = Als gelöst markieren
 argondiffwindow-merge-all-resolved = Alle Konflikte gelöst.
-argondiffwindow-merge-unresolved-one = { $n } ungelöst — bei ungelösten Konflikten bleibt Ihre Version.
-argondiffwindow-merge-unresolved-other = { $n } ungelöst — bei ungelösten Konflikten bleibt Ihre Version.
+argondiffwindow-merge-unresolved-one = { $n } ungelöst: bei ungelösten Konflikten bleibt Ihre Version.
+argondiffwindow-merge-unresolved-other = { $n } ungelöst: bei ungelösten Konflikten bleibt Ihre Version.
 argondiffwindow-merge-apply = Anwenden

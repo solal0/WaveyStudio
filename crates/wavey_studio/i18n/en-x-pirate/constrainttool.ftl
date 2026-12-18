@@ -43,9 +43,9 @@ constrainttool-universal = Universal
 constrainttool-vector-force = Vector Force, Arr
 
 # Ribbon tooltips
-constrainttool-tip-active = { $kind } — { $prompt }. Esc to belay
-constrainttool-tip-active-multiple = { $kind } — { $prompt } (Many Shackles Mode, M). Esc to belay
-constrainttool-tip-attachment = { $kind } — click a part to plant one
-constrainttool-tip-constraint = { $kind } — lash two parts or hitch points together with it
-constrainttool-tip-weld = { $kind } — lash two parts together, or the chosen parts that be touchin’
+constrainttool-tip-active = { $kind }: { $prompt }. Esc to belay
+constrainttool-tip-active-multiple = { $kind }: { $prompt } (Many Shackles Mode, M). Esc to belay
+constrainttool-tip-attachment = { $kind }: click a part to plant one
+constrainttool-tip-constraint = { $kind }: lash two parts or hitch points together with it
+constrainttool-tip-weld = { $kind }: lash two parts together, or the chosen parts that be touchin’
 constrainttool-tip-kinds = { $name } kinds

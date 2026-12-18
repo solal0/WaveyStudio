@@ -65,10 +65,10 @@ misc6-properties-filter-key = Filtrar propiedades ({ $key })
 # Herramientas de pivote
 misc6-pivot = Pivote
 misc6-pivot-failed = pivote: { $error }
-misc6-pivot-edit-tooltip = Editar pivote — mueve o gira el pivote, no la pieza
+misc6-pivot-edit-tooltip = Editar pivote: mueve o gira el pivote, no la pieza
 misc6-pivot-snap = Ajustar
-misc6-pivot-snap-on-tooltip = Ajuste (activado) — el pivote salta a esquinas, aristas y centros
-misc6-pivot-snap-off-tooltip = Ajuste (desactivado) — el pivote salta a esquinas, aristas y centros
+misc6-pivot-snap-on-tooltip = Ajuste (activado): el pivote salta a esquinas, aristas y centros
+misc6-pivot-snap-off-tooltip = Ajuste (desactivado): el pivote salta a esquinas, aristas y centros
 misc6-pivot-reset = Restablecer
 misc6-pivot-nothing = selecciona una pieza o un modelo
-misc6-pivot-reset-tooltip = Restablecer — el pivote vuelve al centro del cuadro delimitador
+misc6-pivot-reset-tooltip = Restablecer: el pivote vuelve al centro del cuadro delimitador

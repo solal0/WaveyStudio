@@ -9,11 +9,11 @@ ribbon-tab-plugins = Plugins
 
 # Blocos de Avatar e UI
 ribbon-avatar-settings = Ajustes
-ribbon-avatar-settings-tooltip = Configurações de avatar — as regras de avatar do lugar
+ribbon-avatar-settings-tooltip = Configurações de avatar: as regras de avatar do lugar
 ribbon-avatar-setup = Preparar
-ribbon-avatar-setup-tooltip = Preparar — cria automaticamente um rig R15 a partir de uma malha de personagem
+ribbon-avatar-setup-tooltip = Preparar: cria automaticamente um rig R15 a partir de uma malha de personagem
 ribbon-style-editor = Editor de estilos
-ribbon-style-editor-tooltip = Editor de estilos — as folhas e regras de estilo do lugar
+ribbon-style-editor-tooltip = Editor de estilos: as folhas e regras de estilo do lugar
 ribbon-gui = GUI
 
 # Testar › troca de visão e estatísticas
@@ -43,7 +43,7 @@ ribbon-save-run = Salvar execução
 ribbon-save-run-tooltip = Salva a gravação da última execução local, para reproduzir depois ou em CI.
 
 # Por que um botão está desativado
-ribbon-unavailable = { $label } — { $reason }
+ribbon-unavailable = { $label }: { $reason }
 ribbon-reason-no-test = nenhum teste em execução
 ribbon-reason-local-run-running = a execução local está ativa
 ribbon-reason-local-run-already = a execução local já está ativa
@@ -80,10 +80,10 @@ ribbon-data-menu-tooltip = Quais DataStores as execuções locais usam
 ribbon-controller = Controle
 
 # Alternâncias de visão e menus
-ribbon-show-ui-hide-tooltip = Mostrar UI — ocultar os ScreenGuis desenhados sobre a visão 3D
-ribbon-show-ui-draw-tooltip = Mostrar UI — desenhar novamente os ScreenGuis sobre a visão 3D
-ribbon-fullbright-off-tooltip = Fullbright — iluminar a visão 3D novamente com o Lighting do próprio lugar
-ribbon-fullbright-on-tooltip = Fullbright — luz uniforme e sem sombras, para enxergar em um lugar escuro. O Lighting não é alterado
+ribbon-show-ui-hide-tooltip = Mostrar UI: ocultar os ScreenGuis desenhados sobre a visão 3D
+ribbon-show-ui-draw-tooltip = Mostrar UI: desenhar novamente os ScreenGuis sobre a visão 3D
+ribbon-fullbright-off-tooltip = Fullbright: iluminar a visão 3D novamente com o Lighting do próprio lugar
+ribbon-fullbright-on-tooltip = Fullbright: luz uniforme e sem sombras, para enxergar em um lugar escuro. O Lighting não é alterado
 ribbon-tooltip-with-key = { $what } ({ $key })
 ribbon-manage-templates = Gerenciar modelos…
 ribbon-play-here = Jogar aqui

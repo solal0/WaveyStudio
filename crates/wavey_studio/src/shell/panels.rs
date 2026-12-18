@@ -183,7 +183,7 @@ impl Shell {
             .dom
             .parent(*reference)
             .and_then(|parent| self.dom.get(parent))
-            .map(|parent| format!("— {}", parent.name()));
+            .map(|parent| format!("in {}", parent.name()));
         let icon = crate::explorer::resolve_icon(instance.class(), self.icon_pack());
         Some(
             h_flex()

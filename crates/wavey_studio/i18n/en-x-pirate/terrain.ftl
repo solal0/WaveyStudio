@@ -1,6 +1,6 @@
 # Ribbon and dock
 terrain-ribbon-tile = Terrain
-terrain-ribbon-tooltip = Terrain Editor — forge and sculpt terrain
+terrain-ribbon-tooltip = Terrain Editor: forge and sculpt terrain
 terrain-options = Terrain Editor options, arr
 terrain-tab-create = Forge
 terrain-tab-edit = Tinker

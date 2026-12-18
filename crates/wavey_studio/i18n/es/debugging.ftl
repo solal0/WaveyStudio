@@ -14,7 +14,7 @@ debugging-enable-breakpoint = Activar punto de interrupción
 debugging-delete-breakpoint = Eliminar punto de interrupción
 
 # Edit Breakpoint popup
-debugging-edit-title = Editar punto de interrupción — línea { $line }
+debugging-edit-title = Editar punto de interrupción: línea { $line }
 debugging-condition = Condición
 debugging-log-message = Mensaje de registro
 debugging-continue-execution = Continuar ejecución
@@ -35,7 +35,7 @@ debugging-line = Línea { $line }
 debugging-dock-options = Opciones del panel
 debugging-remove-watch = Quitar inspección
 debugging-watch-placeholder = Añadir una expresión a inspeccionar
-debugging-values-running = En ejecución — los valores aparecen cuando el script se pausa
+debugging-values-running = En ejecución: los valores aparecen cuando el script se pausa
 debugging-values-idle = Los valores aparecen mientras un script depurado está en pausa
 
 # Debug controls

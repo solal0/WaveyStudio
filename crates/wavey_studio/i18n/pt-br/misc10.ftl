@@ -1,7 +1,7 @@
 # Model › Texture
 misc10-texture-tile = Textura
 misc10-texture-unavailable = selecione uma MeshPart para aplicar textura
-misc10-texture-tooltip = Textura — aplicar uma textura às malhas selecionadas
+misc10-texture-tooltip = Textura: aplicar uma textura às malhas selecionadas
 misc10-texture-generate = Gerar com IA
 misc10-texture-generate-hint = O gerador de texturas por IA do Roblox não tem API pública, então só funciona no Studio
 misc10-texture-paste = Colar ID do ativo

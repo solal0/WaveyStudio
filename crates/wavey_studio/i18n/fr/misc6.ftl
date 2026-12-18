@@ -64,10 +64,10 @@ misc6-properties-filter-key = Filtrer ({ $key })
 # Pivot tools
 misc6-pivot = Pivot
 misc6-pivot-failed = pivot : { $error }
-misc6-pivot-edit-tooltip = Modifier le pivot — déplacez ou faites pivoter le pivot, pas la pièce.
+misc6-pivot-edit-tooltip = Modifier le pivot: déplacez ou faites pivoter le pivot, pas la pièce.
 misc6-pivot-snap = Aimanter
-misc6-pivot-snap-on-tooltip = Aimantation (activée) — le pivot s’accroche aux coins, aux arêtes et aux centres.
-misc6-pivot-snap-off-tooltip = Aimantation (désactivée) — le pivot s’accroche aux coins, aux arêtes et aux centres.
+misc6-pivot-snap-on-tooltip = Aimantation (activée): le pivot s’accroche aux coins, aux arêtes et aux centres.
+misc6-pivot-snap-off-tooltip = Aimantation (désactivée): le pivot s’accroche aux coins, aux arêtes et aux centres.
 misc6-pivot-reset = Réinitialiser
 misc6-pivot-nothing = sélectionnez une pièce ou un modèle
-misc6-pivot-reset-tooltip = Réinitialiser — le pivot revient au centre de la boîte englobante.
+misc6-pivot-reset-tooltip = Réinitialiser: le pivot revient au centre de la boîte englobante.

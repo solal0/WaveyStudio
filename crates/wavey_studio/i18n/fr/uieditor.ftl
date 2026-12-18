@@ -12,7 +12,7 @@ uieditor-step-viewport-remove = retirer du ViewportFrame
 
 # Canvas
 uieditor-canvas-gone = L’interface affichée sur le canevas n’existe plus.
-uieditor-canvas-empty = Sélectionnez un ScreenGui, un BillboardGui ou un SurfaceGui, ou l’un de leurs éléments, pour l’afficher sur le canevas — ou créez un ScreenGui avec le + ci-dessous.
+uieditor-canvas-empty = Sélectionnez un ScreenGui, un BillboardGui ou un SurfaceGui, ou l’un de leurs éléments, pour l’afficher sur le canevas, ou créez un ScreenGui avec le + ci-dessous.
 
 # ViewportFrame sheet
 uieditor-sheet-search-placeholder = Rechercher dans Workspace

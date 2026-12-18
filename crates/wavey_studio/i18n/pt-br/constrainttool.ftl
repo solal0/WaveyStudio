@@ -43,9 +43,9 @@ constrainttool-universal = Universal
 constrainttool-vector-force = Força vetorial
 
 # Ribbon tooltips
-constrainttool-tip-active = { $kind } — { $prompt }. Esc para parar
-constrainttool-tip-active-multiple = { $kind } — { $prompt } (Modo de várias restrições, M). Esc para parar
-constrainttool-tip-attachment = { $kind } — clique em uma parte para colocar
-constrainttool-tip-constraint = { $kind } — una duas partes ou attachments com ela
-constrainttool-tip-weld = { $kind } — una duas partes, ou as partes selecionadas que se tocam
+constrainttool-tip-active = { $kind }: { $prompt }. Esc para parar
+constrainttool-tip-active-multiple = { $kind }: { $prompt } (Modo de várias restrições, M). Esc para parar
+constrainttool-tip-attachment = { $kind }: clique em uma parte para colocar
+constrainttool-tip-constraint = { $kind }: una duas partes ou attachments com ela
+constrainttool-tip-weld = { $kind }: una duas partes, ou as partes selecionadas que se tocam
 constrainttool-tip-kinds = Tipos de { $name }

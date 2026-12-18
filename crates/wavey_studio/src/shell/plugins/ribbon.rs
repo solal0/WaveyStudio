@@ -44,7 +44,7 @@ impl Shell {
                     tile = crate::shell::ribbon::selected(tile, crate::launcher::ui::accent());
                 }
                 if !button.tooltip.is_empty() {
-                    let tip = format!("{} — {}", button.text, button.tooltip);
+                    let tip = format!("{}: {}", button.text, button.tooltip);
                     tile = tile.tooltip(move |window, cx| {
                         crate::shell::tooltip::text(tip.clone(), window, cx)
                     });
@@ -73,7 +73,7 @@ impl Shell {
                     true,
                 );
                 if !tooltip.is_empty() {
-                    let tip = format!("{text} — {tooltip}");
+                    let tip = format!("{text}: {tooltip}");
                     tile = tile.tooltip(move |window, cx| {
                         crate::shell::tooltip::text(tip.clone(), window, cx)
                     });

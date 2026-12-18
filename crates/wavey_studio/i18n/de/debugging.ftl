@@ -14,7 +14,7 @@ debugging-enable-breakpoint = Haltepunkt aktivieren
 debugging-delete-breakpoint = Haltepunkt löschen
 
 # Edit Breakpoint popup
-debugging-edit-title = Haltepunkt bearbeiten — Zeile { $line }
+debugging-edit-title = Haltepunkt bearbeiten: Zeile { $line }
 debugging-condition = Bedingung
 debugging-log-message = Protokollmeldung
 debugging-continue-execution = Ausführung fortsetzen
@@ -35,7 +35,7 @@ debugging-line = Zeile { $line }
 debugging-dock-options = Dock-Optionen
 debugging-remove-watch = Ausdruck entfernen
 debugging-watch-placeholder = Überwachungsausdruck hinzufügen
-debugging-values-running = Läuft — Werte erscheinen, wenn das Skript pausiert
+debugging-values-running = Läuft: Werte erscheinen, wenn das Skript pausiert
 debugging-values-idle = Werte erscheinen, während ein debuggtes Skript pausiert ist
 
 # Debug controls

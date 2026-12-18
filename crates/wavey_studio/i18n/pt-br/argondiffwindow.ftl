@@ -1,6 +1,6 @@
 # Título da janela e busca
-argondiffwindow-title-argon = Diff do Argon — { $project }
-argondiffwindow-title-merge = Mesclar lugar — { $name }
+argondiffwindow-title-argon = Diff do Argon: { $project }
+argondiffwindow-title-merge = Mesclar lugar: { $name }
 argondiffwindow-search-placeholder = Filtrar alterações
 
 # Cabeçalho
@@ -21,8 +21,8 @@ argondiffwindow-filter-updated = Atualizados
 argondiffwindow-filter-removed = Removidos
 
 # Rodapé
-argondiffwindow-note-shared = Vista somente leitura — Sync Shared a aplica.
-argondiffwindow-note-presence = Vista somente leitura — estas alterações já estão no seu lugar.
+argondiffwindow-note-shared = Vista somente leitura: Sync Shared a aplica.
+argondiffwindow-note-presence = Vista somente leitura: estas alterações já estão no seu lugar.
 argondiffwindow-note-pending = Nada é aplicado até você aceitar.
 argondiffwindow-close = Fechar
 argondiffwindow-cancel = Cancelar
@@ -83,7 +83,7 @@ argondiffwindow-merge-count-other = { $n } conflitos · { $unresolved } sem reso
 argondiffwindow-merge-count-many = { $n } de conflitos · { $unresolved } sem resolver
 argondiffwindow-merge-mark-resolved = Marcar resolvido
 argondiffwindow-merge-all-resolved = Todos os conflitos foram resolvidos.
-argondiffwindow-merge-unresolved-one = { $n } sem resolver — conflitos não resolvidos mantêm a sua versão.
-argondiffwindow-merge-unresolved-other = { $n } sem resolver — conflitos não resolvidos mantêm a sua versão.
-argondiffwindow-merge-unresolved-many = { $n } de conflitos sem resolver — conflitos não resolvidos mantêm a sua versão.
+argondiffwindow-merge-unresolved-one = { $n } sem resolver: conflitos não resolvidos mantêm a sua versão.
+argondiffwindow-merge-unresolved-other = { $n } sem resolver: conflitos não resolvidos mantêm a sua versão.
+argondiffwindow-merge-unresolved-many = { $n } de conflitos sem resolver, conflitos não resolvidos mantêm a sua versão.
 argondiffwindow-merge-apply = Aplicar

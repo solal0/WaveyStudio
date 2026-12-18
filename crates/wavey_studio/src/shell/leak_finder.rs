@@ -393,7 +393,7 @@ impl Shell {
                     .last()
                     .copied()
                     .map(text)
-                    .unwrap_or_else(|| "—".into());
+                    .unwrap_or_else(|| "-".into());
                 h_flex()
                     .gap(px(8.))
                     .items_end()

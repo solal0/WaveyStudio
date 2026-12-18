@@ -9,11 +9,11 @@ ribbon-tab-plugins = Plugins
 
 # Avatar and UI tiles
 ribbon-avatar-settings = Articles
-ribbon-avatar-settings-tooltip = Avatar Settings — the place's avatar rules, the pirate code
+ribbon-avatar-settings-tooltip = Avatar Settings: the place's avatar rules, the pirate code
 ribbon-avatar-setup = Riggin’
-ribbon-avatar-setup-tooltip = Setup — auto-rig a character mesh into an R15 rig, arr
+ribbon-avatar-setup-tooltip = Setup: auto-rig a character mesh into an R15 rig, arr
 ribbon-style-editor = Style Editor, arr
-ribbon-style-editor-tooltip = Style Editor — yer place's style sheets an’ rules
+ribbon-style-editor-tooltip = Style Editor: yer place's style sheets an’ rules
 ribbon-gui = GUI
 
 # Test › view switch and stats
@@ -43,7 +43,7 @@ ribbon-save-run = Stow run
 ribbon-save-run-tooltip = Stow the recordin’ of the last Local Run, to replay later or in CI.
 
 # Why a button is greyed
-ribbon-unavailable = { $label } — { $reason }
+ribbon-unavailable = { $label }: { $reason }
 ribbon-reason-no-test = no test be runnin’
 ribbon-reason-local-run-running = Local Run be runnin’
 ribbon-reason-local-run-already = Local Run be runnin’ already
@@ -80,10 +80,10 @@ ribbon-data-menu-tooltip = Which DataStores yer local runs be usin’
 ribbon-controller = Controller
 
 # View toggles and menus
-ribbon-show-ui-hide-tooltip = Show UI — stow away the ScreenGuis drawn over the 3D view
-ribbon-show-ui-draw-tooltip = Show UI — draw the ScreenGuis over the 3D view once more
-ribbon-fullbright-off-tooltip = Fullbright — light the 3D view with the place’s own Lighting again, arr
-ribbon-fullbright-on-tooltip = Fullbright — flat light and no shadows, to see in a dark brig. Lighting be not changed
+ribbon-show-ui-hide-tooltip = Show UI: stow away the ScreenGuis drawn over the 3D view
+ribbon-show-ui-draw-tooltip = Show UI: draw the ScreenGuis over the 3D view once more
+ribbon-fullbright-off-tooltip = Fullbright: light the 3D view with the place’s own Lighting again, arr
+ribbon-fullbright-on-tooltip = Fullbright: flat light and no shadows, to see in a dark brig. Lighting be not changed
 ribbon-tooltip-with-key = { $what } ({ $key })
 ribbon-manage-templates = Manage templates…
 ribbon-play-here = Sail From Here

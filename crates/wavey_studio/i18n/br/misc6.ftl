@@ -67,10 +67,10 @@ misc6-properties-filter-key = Silañ ar Perzhioù ({ $key })
 # Ostilhoù pivot
 misc6-pivot = Pivot
 misc6-pivot-failed = pivot: { $error }
-misc6-pivot-edit-tooltip = Kemmañ ar pivot — fiñval pe treiñ ar pivot, ket ar pezh
+misc6-pivot-edit-tooltip = Kemmañ ar pivot: fiñval pe treiñ ar pivot, ket ar pezh
 misc6-pivot-snap = Stagañ
-misc6-pivot-snap-on-tooltip = Stagañ (enaouet) — al lamm a ra ar pivot d'ar c'hornioù, d'ar riblennoù ha d'ar c'hreizennoù
-misc6-pivot-snap-off-tooltip = Stagañ (lazhet) — al lamm a ra ar pivot d'ar c'hornioù, d'ar riblennoù ha d'ar c'hreizennoù
+misc6-pivot-snap-on-tooltip = Stagañ (enaouet): al lamm a ra ar pivot d'ar c'hornioù, d'ar riblennoù ha d'ar c'hreizennoù
+misc6-pivot-snap-off-tooltip = Stagañ (lazhet): al lamm a ra ar pivot d'ar c'hornioù, d'ar riblennoù ha d'ar c'hreizennoù
 misc6-pivot-reset = Adderaouekaat
 misc6-pivot-nothing = diuzit ur pezh pe ur patrom
-misc6-pivot-reset-tooltip = Adderaouekaat — ar pivot en-dro da greiz ar voestad harzañ
+misc6-pivot-reset-tooltip = Adderaouekaat: ar pivot en-dro da greiz ar voestad harzañ

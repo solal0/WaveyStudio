@@ -43,9 +43,9 @@ constrainttool-universal = Universal
 constrainttool-vector-force = Fuerza vectorial
 
 # Descripciones de la cinta
-constrainttool-tip-active = { $kind } — { $prompt }. Esc para detener
-constrainttool-tip-active-multiple = { $kind } — { $prompt } (Modo de restricciones múltiples, M). Esc para detener
-constrainttool-tip-attachment = { $kind } — haz clic en una pieza para colocar uno
-constrainttool-tip-constraint = { $kind } — une con ella dos piezas o attachments
-constrainttool-tip-weld = { $kind } — une dos piezas, o las piezas seleccionadas que se tocan
+constrainttool-tip-active = { $kind }: { $prompt }. Esc para detener
+constrainttool-tip-active-multiple = { $kind }: { $prompt } (Modo de restricciones múltiples, M). Esc para detener
+constrainttool-tip-attachment = { $kind }: haz clic en una pieza para colocar uno
+constrainttool-tip-constraint = { $kind }: une con ella dos piezas o attachments
+constrainttool-tip-weld = { $kind }: une dos piezas, o las piezas seleccionadas que se tocan
 constrainttool-tip-kinds = Tipos de { $name }

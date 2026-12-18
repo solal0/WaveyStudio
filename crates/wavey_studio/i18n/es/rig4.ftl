@@ -27,9 +27,9 @@ rig4-cancel = Cancelar
 rig4-insert = Insertar
 
 # Ribbon › Avatar tab
-rig4-character-tooltip = Personaje — el Creador de rigs: inserta un personaje R6 o R15
+rig4-character-tooltip = Personaje: el Creador de rigs: inserta un personaje R6 o R15
 rig4-clip-editor = Editor de clips
-rig4-clip-editor-tooltip = Editor de clips — el Editor de animaciones: anima un rig, importa desde Blender, crea grafos de animación
+rig4-clip-editor-tooltip = Editor de clips: el Editor de animaciones: anima un rig, importa desde Blender, crea grafos de animación
 
 # Inserting a rig
 rig4-source = Rig

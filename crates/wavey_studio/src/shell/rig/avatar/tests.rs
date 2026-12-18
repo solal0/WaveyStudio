@@ -292,13 +292,13 @@ fn a_clothing_asset_the_mock_refuses_is_named_in_its_own_note() {
     std::fs::write(dir.join("2.status"), "401").unwrap();
     let fetched = mock_fetch(dir.to_str().unwrap(), 156).unwrap();
     let shirt = fetched.worn.iter().find(|w| w.asset.id == 2).unwrap();
-    assert!(shirt.dom.as_ref().err().unwrap().contains("isn't public"));
+    assert!(shirt.dom.as_ref().err().unwrap().contains("Connect a Roblox account"));
     let fates = vec![Fate::Used; fetched.worn.len()];
     let (used, notes) = settle(&fetched.avatar, &fetched.worn, &fates);
     assert_eq!(used, 2);
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert!(
-        notes[0].starts_with("Shirt (id 2, Shirt): asset 2 isn't public"),
+        notes[0].starts_with("Shirt (id 2, Shirt): failed to fetch asset 2"),
         "{notes:?}"
     );
     let _ = std::fs::remove_dir_all(&dir);
@@ -367,7 +367,7 @@ fn the_rig_type_override_converts_in_both_directions() {
 #[test]
 fn download_errors_are_specific() {
     let auth = WebError::AuthRequired { asset_id: 1 };
-    assert!(download_error(&auth).contains("connect a Roblox account"));
+    assert!(download_error(&auth).contains("Connect a Roblox account"));
     let gone = WebError::Http {
         status: 404,
         url: String::new(),
@@ -802,7 +802,7 @@ fn a_dynamic_head_the_mock_refuses_falls_back_to_the_stock_head_with_a_note() {
         .find(|n| n.starts_with("Stevie - Head"))
         .unwrap();
     assert!(
-        note.contains("isn't public") && note.contains("stock head"),
+        note.contains("Connect a Roblox account") && note.contains("stock head"),
         "{note}"
     );
     let head = child_named(&dom, rig, "Head").unwrap();

@@ -29,7 +29,7 @@ game-instances-few = { $n } skouerenn
 game-instances-many = { $n } a skouerennoù
 
 # Klask er c’hoari
-game-find-window-title = Klask er c’hoari — { $name }
+game-find-window-title = Klask er c’hoari: { $name }
 game-find-placeholder = Klask en holl skriptoù
 game-replace-placeholder = Erlec’hiañ gant
 game-find-search-failed = N’eus ket bet gallet klask e { $failures }
@@ -70,7 +70,7 @@ game-close = Serriñ
 
 # Kempredañ ar rannet
 game-shared-instance-gone = aet eo kuit ar skouerenn
-game-sync-window-title = Kempredañ ar rannet — { $name }
+game-sync-window-title = Kempredañ ar rannet: { $name }
 game-sync-read-failed = N’eus ket bet gallet lenn { $failures }
 game-sync-updated-one = { $label }: { $n } hizivaet
 game-sync-updated-other = { $label }: { $n } hizivaet

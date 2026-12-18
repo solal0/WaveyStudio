@@ -9,11 +9,11 @@ ribbon-tab-plugins = Lugantoù
 
 # Karrezennoù Avatar hag UI
 ribbon-avatar-settings = Arventennoù
-ribbon-avatar-settings-tooltip = Arventennoù an avatar — reolennoù avatar al lec'h
+ribbon-avatar-settings-tooltip = Arventennoù an avatar: reolennoù avatar al lec'h
 ribbon-avatar-setup = Kefluniañ
-ribbon-avatar-setup-tooltip = Kefluniañ — reizhañ emgefre ur mesh tudenn en ur rig R15
+ribbon-avatar-setup-tooltip = Kefluniañ: reizhañ emgefre ur mesh tudenn en ur rig R15
 ribbon-style-editor = Aozer stiloù
-ribbon-style-editor-tooltip = Aozer stiloù — follennoù stil ha reolennoù al lec'h
+ribbon-style-editor-tooltip = Aozer stiloù: follennoù stil ha reolennoù al lec'h
 ribbon-gui = GUI
 
 # Amprouiñ › gweled ha stadegoù
@@ -43,7 +43,7 @@ ribbon-save-run = Enrollañ
 ribbon-save-run-tooltip = Enrollañ enrolladenn ar Run lec'hel diwezhañ, evit he adc'hoari diwezhatoc'h pe e CI.
 
 # Perak eo louet ur bouton
-ribbon-unavailable = { $label } — { $reason }
+ribbon-unavailable = { $label }: { $reason }
 ribbon-reason-no-test = amprouadenn ebet o vont en-dro
 ribbon-reason-local-run-running = emañ ar Run lec'hel o vont en-dro
 ribbon-reason-local-run-already = emañ ar Run lec'hel o vont en-dro dija
@@ -80,10 +80,10 @@ ribbon-data-menu-tooltip = Peseurt DataStores a implij ar Runoù lec'hel
 ribbon-controller = Kontroller
 
 # Gweledoù ha lañserioù
-ribbon-show-ui-hide-tooltip = Diskouez UI — kuzhat ar ScreenGuis treset war ar gweled 3D
-ribbon-show-ui-draw-tooltip = Diskouez UI — tresañ en-dro ar ScreenGuis war ar gweled 3D
-ribbon-fullbright-off-tooltip = Fullbright — sklêrijennañ ar gweled 3D gant Lighting al lec'h en-dro
-ribbon-fullbright-on-tooltip = Fullbright — gouloù plat ha disheol ebet, evit gwelet en ul lec'h teñval. Ne vez ket kemmet Lighting
+ribbon-show-ui-hide-tooltip = Diskouez UI: kuzhat ar ScreenGuis treset war ar gweled 3D
+ribbon-show-ui-draw-tooltip = Diskouez UI: tresañ en-dro ar ScreenGuis war ar gweled 3D
+ribbon-fullbright-off-tooltip = Fullbright: sklêrijennañ ar gweled 3D gant Lighting al lec'h en-dro
+ribbon-fullbright-on-tooltip = Fullbright: gouloù plat ha disheol ebet, evit gwelet en ul lec'h teñval. Ne vez ket kemmet Lighting
 ribbon-tooltip-with-key = { $what } ({ $key })
 ribbon-manage-templates = Merañ ar patromoù…
 ribbon-play-here = C'hoari amañ

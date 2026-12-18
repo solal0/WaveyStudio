@@ -98,6 +98,11 @@ fn fetch_error(id: u64, err: WebError) -> FetchError {
                 message: format!("HTTP {status}"),
             }
         }
+        // Final: only an account with the rights to it would get it.
+        err @ WebError::AuthRequired { .. } => FetchError::Refused {
+            id,
+            message: err.to_string(),
+        },
         err => FetchError::Other {
             id,
             message: err.to_string(),
@@ -122,7 +127,7 @@ pub(crate) struct Failure {
 impl Failure {
     pub(crate) fn resolving(reference: &AssetRef, err: &AssetError) -> Self {
         Failure {
-            warning: format!("{}: {err}", describe(reference)),
+            warning: labelled(reference, err),
             transient: transient(err),
         }
     }
@@ -578,7 +583,7 @@ pub(crate) fn editable_mesh(triangles: &wavey_dom::editable::Triangles) -> wavey
 pub(crate) fn mesh(reference: &AssetRef, bytes: &[u8]) -> Result<wavey_mesh::SkinnedMesh, Failure> {
     // The bytes are on disk by now, so a parse that fails would fail again.
     let mesh = wavey_mesh::parse_skinned(bytes).map_err(|err| Failure {
-        warning: format!("{}: {err}", describe(reference)),
+        warning: labelled(reference, &err),
         transient: false,
     })?;
     // On the loader's worker: a posed (skinned) mesh is always drawn whole.
@@ -596,7 +601,7 @@ pub fn asset_bytes(uri: &str) -> Result<Vec<u8>, String> {
     resolver()?
         .resolve(&reference)
         .map(|asset| asset.bytes)
-        .map_err(|err| format!("{}: {err}", describe(&reference)))
+        .map_err(|err| labelled(&reference, &err))
 }
 
 fn fetch_bytes(resolver: &AssetResolver, reference: &AssetRef) -> Result<Vec<u8>, Failure> {
@@ -624,6 +629,16 @@ fn quiet_miss(reference: &AssetRef, err: &AssetError) -> bool {
 
 fn progress(label: &str, done: usize, total: usize) {
     eprint!("\rrbxview: {label} {done}/{total}");
+}
+
+/// `err` after what it is about, unless it already names it.
+pub(crate) fn labelled(reference: &AssetRef, err: &impl std::fmt::Display) -> String {
+    let (what, err) = (describe(reference), err.to_string());
+    if err.contains(&what) {
+        err
+    } else {
+        format!("{what}: {err}")
+    }
 }
 
 pub(crate) fn describe(reference: &AssetRef) -> String {

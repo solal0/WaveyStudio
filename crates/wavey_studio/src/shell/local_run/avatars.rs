@@ -195,7 +195,14 @@ impl StudioAvatars {
             None => {
                 self.client
                     .asset(id)
-                    .map_err(|err| format!("asset {id}: {err}"))?
+                    .map_err(|err| {
+                        let err = err.to_string();
+                        if err.contains(&format!("asset {id}")) {
+                            err
+                        } else {
+                            format!("asset {id}: {err}")
+                        }
+                    })?
                     .bytes
             }
         };

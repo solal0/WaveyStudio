@@ -1,6 +1,6 @@
 # Window title and search
-argondiffwindow-title-argon = Diff de Argon — { $project }
-argondiffwindow-title-merge = Fusionar lugar — { $name }
+argondiffwindow-title-argon = Diff de Argon: { $project }
+argondiffwindow-title-merge = Fusionar lugar: { $name }
 argondiffwindow-search-placeholder = Filtrar cambios
 
 # Header

@@ -27,9 +27,9 @@ rig4-cancel = Abbrechen
 rig4-insert = Einfügen
 
 # Menüband › Avatar-Tab
-rig4-character-tooltip = Charakter — der Rig-Builder: einen R6- oder R15-Charakter einfügen
+rig4-character-tooltip = Charakter: der Rig-Builder: einen R6- oder R15-Charakter einfügen
 rig4-clip-editor = Clip-Editor
-rig4-clip-editor-tooltip = Clip-Editor — der Animationseditor: Rig mit Keyframes versehen, aus Blender importieren, Animationsgraphen erstellen
+rig4-clip-editor-tooltip = Clip-Editor: der Animationseditor: Rig mit Keyframes versehen, aus Blender importieren, Animationsgraphen erstellen
 
 # Rig einfügen
 rig4-source = Rig

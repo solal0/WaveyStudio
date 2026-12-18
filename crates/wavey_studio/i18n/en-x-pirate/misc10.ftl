@@ -1,7 +1,7 @@
 # Model › Texture
 misc10-texture-tile = Texture
 misc10-texture-unavailable = pick a MeshPart to texture it
-misc10-texture-tooltip = Texture — slap a texture on the chosen meshes
+misc10-texture-tooltip = Texture: slap a texture on the chosen meshes
 misc10-texture-generate = Conjure with AI
 misc10-texture-generate-hint = Roblox's AI texture generator has no public API, so it only sails in Studio, matey
 misc10-texture-paste = Paste yer asset ID

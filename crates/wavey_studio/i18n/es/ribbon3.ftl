@@ -1,17 +1,17 @@
 # Ribbon › cloud and avatar tiles
 ribbon3-accessory = Accesorio
-ribbon3-accessory-tooltip = Accesorio — ajusta una malla a un cuerpo como accesorio o ropa en capas, pruébalo y genéralo
+ribbon3-accessory-tooltip = Accesorio: ajusta una malla a un cuerpo como accesorio o ropa en capas, pruébalo y genéralo
 ribbon3-ugc-validation = Validar UGC
-ribbon3-ugc-validation-tooltip = Validar UGC — comprueba un artículo de avatar con los límites del Marketplace de Roblox
+ribbon3-ugc-validation-tooltip = Validar UGC: comprueba un artículo de avatar con los límites del Marketplace de Roblox
 ribbon3-face-preview = Vista facial
-ribbon3-face-preview-tooltip = Vista facial — posa los controles FACS de una cabeza dinámica y mira sus puntos de referencia
+ribbon3-face-preview-tooltip = Vista facial: posa los controles FACS de una cabeza dinámica y mira sus puntos de referencia
 # Ribbon › insert, align, settings
 ribbon3-effect = Efecto
 ribbon3-align = Alinear
-ribbon3-align-tooltip = Alinear — poner la selección en línea
+ribbon3-align-tooltip = Alinear: poner la selección en línea
 ribbon3-settings = Ajustes
-ribbon3-settings-tooltip = Ajustes — la configuración de la vista
-ribbon3-tool-refused = { $tool } — { $reason }
+ribbon3-settings-tooltip = Ajustes: la configuración de la vista
+ribbon3-tool-refused = { $tool }: { $reason }
 ribbon3-part = Pieza
 ribbon3-script = Script
 # Ribbon › group and ungroup
@@ -21,8 +21,8 @@ ribbon3-ungroup = Desagrupar
 ribbon3-ungroup-none = no hay ningún Model seleccionado
 # Ribbon › More
 ribbon3-more = Más
-ribbon3-more-sun-tooltip = Más — la herramienta Sol: coloca el sol o la luna
-ribbon3-more-tooltip = Más — Layers, Loren, Data Stores y las comprobaciones del lugar
+ribbon3-more-sun-tooltip = Más: la herramienta Sol: coloca el sol o la luna
+ribbon3-more-tooltip = Más: Layers, Loren, Data Stores y las comprobaciones del lugar
 ribbon3-more-buttons = Más botones
 # Model tab › selection tiles
 ribbon3-no-part = no hay ninguna pieza seleccionada
@@ -30,7 +30,7 @@ ribbon3-material = Material
 ribbon3-color = Color
 ribbon3-lock = Bloquear
 ribbon3-anchor = Anclar
-ribbon3-flag-mixed = { $label } — solo algunas de las piezas seleccionadas lo tienen activado
+ribbon3-flag-mixed = { $label }: solo algunas de las piezas seleccionadas lo tienen activado
 # Model tab › import
 ribbon3-import = Importar
 ribbon3-import-model = Modelo

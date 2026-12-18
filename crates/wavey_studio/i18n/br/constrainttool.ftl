@@ -43,9 +43,9 @@ constrainttool-universal = Hollek
 constrainttool-vector-force = Nerzh vektor
 
 # Titouroù ar seizenn
-constrainttool-tip-active = { $kind } — { $prompt }. Esc evit paouez
-constrainttool-tip-active-multiple = { $kind } — { $prompt } (Mod liesstagadur, M). Esc evit paouez
-constrainttool-tip-attachment = { $kind } — klikit war ur pezh evit lakaat unan
-constrainttool-tip-constraint = { $kind } — stagañ daou bezh pe zaou attachment gantañ
-constrainttool-tip-weld = { $kind } — stagañ daou bezh, pe ar pezhioù diuzet a stok an eil ouzh egile
+constrainttool-tip-active = { $kind }: { $prompt }. Esc evit paouez
+constrainttool-tip-active-multiple = { $kind }: { $prompt } (Mod liesstagadur, M). Esc evit paouez
+constrainttool-tip-attachment = { $kind }: klikit war ur pezh evit lakaat unan
+constrainttool-tip-constraint = { $kind }: stagañ daou bezh pe zaou attachment gantañ
+constrainttool-tip-weld = { $kind }: stagañ daou bezh, pe ar pezhioù diuzet a stok an eil ouzh egile
 constrainttool-tip-kinds = Rummadoù { $name }

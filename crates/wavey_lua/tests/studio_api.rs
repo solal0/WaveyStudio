@@ -177,7 +177,7 @@ fn studio_services_match_studio() {
             "false",
             "true false",
             "false No local Player to chat from",
-            "default Enum.ScreenOrientation.LandscapeRight false StudioDeviceSimulatorService: no device is active — call SetDeviceAsync() first",
+            "default Enum.ScreenOrientation.LandscapeRight false StudioDeviceSimulatorService: no device is active, call SetDeviceAsync() first",
             "PS4 false StudioDeviceSimulatorService: device not found: nope",
             "43 844 460 176 Enum.DeviceForm.Phone",
             "Enum.DeviceSimulatorScalingMode.ScaleToPhysicalSize 1920, 1080",

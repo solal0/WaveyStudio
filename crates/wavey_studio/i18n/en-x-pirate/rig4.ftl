@@ -27,9 +27,9 @@ rig4-cancel = Belay
 rig4-insert = Stow In
 
 # Ribbon › Avatar tab
-rig4-character-tooltip = Character — the Rig Builder: bring an R6 or R15 character aboard
+rig4-character-tooltip = Character: the Rig Builder: bring an R6 or R15 character aboard
 rig4-clip-editor = Clip Editor, arr
-rig4-clip-editor-tooltip = Clip Editor — the Animation Editor: key a rig, haul in from Blender, build animation graphs
+rig4-clip-editor-tooltip = Clip Editor: the Animation Editor: key a rig, haul in from Blender, build animation graphs
 
 # Inserting a rig
 rig4-source = Rig

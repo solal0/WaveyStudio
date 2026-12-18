@@ -65,10 +65,10 @@ misc6-properties-filter-key = Filtrar ({ $key })
 # Pivot tools
 misc6-pivot = Pivô
 misc6-pivot-failed = pivô: { $error }
-misc6-pivot-edit-tooltip = Editar pivô — mova ou gire o pivô, não a parte
+misc6-pivot-edit-tooltip = Editar pivô: mova ou gire o pivô, não a parte
 misc6-pivot-snap = Ajustar
-misc6-pivot-snap-on-tooltip = Ajuste (ligado) — o pivô salta para cantos, arestas e centros
-misc6-pivot-snap-off-tooltip = Ajuste (desligado) — o pivô salta para cantos, arestas e centros
+misc6-pivot-snap-on-tooltip = Ajuste (ligado): o pivô salta para cantos, arestas e centros
+misc6-pivot-snap-off-tooltip = Ajuste (desligado): o pivô salta para cantos, arestas e centros
 misc6-pivot-reset = Redefinir
 misc6-pivot-nothing = selecione uma parte ou um modelo
-misc6-pivot-reset-tooltip = Redefinir — o pivô volta ao centro da caixa delimitadora
+misc6-pivot-reset-tooltip = Redefinir: o pivô volta ao centro da caixa delimitadora

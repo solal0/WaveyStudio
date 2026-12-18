@@ -21,7 +21,7 @@ game-instances-other = { $n } instâncias
 game-instances-many = { $n } de instâncias
 
 # Find in Game
-game-find-window-title = Buscar no jogo — { $name }
+game-find-window-title = Buscar no jogo: { $name }
 game-find-placeholder = Buscar em todos os scripts
 game-replace-placeholder = Substituir por
 game-find-search-failed = Não foi possível buscar em { $failures }
@@ -60,7 +60,7 @@ game-close = Fechar
 
 # Sync Shared
 game-shared-instance-gone = a instância não existe mais
-game-sync-window-title = Sincronizar compartilhados — { $name }
+game-sync-window-title = Sincronizar compartilhados: { $name }
 game-sync-read-failed = Não foi possível ler { $failures }
 game-sync-updated-one = { $label }: { $n } atualizado
 game-sync-updated-other = { $label }: { $n } atualizados

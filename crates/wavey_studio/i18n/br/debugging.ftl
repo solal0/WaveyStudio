@@ -14,7 +14,7 @@ debugging-enable-breakpoint = Gweredekaat ar poent-arsav
 debugging-delete-breakpoint = Dilemel ar poent-arsav
 
 # Prenestr Kemmañ ar poent-arsav
-debugging-edit-title = Kemmañ ar poent-arsav — linenn { $line }
+debugging-edit-title = Kemmañ ar poent-arsav: linenn { $line }
 debugging-condition = Amplegad
 debugging-log-message = Kemennadenn renabl
 debugging-continue-execution = Kenderc’hel ar seveniñ
@@ -35,7 +35,7 @@ debugging-line = Linenn { $line }
 debugging-dock-options = Dibarzhioù an dok
 debugging-remove-watch = Dilemel an evezhiadenn
 debugging-watch-placeholder = Ouzhpennañ un droienn da evezhiañ
-debugging-values-running = O vont en-dro — an talvoudoù a vez diskouezet pa ehan ar skript
+debugging-values-running = O vont en-dro: an talvoudoù a vez diskouezet pa ehan ar skript
 debugging-values-idle = An talvoudoù a vez diskouezet pa vez ehanet ur skript dizreinet
 
 # Kontrolloù dizreinañ

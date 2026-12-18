@@ -352,7 +352,7 @@ fn row(
     cx: &mut Context<Shell>,
 ) -> AnyElement {
     let (input, output) = kind.signature();
-    let name = |ty: Option<PinType>| ty.map_or("—", PinType::name);
+    let name = |ty: Option<PinType>| ty.map_or("-", PinType::name);
     let signature = match (input, output) {
         (None, None) => String::new(),
         (input, output) => format!("{} → {}", name(input), name(output)),

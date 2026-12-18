@@ -1,6 +1,6 @@
 # Seizenn ha prenestr
 terrain-ribbon-tile = Tirenn
-terrain-ribbon-tooltip = Aozer tirenn — krouiñ ha kizellañ an direnn
+terrain-ribbon-tooltip = Aozer tirenn: krouiñ ha kizellañ an direnn
 terrain-options = Dibarzhioù an aozer tirenn
 terrain-tab-create = Krouiñ
 terrain-tab-edit = Kemmañ

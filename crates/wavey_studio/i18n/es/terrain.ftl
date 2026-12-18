@@ -1,6 +1,6 @@
 # Ribbon and dock
 terrain-ribbon-tile = Terreno
-terrain-ribbon-tooltip = Editor de terreno — crea y esculpe terreno
+terrain-ribbon-tooltip = Editor de terreno: crea y esculpe terreno
 terrain-options = Opciones del Editor de terreno
 terrain-tab-create = Crear
 terrain-tab-edit = Editar

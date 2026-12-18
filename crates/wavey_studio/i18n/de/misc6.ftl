@@ -64,10 +64,10 @@ misc6-properties-filter-key = Filtern ({ $key })
 # Pivot tools
 misc6-pivot = Pivot
 misc6-pivot-failed = Pivot: { $error }
-misc6-pivot-edit-tooltip = Pivot bearbeiten — den Pivot bewegen oder drehen, nicht das Teil
+misc6-pivot-edit-tooltip = Pivot bearbeiten: den Pivot bewegen oder drehen, nicht das Teil
 misc6-pivot-snap = Einrasten
-misc6-pivot-snap-on-tooltip = Einrasten (an) — der Pivot springt zu Ecken, Kanten und Mittelpunkten
-misc6-pivot-snap-off-tooltip = Einrasten (aus) — der Pivot springt zu Ecken, Kanten und Mittelpunkten
+misc6-pivot-snap-on-tooltip = Einrasten (an): der Pivot springt zu Ecken, Kanten und Mittelpunkten
+misc6-pivot-snap-off-tooltip = Einrasten (aus): der Pivot springt zu Ecken, Kanten und Mittelpunkten
 misc6-pivot-reset = Zurücksetzen
 misc6-pivot-nothing = ein Teil oder Modell auswählen
-misc6-pivot-reset-tooltip = Zurücksetzen — Pivot zurück in die Mitte des Begrenzungsrahmens
+misc6-pivot-reset-tooltip = Zurücksetzen: Pivot zurück in die Mitte des Begrenzungsrahmens

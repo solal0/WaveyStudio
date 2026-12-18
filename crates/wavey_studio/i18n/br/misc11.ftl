@@ -20,8 +20,8 @@ misc11-wally-realm-server = Servijer
 misc11-wally-realm-dev = Dev
 misc11-wally-no-versions = N'eus handelv embannet ebet evit { $scope }/{ $name }
 misc11-wally-no-manifest = n'eus wally.toml ebet e-barzh ar pakad
-misc11-wally-no-match = { $package } — handelv embannet ebet ne glot, an diwezhañ eo { $latest }
-misc11-wally-nothing-published = { $package } — handelv embannet ebet ne glot (netra embannet tamm ebet)
+misc11-wally-no-match = { $package }: handelv embannet ebet ne glot, an diwezhañ eo { $latest }
+misc11-wally-nothing-published = { $package }: handelv embannet ebet ne glot (netra embannet tamm ebet)
 
 # Lennadurioù ar gwel 3D
 misc11-readout-frame-rate = Feur skeudennoù
@@ -38,9 +38,9 @@ misc11-camera-mode-orbit = Orbit
 
 # Trevnad simulet
 misc11-device-no-vr = C'hoari: n'eo ket hegerz, n’eus VR ebet c'hoazh
-misc11-device-too-big = Ne zere ket — brasait ar gwel 3D
+misc11-device-too-big = Ne zere ket: brasait ar gwel 3D
 misc11-device-expected = gortozet { $size }
-misc11-keyboard-cover-note = Golo ar c'hlavier — ket roet d'ar c'hoari
+misc11-keyboard-cover-note = Golo ar c'hlavier: ket roet d'ar c'hoari
 
 # Diskouezer tuadur
 misc11-orientation = Tuadur

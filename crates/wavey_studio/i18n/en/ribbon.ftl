@@ -9,11 +9,11 @@ ribbon-tab-plugins = Plugins
 
 # Avatar and UI tiles
 ribbon-avatar-settings = Settings
-ribbon-avatar-settings-tooltip = Avatar Settings — the place's avatar rules
+ribbon-avatar-settings-tooltip = Avatar Settings: the place's avatar rules
 ribbon-avatar-setup = Setup
-ribbon-avatar-setup-tooltip = Setup — auto-rig a character mesh into an R15 rig
+ribbon-avatar-setup-tooltip = Setup: auto-rig a character mesh into an R15 rig
 ribbon-style-editor = Style Editor
-ribbon-style-editor-tooltip = Style Editor — the place's style sheets and rules
+ribbon-style-editor-tooltip = Style Editor: the place's style sheets and rules
 ribbon-gui = GUI
 
 # Test › view switch and stats
@@ -43,7 +43,7 @@ ribbon-save-run = Save run
 ribbon-save-run-tooltip = Save the recording of the last Local Run, to replay later or in CI.
 
 # Why a button is greyed
-ribbon-unavailable = { $label } — { $reason }
+ribbon-unavailable = { $label }: { $reason }
 ribbon-reason-no-test = no test is running
 ribbon-reason-local-run-running = Local Run is running
 ribbon-reason-local-run-already = Local Run is already running
@@ -80,10 +80,10 @@ ribbon-data-menu-tooltip = Which DataStores local runs use
 ribbon-controller = Controller
 
 # View toggles and menus
-ribbon-show-ui-hide-tooltip = Show UI — hide the ScreenGuis drawn over the 3D view
-ribbon-show-ui-draw-tooltip = Show UI — draw the ScreenGuis over the 3D view again
-ribbon-fullbright-off-tooltip = Fullbright — light the 3D view with the place’s own Lighting again
-ribbon-fullbright-on-tooltip = Fullbright — flat light and no shadows, to see in a dark place. Lighting is not changed
+ribbon-show-ui-hide-tooltip = Show UI: hide the ScreenGuis drawn over the 3D view
+ribbon-show-ui-draw-tooltip = Show UI: draw the ScreenGuis over the 3D view again
+ribbon-fullbright-off-tooltip = Fullbright: light the 3D view with the place’s own Lighting again
+ribbon-fullbright-on-tooltip = Fullbright: flat light and no shadows, to see in a dark place. Lighting is not changed
 ribbon-tooltip-with-key = { $what } ({ $key })
 ribbon-manage-templates = Manage templates…
 ribbon-play-here = Play Here

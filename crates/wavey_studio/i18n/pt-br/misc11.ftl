@@ -20,8 +20,8 @@ misc11-wally-realm-server = Servidor
 misc11-wally-realm-dev = Dev
 misc11-wally-no-versions = { $scope }/{ $name } não tem versões publicadas
 misc11-wally-no-manifest = o conteúdo do pacote não tinha wally.toml
-misc11-wally-no-match = { $package } — nenhuma versão publicada corresponde, a mais recente é { $latest }
-misc11-wally-nothing-published = { $package } — nenhuma versão publicada corresponde (nada foi publicado)
+misc11-wally-no-match = { $package }: nenhuma versão publicada corresponde, a mais recente é { $latest }
+misc11-wally-nothing-published = { $package }: nenhuma versão publicada corresponde (nada foi publicado)
 
 # 3D view readouts
 misc11-readout-frame-rate = Taxa de quadros
@@ -38,9 +38,9 @@ misc11-camera-mode-orbit = Órbita
 
 # Simulated device
 misc11-device-no-vr = Jogar: indisponível, ainda não há VR
-misc11-device-too-big = Não cabe — amplie a vista 3D
+misc11-device-too-big = Não cabe: amplie a vista 3D
 misc11-device-expected = esperado { $size }
-misc11-keyboard-cover-note = Área do teclado — não informada ao jogo
+misc11-keyboard-cover-note = Área do teclado: não informada ao jogo
 
 # Orientation indicator
 misc11-orientation = Orientação

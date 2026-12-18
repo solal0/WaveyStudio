@@ -6,7 +6,7 @@ use thiserror::Error;
 pub enum WebError {
     /// The asset isn't public: only a Roblox sign-in could read it, and
     /// Wavey has none.
-    #[error("asset {asset_id} isn't public: connect a Roblox account that may use it (Settings › Account)")]
+    #[error("failed to fetch asset {asset_id}. Connect a Roblox account with the permissions to use this asset.")]
     AuthRequired { asset_id: u64 },
 
     #[error("rate limited (retry_after={retry_after:?}s)")]

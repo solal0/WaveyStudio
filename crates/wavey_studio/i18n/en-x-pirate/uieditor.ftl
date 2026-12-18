@@ -12,7 +12,7 @@ uieditor-step-viewport-remove = heave out o’ the viewport
 
 # Canvas
 uieditor-canvas-gone = The GUI on the canvas be gone.
-uieditor-canvas-empty = Pick a ScreenGui, BillboardGui or SurfaceGui, or anythin’ inside one, to hoist it onto the canvas — or launch a ScreenGui from the + below.
+uieditor-canvas-empty = Pick a ScreenGui, BillboardGui or SurfaceGui, or anythin’ inside one, to hoist it onto the canvas, or launch a ScreenGui from the + below.
 
 # ViewportFrame sheet
 uieditor-sheet-search-placeholder = Scour the Workspace

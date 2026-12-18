@@ -1,7 +1,7 @@
 # Model › Texture
 misc10-texture-tile = Texture
 misc10-texture-unavailable = sélectionnez un MeshPart pour le texturer
-misc10-texture-tooltip = Texture — appliquer une texture aux maillages sélectionnés
+misc10-texture-tooltip = Texture: appliquer une texture aux maillages sélectionnés
 misc10-texture-generate = Générer avec l’IA
 misc10-texture-generate-hint = Le générateur de textures par IA de Roblox n’a pas d’API publique ; il ne fonctionne que dans Studio.
 misc10-texture-paste = Coller un ID de ressource

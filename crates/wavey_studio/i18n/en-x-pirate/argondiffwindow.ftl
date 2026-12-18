@@ -1,6 +1,6 @@
 # Window title and search
-argondiffwindow-title-argon = Argon Diff, arr — { $project }
-argondiffwindow-title-merge = Splice Place — { $name }
+argondiffwindow-title-argon = Argon Diff, arr: { $project }
+argondiffwindow-title-merge = Splice Place: { $name }
 argondiffwindow-search-placeholder = Sift changes
 
 # Header
@@ -18,8 +18,8 @@ argondiffwindow-filter-updated = Patched
 argondiffwindow-filter-removed = Scuttled
 
 # Footer
-argondiffwindow-note-shared = Fer lookin’ only — Sync Shared applies it.
-argondiffwindow-note-presence = Fer lookin’ only — these changes be already in yer place.
+argondiffwindow-note-shared = Fer lookin’ only: Sync Shared applies it.
+argondiffwindow-note-presence = Fer lookin’ only: these changes be already in yer place.
 argondiffwindow-note-pending = Nothin’ be applied till ye accept.
 argondiffwindow-close = Batten
 argondiffwindow-cancel = Belay
@@ -72,6 +72,6 @@ argondiffwindow-merge-count-one = { $n } squabble · { $unresolved } unsettled
 argondiffwindow-merge-count-other = { $n } squabbles · { $unresolved } unsettled
 argondiffwindow-merge-mark-resolved = Mark settled
 argondiffwindow-merge-all-resolved = All squabbles settled.
-argondiffwindow-merge-unresolved-one = { $n } unsettled — unsettled squabbles keep yer version.
-argondiffwindow-merge-unresolved-other = { $n } unsettled — unsettled squabbles keep yer version.
+argondiffwindow-merge-unresolved-one = { $n } unsettled: unsettled squabbles keep yer version.
+argondiffwindow-merge-unresolved-other = { $n } unsettled: unsettled squabbles keep yer version.
 argondiffwindow-merge-apply = Apply

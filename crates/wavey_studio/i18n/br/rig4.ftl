@@ -27,9 +27,9 @@ rig4-cancel = Nullañ
 rig4-insert = Ensoc'hañ
 
 # Seizenn › Ivinell Avatar
-rig4-character-tooltip = Tudenn — ar Rig Builder: ensoc'hañ un dudenn R6 pe R15
+rig4-character-tooltip = Tudenn: ar Rig Builder: ensoc'hañ un dudenn R6 pe R15
 rig4-clip-editor = Aozer klipoù
-rig4-clip-editor-tooltip = Aozer klipoù — an Animation Editor: alc'hwezañ ur rig, enporzhiañ eus Blender, sevel grafikoù animadur
+rig4-clip-editor-tooltip = Aozer klipoù: an Animation Editor: alc'hwezañ ur rig, enporzhiañ eus Blender, sevel grafikoù animadur
 
 # Ensoc'hañ ur rig
 rig4-source = Rig

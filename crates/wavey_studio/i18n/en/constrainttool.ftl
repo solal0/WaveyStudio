@@ -43,9 +43,9 @@ constrainttool-universal = Universal
 constrainttool-vector-force = Vector Force
 
 # Ribbon tooltips
-constrainttool-tip-active = { $kind } — { $prompt }. Esc to stop
-constrainttool-tip-active-multiple = { $kind } — { $prompt } (Multiple Constraint Mode, M). Esc to stop
-constrainttool-tip-attachment = { $kind } — click a part to place one
-constrainttool-tip-constraint = { $kind } — join two parts or attachments with it
-constrainttool-tip-weld = { $kind } — join two parts, or the selected parts that touch
+constrainttool-tip-active = { $kind }: { $prompt }. Esc to stop
+constrainttool-tip-active-multiple = { $kind }: { $prompt } (Multiple Constraint Mode, M). Esc to stop
+constrainttool-tip-attachment = { $kind }: click a part to place one
+constrainttool-tip-constraint = { $kind }: join two parts or attachments with it
+constrainttool-tip-weld = { $kind }: join two parts, or the selected parts that touch
 constrainttool-tip-kinds = { $name } kinds
