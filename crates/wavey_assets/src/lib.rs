@@ -26,6 +26,6 @@ pub use cache::{cache_root, AssetCache};
 pub use decode::{decode_image, image_dimensions};
 pub use error::{AssetError, AssetRefError, CacheError, FetchError};
 pub use native::NativeContent;
-pub use resolver::{Asset, AssetFetcher, AssetResolver, MemoryFetcher};
+pub use resolver::{hides_roblox, set_hide_roblox, Asset, AssetFetcher, AssetResolver, MemoryFetcher};
 pub use sniff::{sniff, AssetKind};
 pub use sober::{Sober, SoberError};

@@ -181,6 +181,12 @@ impl Manifest {
         self.capabilities["ui"]["hideRobloxDefaults"].as_bool() == Some(true)
     }
 
+    /// Game Settings › Build › Hide Roblox assets: the project shows and
+    /// ships none of Roblox's files.
+    pub fn hides_roblox_assets(&self) -> bool {
+        self.capabilities["roblox"]["hideAssets"].as_bool() == Some(true)
+    }
+
     pub fn load(path: &Path) -> Result<Manifest, Error> {
         let manifest = Manifest::parse_any(path)?;
         if manifest.format_version > FORMAT_VERSION {

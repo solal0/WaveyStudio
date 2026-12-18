@@ -809,6 +809,7 @@ impl Shell {
         } = place;
         // wavey: a scene in a project opens the project in the background.
         crate::wavey::project::warm(&path);
+        wavey_assets::set_hide_roblox(crate::wavey::project::hides_roblox_assets(&path));
         let items = explorer.items(show_all_services, &service_overrides);
 
         let selector = cx.new(|cx| {

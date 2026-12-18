@@ -293,9 +293,21 @@ impl Shell {
 /// A primary or destructive tile's 44x44 floor (WCAG 2.5.5), whatever the
 /// UI scale or Large Click Targets say.
 pub(super) fn primary(id: &'static str, tile: Stateful<Div>) -> Stateful<Div> {
-    tile.debug_selector(|| id.into())
-        .min_w(tokens::primary_target())
+    let tile = tile.debug_selector(|| id.into());
+    if small() {
+        return tile;
+    }
+    tile.min_w(tokens::primary_target())
         .min_h(tokens::primary_target())
+}
+
+thread_local! {
+    /// wavey: tiles built now are the tab row's small ones ([`Shell::tab_row_play`]).
+    static SMALL: Cell<bool> = const { Cell::new(false) };
+}
+
+fn small() -> bool {
+    SMALL.with(Cell::get)
 }
 
 /// `ROADMAP.md`'s Play/Test section still lists the sandbox-place design
@@ -419,7 +431,16 @@ impl Shell {
         )
     }
 
-    /// `basic`: only Play, Mode, Stop and the client count (Home's).
+    /// wavey: Play, Mode, Stop and the player count, small, for the right
+    /// end of the ribbon's tab row.
+    pub(super) fn tab_row_play(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        SMALL.with(|s| s.set(true));
+        let tiles = self.test_tiles(true, cx);
+        SMALL.with(|s| s.set(false));
+        tiles
+    }
+
+    /// `basic`: only Play, Mode, Stop and the client count (the tab row's).
     fn test_tiles(&self, basic: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let nav = &self.ribbon_nav;
         let idle = self.play.phase == Phase::Idle;
@@ -948,6 +969,11 @@ pub(super) fn tile(
     label: &'static str,
     cx: &mut App,
 ) -> Stateful<Div> {
+    // shortcut: the tab row's small tiles aren't keyboard stops; the Test
+    // tab's full ones are, and F5 / Shift+F5 play and stop.
+    if small() {
+        return base_tile(id, icon, label, true);
+    }
     nav.claim(base_tile(id, icon, label, true), cx)
 }
 
@@ -997,7 +1023,8 @@ pub(super) fn base_tile(
     label: impl Into<SharedString>,
     enabled: bool,
 ) -> Stateful<Div> {
-    tile_frame(id, icon_zone(icon, tokens::ribbon_icon()), label, enabled)
+    let size = if small() { px(14.) } else { tokens::ribbon_icon() };
+    tile_frame(id, icon_zone(icon, size), label, enabled)
 }
 
 /// [`tile`] with a badge beside its icon (the Network tile's connection
@@ -1048,6 +1075,14 @@ fn tile_frame(
         )
         .text_size(tokens::text_xs())
         .line_height(tokens::line_xs())
+        .when(small(), |this| {
+            this.flex_row()
+                .h(px(22.))
+                .min_w(px(0.))
+                .px(px(6.))
+                .py(px(0.))
+                .gap(px(4.))
+        })
         .map(|this| {
             if enabled {
                 // No `tab_index` here: the ribbon is one Tab stop and

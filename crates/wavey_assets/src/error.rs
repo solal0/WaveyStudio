@@ -82,6 +82,10 @@ pub enum AssetError {
     #[error("cannot resolve an empty asset reference")]
     Empty,
 
+    // wavey: `set_hide_roblox`.
+    #[error("Roblox assets are hidden in this project (Game Settings › Build)")]
+    RobloxHidden,
+
     #[error(transparent)]
     Cache(#[from] CacheError),
 

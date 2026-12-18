@@ -100,6 +100,8 @@ pub enum Check {
     HeavyGeometry,
     PlaceBudget,
     StreamingIndex,
+    /// wavey: content Roblox owns (`roblox-asset`).
+    RobloxAsset,
 }
 
 impl Check {
@@ -121,6 +123,7 @@ impl Check {
             Check::HeavyGeometry => "heavy-geometry",
             Check::PlaceBudget => "place-budget",
             Check::StreamingIndex => "streaming-index",
+            Check::RobloxAsset => "roblox-asset",
         }
     }
 
@@ -141,6 +144,7 @@ impl Check {
             Check::HeavyGeometry => "Heavy geometry",
             Check::PlaceBudget => "Over budget",
             Check::StreamingIndex => "Streamed part indexed directly",
+            Check::RobloxAsset => "Owned by Roblox",
         }
     }
 }

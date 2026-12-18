@@ -60,6 +60,42 @@ fn uses(dom: &WeakDom, db: &ReflectionDatabase) -> (Uses, Vec<(Ref, String, Stri
     (ids, malformed)
 }
 
+/// wavey: one `roblox-asset` finding per Roblox asset id the place uses
+/// (at its first use), so the dock can offer to copy it into the project
+/// or remove it. [`roblox_asset_id`] reads the id back.
+pub(super) fn roblox_owned(dom: &WeakDom, db: &ReflectionDatabase) -> Vec<Finding> {
+    uses(dom, db)
+        .0
+        .into_iter()
+        .map(|(id, users)| {
+            let (instance, key) = &users[0];
+            let others = match users.len() - 1 {
+                0 => String::new(),
+                1 => " (and 1 other use)".to_string(),
+                n => format!(" (and {n} other uses)"),
+            };
+            Finding {
+                check: Check::RobloxAsset,
+                severity: Severity::Low,
+                instance: *instance,
+                path: full_name(dom, *instance),
+                line: None,
+                message: format!("`{key}` uses Roblox asset {id}{others}."),
+            }
+        })
+        .collect()
+}
+
+/// The asset id a `roblox-asset` finding is about.
+pub fn roblox_asset_id(finding: &Finding) -> Option<u64> {
+    if finding.check != Check::RobloxAsset {
+        return None;
+    }
+    let rest = finding.message.split("Roblox asset ").nth(1)?;
+    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+    digits.parse().ok()
+}
+
 pub(super) fn check(
     dom: &WeakDom,
     db: &ReflectionDatabase,

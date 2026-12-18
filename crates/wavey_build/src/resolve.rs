@@ -143,7 +143,7 @@ pub fn resolve(project: &Project, profile: &Profile, diags: &mut Vec<Diagnostic>
             (None, None) => excluded.push((path, "unused")),
         }
     }
-    let roblox = if profile.carry_roblox {
+    let roblox = if profile.carry_roblox && !project.manifest().hides_roblox_assets() {
         roblox_seeds(scenes.iter().map(|s| &s.dom), &refs)
     } else {
         BTreeSet::new()

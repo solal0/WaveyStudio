@@ -420,6 +420,17 @@ impl Shell {
             .child(super::bars::grip(super::bars::BarId::Ribbon, false, cx))
             .children(self.ribbon_tab_buttons(false, cx))
             .child(div().flex_1())
+            // wavey: Play, Mode, Stop and players, small; the Test tab has
+            // the full set.
+            .when(self.ribbon_tab != super::ribbon::Tab::Test, |this| {
+                this.child(
+                    h_flex()
+                        .flex_none()
+                        .gap(px(2.))
+                        .items_center()
+                        .children(self.tab_row_play(cx)),
+                )
+            })
             .into_any_element()
     }
 

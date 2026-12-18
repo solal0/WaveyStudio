@@ -105,6 +105,14 @@ pub(crate) fn belongs(place: &Path) -> bool {
     Project::find(place).is_some()
 }
 
+/// wavey: whether `place`'s project hides Roblox assets (Game Settings ›
+/// Build). Reads only the manifest.
+pub(crate) fn hides_roblox_assets(place: &Path) -> bool {
+    Project::find(place)
+        .and_then(|root| wavey_project::manifest::Manifest::load(&root.join(wavey_project::MANIFEST)).ok())
+        .is_some_and(|m| m.hides_roblox_assets())
+}
+
 /// The project `place` belongs to, opening it on the first ask. That first
 /// ask hashes the project's files: off the UI thread, or after [`warm`].
 pub(crate) fn of_place(place: &Path) -> Option<Arc<Open>> {

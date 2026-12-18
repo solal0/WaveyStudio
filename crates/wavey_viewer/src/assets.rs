@@ -147,6 +147,8 @@ fn transient(err: &AssetError) -> bool {
         // wavey: a project file can be imported or fixed while Studio runs,
         // and asking again is a local read.
         AssetError::ProjectMissing(_) | AssetError::ProjectRead(..) => true,
+        // wavey: the project's switch can be turned off again.
+        AssetError::RobloxHidden => true,
         AssetError::Empty
         | AssetError::Fetch(FetchError::NotFound(_))
         | AssetError::Fetch(FetchError::Refused { .. })

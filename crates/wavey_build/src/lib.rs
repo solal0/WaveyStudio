@@ -417,7 +417,7 @@ impl Run<'_> {
                 "roblox-content-missing",
                 "",
                 format!(
-                    "{} Roblox file(s) couldn't be included (first: {}). The game tries to download them when it starts.",
+                    "{} Roblox file(s) couldn't be included (first: {}), so they'll be missing from the game. Allow Roblox downloads in Settings › Account and build again.",
                     kept.missing.len(),
                     kept.missing[0]
                 ),

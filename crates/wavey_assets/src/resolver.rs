@@ -52,6 +52,20 @@ pub struct AssetResolver {
     native: NativeContent,
 }
 
+// wavey: Game Settings › Build › Hide Roblox assets, for the one place
+// this process has open.
+static HIDE_ROBLOX: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Resolves no Roblox asset id or thumbnail from now on, and no Roblox
+/// built-in file Wavey has no stand-in for (or all of them again).
+pub fn set_hide_roblox(on: bool) {
+    HIDE_ROBLOX.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn hides_roblox() -> bool {
+    HIDE_ROBLOX.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 impl AssetResolver {
     pub fn new(cache: AssetCache, fetcher: Box<dyn AssetFetcher>, native: NativeContent) -> Self {
         Self {
@@ -64,6 +78,12 @@ impl AssetResolver {
     pub fn resolve(&self, r: &AssetRef) -> Result<Asset, AssetError> {
         let bytes = match r {
             AssetRef::Empty => return Err(AssetError::Empty),
+            AssetRef::Id(_) | AssetRef::Thumb(_) if hides_roblox() => {
+                return Err(AssetError::RobloxHidden)
+            }
+            AssetRef::Native(path) if hides_roblox() => wavey_core_content::get(path)
+                .map(<[u8]>::to_vec)
+                .ok_or(AssetError::RobloxHidden)?,
             AssetRef::Thumb(spec) => self.resolve_thumb(spec)?,
             AssetRef::Id(id) => self.resolve_id(*id)?,
             AssetRef::Native(path) => self.resolve_native(path)?,

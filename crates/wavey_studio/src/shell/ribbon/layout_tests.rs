@@ -65,7 +65,6 @@ fn every_ribbon_command() -> Vec<Item> {
         SolidModeling,
         Sun,
         Test,
-        PlayBasics,
         ViewportSettings,
         ShowUi,
         Fullbright,

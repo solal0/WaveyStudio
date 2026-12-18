@@ -98,7 +98,7 @@ impl Shell {
 
     /// Downloads asset `id` and imports it into the project's `folder`;
     /// with `repoint`, the place's uses of it then name the project file.
-    pub(super) fn save_roblox_asset(
+    pub(in crate::shell) fn save_roblox_asset(
         &mut self,
         id: u64,
         folder: String,

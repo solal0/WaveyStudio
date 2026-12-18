@@ -134,6 +134,7 @@ pub(super) enum Flag {
     Multiplayer,
     VoiceChat,
     HideRobloxUi,
+    HideRobloxAssets,
 }
 
 impl Flag {
@@ -143,6 +144,7 @@ impl Flag {
             Flag::Multiplayer => ("network", "multiplayer"),
             Flag::VoiceChat => ("network", "voiceChat"),
             Flag::HideRobloxUi => ("ui", "hideRobloxDefaults"),
+            Flag::HideRobloxAssets => ("roblox", "hideAssets"),
         }
     }
 
@@ -218,6 +220,7 @@ impl ProjectDraft {
         }
         self.edit.save(&self.path).map_err(|e| e.to_string())?;
         self.saved = self.edit.clone();
+        wavey_assets::set_hide_roblox(self.saved.hides_roblox_assets());
         Ok(())
     }
 }
@@ -386,6 +389,7 @@ impl GameSettingsWindow {
         }
         rows.push(self.flag_row(project, Flag::VoiceChat, cx));
         rows.push(self.flag_row(project, Flag::HideRobloxUi, cx));
+        rows.push(self.flag_row(project, Flag::HideRobloxAssets, cx));
         rows
     }
 
@@ -406,6 +410,11 @@ impl GameSettingsWindow {
                 t!("wavey-gs-build-hide-roblox-ui"),
                 t!("wavey-gs-build-hide-roblox-ui-describe"),
                 "gs-hide-roblox-ui",
+            ),
+            Flag::HideRobloxAssets => (
+                t!("wavey-gs-build-hide-roblox-assets"),
+                t!("wavey-gs-build-hide-roblox-assets-describe"),
+                "gs-hide-roblox-assets",
             ),
         };
         row(
