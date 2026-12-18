@@ -52,29 +52,9 @@ pub(crate) trait ScrollbarY: ParentElement + Sized {
 
 impl<E: ParentElement> ScrollbarY for E {}
 
-/// The mark at the top-left of every window and of Home: the owner's
-/// `assets/Wavey.png` in the brand blue. Decoded once, and scaled down
-/// once to 64px so a 16-20px draw stays smooth.
-fn logo_image() -> Option<std::sync::Arc<RenderImage>> {
-    static IMAGE: std::sync::OnceLock<Option<std::sync::Arc<RenderImage>>> =
-        std::sync::OnceLock::new();
-    IMAGE
-        .get_or_init(|| {
-            let small = image::imageops::resize(
-                &wavey_build::logo(),
-                64,
-                64,
-                image::imageops::FilterType::Lanczos3,
-            );
-            let (width, height) = small.dimensions();
-            crate::render_image::to_render_image(small.into_raw(), width, height)
-        })
-        .clone()
-}
-
-/// The logo, `height` square.
+/// The mark at the top-left of every window: [`app_icon_mark`].
 pub(crate) fn logo(height: f32) -> AnyElement {
-    mark(logo_image(), height)
+    app_icon_mark(height)
 }
 
 /// The owner's `assets/Wavey.ico`, decoded once: the app icon, the
