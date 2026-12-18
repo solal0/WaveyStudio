@@ -650,6 +650,10 @@ pub(crate) struct Shell {
     /// `shell::layout`). Persisted, along with the drag in progress if
     /// there is one.
     layout: layout::Layout,
+    /// wavey: every other document tab's own docks, swapped with `layout`
+    /// on a tab switch (`ui_editor::set_document`). Only the place's
+    /// layout is saved.
+    doc_layouts: HashMap<Document, layout::Layout>,
     /// See `Settings::named_layouts`; persisted.
     /// The bars' right-click menu, the bar being dragged, the toolbar
     /// editor (see `shell::bars`).
@@ -1193,6 +1197,7 @@ impl Shell {
             // A saved layout wins over the default, and is total over
             // whatever the file actually held (see `layout::Layout::restore`).
             layout: layout::Layout::restore(&docks),
+            doc_layouts: HashMap::new(),
             named_layouts,
             bars_ui: bars::BarsUi::default(),
             last_named_layout: None,
@@ -2377,7 +2382,7 @@ impl Shell {
             viewport_font_size: tokens::viewport_font_size(),
             large_targets: tokens::large_targets(),
             reduce_motion: self.reduce_motion,
-            docks: self.layout.saved(),
+            docks: self.place_layout().saved(),
             named_layouts: self.named_layouts.clone(),
             output_collapsed: self.output_collapsed,
             output_timestamps: self.output_show_timestamps,
@@ -2617,13 +2622,20 @@ impl Render for Shell {
             // keyboard. That is a keyboard trap (WCAG 2.1.2), not a
             // cosmetic problem: every region below is unreachable without a
             // mouse until this runs. None of this app's inputs is
-            // multi-line, so Tab has nothing else it could usefully mean.
+            // multi-line but the script editor, which `script_has_focus` hands Tab to.
             .key_context(roving::CONTEXT)
             .on_action(cx.listener(|shell, _: &roving::FocusNext, window, cx| {
+                // wavey: in a script, Tab indents (whole lines when several are selected).
+                if shell.script_has_focus(window, cx) {
+                    return window.dispatch_action(Box::new(gpui_kit::component::input::IndentInline), cx);
+                }
                 shell.step_focus(false, window, cx);
                 cx.notify();
             }))
             .on_action(cx.listener(|shell, _: &roving::FocusPrev, window, cx| {
+                if shell.script_has_focus(window, cx) {
+                    return window.dispatch_action(Box::new(gpui_kit::component::input::OutdentInline), cx);
+                }
                 shell.step_focus(true, window, cx);
                 cx.notify();
             }))

@@ -47,7 +47,7 @@ use wavey_dom::{Ref, WeakDom};
 use wavey_reflection::ReflectionDatabase;
 
 use super::chrome::Document;
-use super::layout::Panel;
+use super::layout::{self, Panel};
 use super::roving::Roving;
 use super::Shell;
 use crate::ui_canvas::{guides::Guide, Unit, View, PRESETS};
@@ -270,6 +270,16 @@ impl Shell {
                 .update(cx, |view, cx| view.set_screen(None, cx));
         }
         let entering = document == Document::Animation && self.document != Document::Animation;
+        if document != self.document {
+            // wavey: each tab keeps its own docks.
+            let next = self.doc_layouts.remove(&document).unwrap_or_else(|| match document {
+                Document::Viewport => layout::Layout::default(),
+                Document::Scripts => layout::Layout::only(&[Panel::Explorer, Panel::Output]),
+                _ => layout::Layout::only(&[]),
+            });
+            let left = std::mem::replace(&mut self.layout, next);
+            self.doc_layouts.insert(self.document, left);
+        }
         self.document = document;
         if entering {
             self.show_scratch(true, cx);
@@ -337,13 +347,6 @@ impl Shell {
             true => CANVAS_HIDES.to_vec(),
             false => Vec::new(),
         };
-        // The dope sheet takes the place Output would have under the 3D
-        // view, and the editor's own panel the place Properties would (a
-        // posed part's raw CFrame is no help while animating); asking for
-        // either by name brings it back, as on the canvas.
-        if self.document == Document::Animation {
-            hidden.extend([Panel::Output, Panel::Properties]);
-        }
         hidden.extend(self.document_hides());
         hidden
             .into_iter()
@@ -360,22 +363,18 @@ impl Shell {
     /// The docks the current document leaves out whatever is asked,
     /// unlike the canvas's set-asides, which asking for one by name undoes.
     pub(super) fn document_hides(&self) -> Vec<Panel> {
+        // wavey: the other tabs' docks are their own layouts (`doc_layouts`).
         match self.document {
             Document::Scripts => vec![Panel::Viewport],
-            // wavey: an editor of its own takes the whole window, every
-            // dock set aside; one asked back by name still comes back.
-            _ if self.document_is_focused() => Panel::ALL.to_vec(),
-            _ => SCRIPT_TOOLS.to_vec(),
+            Document::Viewport => SCRIPT_TOOLS.to_vec(),
+            _ => Vec::new(),
         }
     }
 
-    /// wavey: the UI, Animation and Texture editors, which leave only the
-    /// document tabs and themselves on screen: no ribbon, toolbars or docks.
+    /// wavey: the Script, UI, Animation and Texture editors, which show no
+    /// ribbon, toolbars or command bar; their docks are their own layouts.
     pub(super) fn document_is_focused(&self) -> bool {
-        matches!(
-            self.document,
-            Document::UiEditor | Document::Animation | Document::Texture
-        )
+        self.document != Document::Viewport
     }
 
     /// A dock asked back by name while the canvas has it set aside.
@@ -561,3 +560,13 @@ impl Shell {
 
 #[cfg(test)]
 mod tests;
+
+impl Shell {
+    /// wavey: the place tab's docks, the layout the settings file keeps.
+    pub(super) fn place_layout(&self) -> &layout::Layout {
+        match self.document {
+            Document::Viewport => &self.layout,
+            _ => self.doc_layouts.get(&Document::Viewport).unwrap_or(&self.layout),
+        }
+    }
+}

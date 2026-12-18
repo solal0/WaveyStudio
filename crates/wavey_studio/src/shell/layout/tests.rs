@@ -894,3 +894,11 @@ fn the_roblox_studio_layout_stacks_explorer_over_properties_on_the_right() {
         .flatten()
         .any(|p| *p == Panel::Output));
 }
+
+#[test]
+fn a_documents_first_layout_shows_only_what_it_keeps() {
+    let layout = Layout::only(&[Panel::Explorer, Panel::Output]);
+    assert!(layout.is_showing(Panel::Explorer) && layout.is_showing(Panel::Output));
+    assert!(!layout.is_showing(Panel::Properties) && !layout.is_showing(Panel::Toolbox));
+    assert!(Panel::ALL.iter().all(|&p| !Layout::only(&[]).is_showing(p)));
+}

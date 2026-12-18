@@ -94,7 +94,7 @@ fn mark(image: Option<std::sync::Arc<RenderImage>>, height: f32) -> AnyElement {
 /// Which editor the centre column is showing. Row A owns this, so that
 /// Explorer, Properties and Output stay mounted no matter which document is
 /// open (see `UX_GUIDELINES.md`'s independence rule).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub(crate) enum Document {
     #[default]
     Viewport,

@@ -694,6 +694,20 @@ impl Layout {
         self.apply(panel, Landing::Float);
     }
 
+    /// wavey: a document's first layout: `keep` docked where they go by
+    /// default, every other panel shut.
+    pub(crate) fn only(keep: &[Panel]) -> Self {
+        let mut layout = Self::default();
+        for panel in Panel::ALL {
+            if keep.contains(&panel) {
+                layout.open(panel);
+            } else {
+                layout.close(panel);
+            }
+        }
+        layout
+    }
+
     /// Shuts a panel. Its dock goes with it if it was the last tab.
     pub(crate) fn close(&mut self, panel: Panel) {
         if self.home_of(panel) == Home::Closed {

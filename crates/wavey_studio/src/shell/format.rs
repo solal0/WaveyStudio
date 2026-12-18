@@ -85,3 +85,13 @@ impl Shell {
         cx.notify();
     }
 }
+
+impl Shell {
+    /// wavey: whether an open script's editor holds the keyboard.
+    pub(super) fn script_has_focus(&self, window: &Window, cx: &gpui_kit::App) -> bool {
+        self.scripts
+            .open
+            .values()
+            .any(|open| open.state.focus_handle(cx).is_focused(window))
+    }
+}
