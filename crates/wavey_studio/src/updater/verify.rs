@@ -3,9 +3,10 @@
 
 use minisign_verify::{PublicKey, Signature};
 
-/// The release signing key (minisign key id 4A730FA919B3E7C7). Its secret
-/// half is the `MINISIGN_SECRET_KEY` secret the release workflow signs with.
-pub(super) const PUBLIC_KEY: &str = "RWTH57MZqQ9zSpsJv14IQQqWjzpg9EdLyKUQ610z7gC7zShLMJb5kuJ+";
+/// Wavey's release signing key (minisign key id DB792D9670AF8220). Its secret
+/// half stays with the owner; the release workflow reads it from the
+/// `MINISIGN_SECRET_KEY` secret.
+pub(super) const PUBLIC_KEY: &str = "RWQggq9wli1522xYUNLflb9vhcljauyygyZOGyl09yjIl2RAbRdWL3Gi";
 
 /// Checks `minisig` (a `.minisig` file's text) over `data`.
 pub(super) fn signature(public_key: &str, data: &[u8], minisig: &str) -> Result<(), String> {

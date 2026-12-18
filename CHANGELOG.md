@@ -1,10 +1,21 @@
 # Changelog
 
-## Wavey, unreleased
+## v1.1.0
 
+The first Wavey Studio release: Wavey is now its own editor, built on rbx-native and for Windows.
+
+- **Wavey projects.** A project keeps a game's scenes and assets together; project assets are named `waveyasset://<guid>`, Roblox's stay `rbxassetid://`. A place that isn't in a project offers to turn into one when an action needs it.
+- **Build your game.** File › Build packs a project into a standalone Windows game (its own `.exe`, icon, title and version), with a build console and Cancel Build. A build that carries Roblox content warns that sharing it shares Roblox's files.
+- **Texture Painter.** Layers with a right-click menu and properties, selection, magic wand, text, blur and filters, brush tips, and a full colour picker.
+- **Animation Editor.** Setup panel on the left, snap increments in the top bar, left-drag orbits the rig, and rigs inserted there stay there.
+- **Asset Manager.** Previews for the rows on screen, Import… and Open folder, From Roblox… (import by id), Save into project, and dragging assets onto the Explorer or the viewport.
+- **Roblox content only with your say.** Wavey ships none of Roblox's files. On first launch it asks whether to download Roblox's built-in content and public assets for you; without a yes it never contacts Roblox and uses its own stand-ins, including its own idle, walk, run, jump and climb animations. Settings › Account changes the answer and can hold an Open Cloud key for assets only your account may download.
+- **Big worlds.** Built-in level of detail, smooth streamed-world play, and Stop no longer freezes a big world.
+- **Look.** Studio Dark, Light, Retro and Retro Dark themes beside Nord, Solarized Light and Gruvbox; Wavey's own mark everywhere.
+- **Smaller things.** Menus hide what can't run, services can be renamed, document tabs always open, the window remembers its state, selectable Output text.
 - **Import 3D works again, locally.** In a Wavey project, Model › Import 3D Model and Import Image, Toolbox › Free kits and the assistant's `import_model` copy the file into the project's `assets/` and place the model it makes: its meshes are `wavey://` assets the game ships with. Importing the same file twice reuses the first copy. Outside a project the import says it needs one.
 - **Build › Cancel Build.** A build under way stops before its next stage, and the last good build stays where it was.
-- **No Roblox account, API key or cloud service anymore.** Wavey never signs in and keeps no key or cookie. Public assets, avatars, Roblox's built-in content and the Creator Store search still download anonymously. What only worked signed in is gone: Open Cloud, Save and Publish to Roblox, Publish All, Version History, the Data Stores and Update Planning windows, uploads (Import 3D and Image upload, UGC Upload, animation publish, the MCP `upload_image` tool), the Inventory source, My Avatar, Team Presence and its relay, Figma import, Freeze for uploaded MeshParts and Play's tunnel. Coming back online now reloads the assets that failed and reruns a failed Toolbox search.
+- **Updates are signed with Wavey's own key.** The updater and the install script trust only Wavey's release key.
 
 ## v0.3.5
 

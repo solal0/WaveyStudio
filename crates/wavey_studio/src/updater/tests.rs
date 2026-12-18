@@ -11,7 +11,7 @@ use super::{verify, Prefs};
 /// A test-only key (not the release key) and what it signed: the
 /// `SHA256SUMS` in `fixtures/`, listing `sha256("waveystudio payload")` for the
 /// Linux package and `sha256("windows payload")` for the Windows one.
-const TEST_KEY: &str = "RWQQSfE791LIvlPN9R68BfsoDohUV236Ys1QAEf/wstld16Mr6HcKLT/";
+const TEST_KEY: &str = "RWR/uoaIHwJczLudK+RPj4eaHl7ooelXLDIhnSwT4wiJyhstAH2izTPZ";
 const SUMS: &str = include_str!("fixtures/SHA256SUMS");
 const SIGNATURE: &str = include_str!("fixtures/SHA256SUMS.minisig");
 // wavey: the signed fixture is upstream's release, under upstream's names.

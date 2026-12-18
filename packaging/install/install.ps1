@@ -1,12 +1,12 @@
 # Wavey Studio installer for Windows (x64).
 #
-#   irm https://rbxnative.chteau.bzh/install.ps1 | iex
+#   irm https://github.com/solal0/WaveyStudio/releases/latest/download/install.ps1 | iex
 #
 # A version:
 #   $env:RBXNATIVE_VERSION = '0.2.0'
-#   irm https://rbxnative.chteau.bzh/install.ps1 | iex
+#   irm https://github.com/solal0/WaveyStudio/releases/latest/download/install.ps1 | iex
 # Uninstalling (keeps settings, places and saved keys):
-#   $s = irm https://rbxnative.chteau.bzh/install.ps1
+#   $s = irm https://github.com/solal0/WaveyStudio/releases/latest/download/install.ps1
 #   & ([scriptblock]::Create($s)) -Uninstall
 # (-Version 0.2.0 works the same way.)
 #
@@ -20,7 +20,7 @@ param(
     [switch]$Uninstall
 )
 
-function Install-Wavey Studio {
+function Install-WaveyStudio {
     param([string]$Version, [bool]$Uninstall)
 
     $ErrorActionPreference = 'Stop'
@@ -28,10 +28,10 @@ function Install-Wavey Studio {
     $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-    $repo = 'chteau/rbx-native'
+    $repo = 'solal0/WaveyStudio'
     # The release signing key, the same one the editor's updater trusts
     # (crates/wavey_studio/src/updater/verify.rs).
-    $publicKey = 'RWTH57MZqQ9zSpsJv14IQQqWjzpg9EdLyKUQ610z7gC7zShLMJb5kuJ+'
+    $publicKey = 'RWQggq9wli1522xYUNLflb9vhcljauyygyZOGyl09yjIl2RAbRdWL3Gi'
     $target = 'x86_64-pc-windows-msvc'
     $dir = Join-Path $env:LOCALAPPDATA 'Programs\Wavey Studio'
     $exe = Join-Path $dir 'Wavey Studio.exe'
@@ -130,4 +130,4 @@ function Install-Wavey Studio {
     Write-Host 'Open it from the Start menu.'
 }
 
-Install-Wavey Studio -Version $Version -Uninstall $Uninstall.IsPresent
+Install-WaveyStudio -Version $Version -Uninstall $Uninstall.IsPresent

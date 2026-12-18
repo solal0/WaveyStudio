@@ -1,9 +1,9 @@
 #!/bin/sh
 # Wavey Studio installer for Linux (x86_64) and macOS (Apple Silicon).
 #
-#   curl -fsSL https://rbxnative.chteau.bzh/install.sh | sh
-#   curl -fsSL https://rbxnative.chteau.bzh/install.sh | sh -s -- --version 0.2.0
-#   curl -fsSL https://rbxnative.chteau.bzh/install.sh | sh -s -- --uninstall
+#   curl -fsSL https://github.com/solal0/WaveyStudio/releases/latest/download/install.sh | sh
+#   curl -fsSL https://github.com/solal0/WaveyStudio/releases/latest/download/install.sh | sh -s -- --version 0.2.0
+#   curl -fsSL https://github.com/solal0/WaveyStudio/releases/latest/download/install.sh | sh -s -- --uninstall
 #
 # Installs for the current user only, no sudo:
 #   Linux: ~/.local/share/rbxnative, ~/.local/bin/rbxnative, plus a menu
@@ -15,10 +15,10 @@
 # script added: settings and places stay.
 set -eu
 
-REPO="chteau/rbx-native"
+REPO="solal0/WaveyStudio"
 # The release signing key, the same one the editor's updater trusts
 # (crates/wavey_studio/src/updater/verify.rs).
-PUBLIC_KEY="RWTH57MZqQ9zSpsJv14IQQqWjzpg9EdLyKUQ610z7gC7zShLMJb5kuJ+"
+PUBLIC_KEY="RWQggq9wli1522xYUNLflb9vhcljauyygyZOGyl09yjIl2RAbRdWL3Gi"
 ID="io.github.chteau.rbx_native.Editor"
 
 say() { printf '%s\n' "$*"; }
@@ -51,7 +51,7 @@ done
 case "$(uname -s)" in
   Linux) os=linux ;;
   Darwin) os=macos ;;
-  *) fail "this script is for Linux and macOS. On Windows run: irm https://rbxnative.chteau.bzh/install.ps1 | iex" ;;
+  *) fail "this script is for Linux and macOS. On Windows run: irm https://github.com/solal0/WaveyStudio/releases/latest/download/install.ps1 | iex" ;;
 esac
 
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
