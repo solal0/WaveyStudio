@@ -1,8 +1,9 @@
 //! wavey: an action that needs a Wavey project, asked for in a place that
 //! isn't one, offers to make the place one (Turn into project) or to leave
 //! it (Cancel), instead of only refusing. Turning it into a project makes a
-//! project folder beside the place, saves the scene into it, and then runs
-//! the action that asked.
+//! project folder in Wavey's projects folder (`home::projects_dir`), saves
+//! the scene into it, opens Game Settings › Build for its name and icon, and
+//! then runs the action that asked.
 
 use std::path::{Path, PathBuf};
 
@@ -22,23 +23,13 @@ pub(super) struct ProjectPrompt {
     error: Option<String>,
 }
 
-/// Where `place`'s project goes: a folder named after it beside it, or
-/// `<name> 2`, `<name> 3`… when that one is taken by something non-empty.
+/// Where `place`'s project goes: a folder named after it in Wavey's
+/// projects folder.
 pub(super) fn project_dir_for(place: &Path) -> PathBuf {
-    let parent = place.parent().unwrap_or(Path::new("."));
     let stem = place
         .file_stem()
         .map_or_else(|| "Project".to_owned(), |s| s.to_string_lossy().into_owned());
-    let usable = |dir: &Path| {
-        !dir.exists() || std::fs::read_dir(dir).is_ok_and(|mut entries| entries.next().is_none())
-    };
-    let mut dir = parent.join(&stem);
-    let mut n = 2;
-    while !usable(&dir) {
-        dir = parent.join(format!("{stem} {n}"));
-        n += 1;
-    }
-    dir
+    crate::home::project_dir_in(&crate::home::projects_dir(), &stem)
 }
 
 impl Shell {
@@ -74,6 +65,7 @@ impl Shell {
             Ok(()) => {
                 let retry = self.project_prompt.take().and_then(|prompt| prompt.retry);
                 self.refresh_project_files(cx);
+                self.configure_game(crate::cli::Configure::Project, cx);
                 if let Some(retry) = retry {
                     retry(self, cx);
                 }
@@ -127,18 +119,17 @@ impl Shell {
 
 #[cfg(test)]
 mod tests {
-    use super::project_dir_for;
+    use crate::home::project_dir_in;
 
     #[test]
-    fn a_project_goes_beside_the_place_and_never_into_a_full_folder() {
+    fn a_project_never_goes_into_a_full_folder() {
         let root = std::env::temp_dir().join(format!("wavey-project-dir-{}", std::process::id()));
-        let place = root.join("Obby.rbxl");
         std::fs::create_dir_all(&root).unwrap();
-        assert_eq!(project_dir_for(&place), root.join("Obby"));
+        assert_eq!(project_dir_in(&root, "Obby"), root.join("Obby"));
         std::fs::create_dir_all(root.join("Obby")).unwrap();
-        assert_eq!(project_dir_for(&place), root.join("Obby"), "an empty folder is fine");
+        assert_eq!(project_dir_in(&root, "Obby"), root.join("Obby"), "an empty folder is fine");
         std::fs::write(root.join("Obby").join("notes.txt"), b"x").unwrap();
-        assert_eq!(project_dir_for(&place), root.join("Obby 2"));
+        assert_eq!(project_dir_in(&root, "Obby"), root.join("Obby 2"));
         let _ = std::fs::remove_dir_all(&root);
     }
 }

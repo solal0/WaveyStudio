@@ -70,6 +70,7 @@ impl Shell {
     pub(crate) fn configure_game(&mut self, page: crate::cli::Configure, cx: &mut Context<Self>) {
         let tab = match page {
             crate::cli::Configure::Experience => Tab::Permissions,
+            crate::cli::Configure::Project => Tab::Build,
         };
         self.show_game_settings(tab, cx);
     }

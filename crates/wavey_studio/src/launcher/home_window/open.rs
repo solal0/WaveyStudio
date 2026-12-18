@@ -144,39 +144,25 @@ impl HomeWindow {
         .detach();
     }
 
-    /// wavey: New Project: asks for a folder, makes a Wavey project there
-    /// (or in a new subfolder when it isn't empty) and opens its scene.
+    /// wavey: New Project: makes a Wavey project in Wavey's projects folder
+    /// (`home::projects_dir`), no folder to pick, and opens its scene with
+    /// Game Settings › Build up for its name and icon.
     pub(super) fn new_wavey_project(&mut self, template: WaveyTemplate, cx: &mut Context<Self>) {
-        if let Some(folder) = std::env::var_os(super::capture::FOLDER_VARIABLE) {
-            return self.create_wavey_in(Path::new(&folder), template, cx);
-        }
-        let picked = cx.prompt_for_paths(PathPromptOptions {
-            files: false,
-            directories: true,
-            multiple: false,
-            prompt: Some(t!("waveyproject-prompt").into()),
-        });
-        cx.spawn(async move |this, cx| {
-            let Ok(picked) = picked.await else {
-                return;
-            };
-            let _ = this.update(cx, |this, cx| match picked {
-                Ok(Some(paths)) => {
-                    if let Some(folder) = paths.into_iter().next() {
-                        this.create_wavey_in(&folder, template, cx);
-                    }
-                }
-                Ok(None) => {}
-                Err(err) => {
-                    this.dialog = Some(Dialog::Error {
-                        title: t!("launcher-picker-failed").to_string(),
-                        reason: format!("{err:#}"),
-                    });
-                    cx.notify();
-                }
+        let folder = std::env::var_os(super::capture::FOLDER_VARIABLE).map_or_else(
+            || crate::home::project_dir_in(&crate::home::projects_dir(), "MyGame"),
+            std::path::PathBuf::from,
+        );
+        if let Err(err) = std::fs::create_dir_all(&folder) {
+            self.dialog = Some(Dialog::Error {
+                title: t!("waveyproject-create-failed").to_string(),
+                reason: err.to_string(),
             });
-        })
-        .detach();
+            return cx.notify();
+        }
+        if let Some(boot) = self.boot.borrow_mut().as_mut() {
+            boot.launch.configure = Some(crate::cli::Configure::Project);
+        }
+        self.create_wavey_in(&folder, template, cx);
     }
 
     fn create_wavey_in(&mut self, folder: &Path, template: WaveyTemplate, cx: &mut Context<Self>) {

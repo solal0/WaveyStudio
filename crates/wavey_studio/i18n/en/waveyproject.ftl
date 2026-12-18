@@ -8,7 +8,6 @@ waveyproject-already-there = { $file } is already in the project as { $path }
 waveyproject-not-imported = { $file } was not imported: { $why }
 waveyproject-new = Wavey project
 waveyproject-new-blurb = A folder with scenes, assets and data
-waveyproject-prompt = Choose a folder for the new project
 waveyproject-create-failed = Couldn't create the project
 waveyproject-cancelled = Import cancelled. Files already copied wait in the Asset Manager: use Retry to import them.
 waveyproject-template-sandbox = Third-person sandbox

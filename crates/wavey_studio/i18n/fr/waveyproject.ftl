@@ -10,7 +10,6 @@ waveyproject-not-imported = { $file } n’a pas été importé : { $why }
 
 waveyproject-new = Projet Wavey
 waveyproject-new-blurb = Un dossier avec scènes, ressources et données
-waveyproject-prompt = Choisissez un dossier pour le nouveau projet
 waveyproject-create-failed = Impossible de créer le projet
 waveyproject-cancelled = Import annulé. Les fichiers déjà copiés attendent dans le gestionnaire de ressources : utilisez Réessayer pour les importer.
 waveyproject-template-sandbox = Bac à sable à la troisième personne

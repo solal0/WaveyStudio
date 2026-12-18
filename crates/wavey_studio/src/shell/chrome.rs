@@ -263,7 +263,7 @@ impl Shell {
                 .children(offline)
         });
 
-        topbar_frame(title, logo(20.)).child(
+        topbar_frame(title, app_icon_mark(20.)).child(
             h_flex()
                 .relative()
                 .flex_none()

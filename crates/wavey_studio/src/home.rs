@@ -115,6 +115,32 @@ pub(crate) fn places_dir() -> Option<PathBuf> {
     default_config_dir().map(|dir| dir.join("places"))
 }
 
+/// wavey: where Wavey projects go without asking: `Documents\Wavey\Projects`,
+/// else the config directory's `projects`.
+pub(crate) fn projects_dir() -> PathBuf {
+    std::env::var_os("USERPROFILE")
+        .map(|home| PathBuf::from(home).join("Documents"))
+        .filter(|docs| docs.is_dir())
+        .map(|docs| docs.join("Wavey").join("Projects"))
+        .or_else(|| default_config_dir().map(|dir| dir.join("projects")))
+        .unwrap_or_else(|| PathBuf::from("Wavey Projects"))
+}
+
+/// A project folder named `name` in `root`, or `<name> 2`, `<name> 3`… when
+/// that one is taken by something non-empty.
+pub(crate) fn project_dir_in(root: &std::path::Path, name: &str) -> PathBuf {
+    let usable = |dir: &std::path::Path| {
+        !dir.exists() || std::fs::read_dir(dir).is_ok_and(|mut entries| entries.next().is_none())
+    };
+    let mut dir = root.join(name);
+    let mut n = 2;
+    while !usable(&dir) {
+        dir = root.join(format!("{name} {n}"));
+        n += 1;
+    }
+    dir
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

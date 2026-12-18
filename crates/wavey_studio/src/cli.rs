@@ -145,6 +145,8 @@ pub(crate) struct Launch {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Configure {
     Experience,
+    /// wavey: a project just made: Game Settings › Build (name, icon…).
+    Project,
 }
 
 impl Launch {
