@@ -64,7 +64,7 @@ impl HomeWindow {
                     .px(px(10.))
                     .mb(px(10.))
                     .child(
-                        crate::shell::chrome::logo(16.),
+                        crate::shell::chrome::app_icon_mark(16.),
                     )
                     .child(
                         ui::text(14., 20.)

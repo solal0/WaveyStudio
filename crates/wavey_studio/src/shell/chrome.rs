@@ -74,7 +74,38 @@ fn logo_image() -> Option<std::sync::Arc<RenderImage>> {
 
 /// The logo, `height` square.
 pub(crate) fn logo(height: f32) -> AnyElement {
-    match logo_image() {
+    mark(logo_image(), height)
+}
+
+/// The owner's `assets/Wavey.ico`, decoded once: the app icon, the
+/// splash's tile and Home's top-left marks.
+pub(crate) fn app_icon() -> &'static image::RgbaImage {
+    static ICON: std::sync::OnceLock<image::RgbaImage> = std::sync::OnceLock::new();
+    ICON.get_or_init(|| {
+        image::load_from_memory_with_format(
+            include_bytes!("../../../../assets/Wavey.ico"),
+            image::ImageFormat::Ico,
+        )
+        .expect("assets/Wavey.ico is an icon")
+        .into_rgba8()
+    })
+}
+
+/// [`app_icon`], `height` square, scaled down once to 64px.
+pub(crate) fn app_icon_mark(height: f32) -> AnyElement {
+    static IMAGE: std::sync::OnceLock<Option<std::sync::Arc<RenderImage>>> =
+        std::sync::OnceLock::new();
+    let image = IMAGE.get_or_init(|| {
+        let small =
+            image::imageops::resize(app_icon(), 64, 64, image::imageops::FilterType::Lanczos3);
+        let (width, height) = small.dimensions();
+        crate::render_image::to_render_image(small.into_raw(), width, height)
+    });
+    mark(image.clone(), height)
+}
+
+fn mark(image: Option<std::sync::Arc<RenderImage>>, height: f32) -> AnyElement {
+    match image {
         Some(image) => img(image).flex_none().size(px(height)).into_any_element(),
         None => div().flex_none().size(px(height)).into_any_element(),
     }
@@ -232,7 +263,7 @@ impl Shell {
                 .children(offline)
         });
 
-        topbar_frame(title).child(
+        topbar_frame(title, logo(20.)).child(
             h_flex()
                 .relative()
                 .flex_none()
@@ -545,7 +576,7 @@ fn document_tab(
 /// The title bar every window of this app wears: logo, "Wavey Studio | title"
 /// centred on the window, and the drag stretch that moves it (double-click
 /// maximises). The caller adds the window buttons at the right.
-pub(crate) fn topbar_frame(title: SharedString) -> Div {
+pub(crate) fn topbar_frame(title: SharedString, mark: AnyElement) -> Div {
     h_flex()
         .w_full()
         .h(tokens::topbar_height())
@@ -562,7 +593,7 @@ pub(crate) fn topbar_frame(title: SharedString) -> Div {
                 .w(WINDOW_ACTIONS_WIDTH)
                 .items_center()
                 .pl(px(12.))
-                .child(logo(20.)),
+                .child(mark),
         )
         // Only this middle stretch moves the window: the logo block and
         // the buttons flanking it are not drag targets, so a click that
@@ -627,18 +658,19 @@ pub(crate) fn window_topbar(
     resizable: bool,
     on_close: impl Fn(&mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    window_topbar_with(title, resizable, None, on_close)
+    window_topbar_with(title, logo(20.), resizable, None, on_close)
 }
 
 /// [`window_topbar`] with `status` just left of the buttons, where the
 /// editor's Offline pill sits.
 pub(crate) fn window_topbar_with(
     title: SharedString,
+    mark: AnyElement,
     resizable: bool,
     status: Option<AnyElement>,
     on_close: impl Fn(&mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    topbar_frame(title).child(
+    topbar_frame(title, mark).child(
         h_flex()
             .relative()
             .flex_none()

@@ -111,6 +111,7 @@ impl HomeWindow {
             .text_size(px(13.))
             .child(crate::shell::chrome::window_topbar_with(
                 crumb.into(),
+                crate::shell::chrome::app_icon_mark(20.),
                 true,
                 self.topbar_status(),
                 // Home is the app's only window.

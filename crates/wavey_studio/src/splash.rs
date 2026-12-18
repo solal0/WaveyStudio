@@ -34,7 +34,7 @@ const GIVE_UP: Duration = Duration::from_secs(2);
 static TILE: LazyLock<Option<Arc<RenderImage>>> = LazyLock::new(|| {
     // The app icon, in colour: GPUI paints an SVG as a one-colour mask.
     let tile = image::imageops::resize(
-        &wavey_build::logo(),
+        crate::shell::chrome::app_icon(),
         256,
         256,
         image::imageops::FilterType::Lanczos3,
