@@ -238,8 +238,9 @@ assets pulled from the Roblox client. The engineering rules are in
 example, I don't try to decode Roblox's proprietary CSG mesh format, and the
 material and lighting behaviour is matched against real Studio captures and
 public docs, not taken from their assets. When a test needs a real file,
-it either downloads one anonymously from Roblox's public CDN, or you point it
-at your own copy with an environment variable. Nothing like that ever gets
+it either downloads one anonymously from Roblox's public CDN, or reads your
+own copy from `roblox-fixtures/` at the repo root (git ignores it) and skips
+when it isn't there. Nothing like that ever gets
 committed here.
 
 ## No Roblox account, no API key

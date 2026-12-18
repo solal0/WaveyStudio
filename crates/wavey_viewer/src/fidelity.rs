@@ -9,7 +9,7 @@
 //! prints when the frame is ready to capture.
 //!
 //! References are the real client's frames, downsampled to [`COMPARE`] and
-//! kept under `crates/wavey_viewer/fidelity/refs/`; `fidelity/goldens.json`
+//! kept in `roblox-fixtures/fidelity/` (not committed); `fidelity/goldens.json`
 //! holds the metrics this renderer reached against each and how far they may
 //! slip. `tests/fidelity.rs` fails on a slip, `examples/fidelity.rs` writes
 //! the report and the side-by-side pictures, and `wavey_sim`'s
@@ -563,8 +563,12 @@ pub fn dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fidelity")
 }
 
+/// A reference is a capture of Roblox's client, so it is never committed:
+/// it lives in `roblox-fixtures/fidelity/` at the workspace root.
 pub fn reference_path(name: &str) -> PathBuf {
-    dir().join("refs").join(format!("{name}.png"))
+    dir()
+        .join("../../../roblox-fixtures/fidelity")
+        .join(format!("{name}.png"))
 }
 
 /// Reads an RGBA8 (or RGB8) PNG as RGBA8.

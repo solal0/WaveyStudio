@@ -815,14 +815,27 @@ fn the_output_log_says_each_asset_was_served_anonymously() {
     assert_eq!(served_line(42), "Asset 42: served anonymously");
 }
 
+/// One of Roblox's own downloads, kept out of the repo in `roblox-fixtures/`
+/// at the workspace root; `None` (the test skips) without it.
+fn roblox_fixture(name: &str) -> Option<Vec<u8>> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../roblox-fixtures")
+        .join(name);
+    let bytes = std::fs::read(&path).ok();
+    if bytes.is_none() {
+        println!("skipped: {} not in roblox-fixtures/ (Roblox's file, not committed)", name);
+    }
+    bytes
+}
+
 #[test]
 fn the_real_headless_head_swaps_in_its_speck_of_a_mesh() {
     // Roblox's own download of asset 15093053680: a SpecialMesh whose
     // content properties are plain strings, as older clients saved them.
-    let dom = read_model(include_bytes!(
-        "../../../../../../assets/tests/avatar/15093053680.rbxm"
-    ))
-    .unwrap();
+    let Some(bytes) = roblox_fixture("15093053680.rbxm") else {
+        return;
+    };
+    let dom = read_model(&bytes).unwrap();
     let (_, _, mut options) = rig_of(&avatar_r15());
     let worn = [worn_asset(12, DYNAMIC_HEAD, dom)];
     assert_eq!(used(&apply_packages(&mut options, &worn)), 1);
@@ -834,14 +847,14 @@ fn the_real_headless_head_swaps_in_its_speck_of_a_mesh() {
 fn the_real_body_packages_supply_their_r15_parts() {
     // Roblox's own downloads of a torso package (94619376315261) and a
     // right-arm package (84202891428327).
-    let torso = read_model(include_bytes!(
-        "../../../../../../assets/tests/avatar/94619376315261.rbxm"
-    ))
-    .unwrap();
-    let arm = read_model(include_bytes!(
-        "../../../../../../assets/tests/avatar/84202891428327.rbxm"
-    ))
-    .unwrap();
+    let (Some(torso), Some(arm)) = (
+        roblox_fixture("94619376315261.rbxm"),
+        roblox_fixture("84202891428327.rbxm"),
+    ) else {
+        return;
+    };
+    let torso = read_model(&torso).unwrap();
+    let arm = read_model(&arm).unwrap();
     let (_, _, mut options) = rig_of(&avatar_r15());
     let worn = [worn_asset(28, 28, torso), worn_asset(27, 27, arm)];
     assert_eq!(used(&apply_packages(&mut options, &worn)), 2);

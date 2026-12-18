@@ -1,5 +1,6 @@
 //! Published animations, read the way the editor's AnimationId import reads
-//! them. The fixtures are the bytes Roblox's asset delivery served:
+//! them. The fixtures (in `roblox-fixtures/`, not committed) are the bytes
+//! Roblox's asset delivery served:
 //! the default R15 walk, run and idle from the `Animate` script
 //! (507777826, 507767714, 507766951) and three catalog emotes'
 //! `CurveAnimation`s (85200395117668, 71620783740586, 105317314539586).
@@ -10,10 +11,38 @@ use wavey_animation::import::asset::clip_from_model;
 use wavey_animation::{Clip, Priority};
 use wavey_dom::{Variant, WeakDom};
 
+/// Roblox's own files, never committed: whoever has them keeps them in
+/// `roblox-fixtures/` at the workspace root. Without them the test skips.
+fn fixture_path(name: &str) -> String {
+    format!("{}/../../roblox-fixtures/{name}", env!("CARGO_MANIFEST_DIR"))
+}
+
 fn fixture(name: &str) -> Vec<u8> {
-    let path = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
+    let path = fixture_path(name);
     std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
+
+/// Whether every one of `names` is there; says so when not.
+fn present(names: &[&str]) -> bool {
+    let missing: Vec<_> = names
+        .iter()
+        .filter(|n| !std::path::Path::new(&fixture_path(n)).exists())
+        .collect();
+    if !missing.is_empty() {
+        println!("skipped: {missing:?} not in roblox-fixtures/ (Roblox's files, not committed)");
+    }
+    missing.is_empty()
+}
+
+const ALL: [&str; 7] = [
+    "walk_507777826.rbxm",
+    "run_507767714.rbxm",
+    "idle_507766951.rbxm",
+    "walk_913402848.rbxm",
+    "emote_curve_85200395117668.rbxm",
+    "emote_curve_71620783740586.rbxm",
+    "emote_curve_105317314539586.rbxm",
+];
 
 fn pose_count(clip: &Clip) -> usize {
     clip.keyframes.iter().map(|k| k.poses.len()).sum()
@@ -21,6 +50,9 @@ fn pose_count(clip: &Clip) -> usize {
 
 #[test]
 fn default_r15_animations_import() {
+    if !present(&ALL) {
+        return;
+    }
     // (file, name, keyframes, poses, joints, length)
     let cases = [
         ("walk_507777826.rbxm", "NewRun", 17, 255, 15, 0.666672),
@@ -53,6 +85,9 @@ const EMOTES: [&str; 3] = [
 
 #[test]
 fn every_values_and_times_writes_back_byte_for_byte() {
+    if !present(&ALL) {
+        return;
+    }
     let mut checked = 0;
     for file in EMOTES {
         let dom = curve_dom(file);
@@ -80,6 +115,9 @@ fn every_values_and_times_writes_back_byte_for_byte() {
 
 #[test]
 fn catalog_emote_curves_read() {
+    if !present(&ALL) {
+        return;
+    }
     // (file, joints, keys over all joint curves, length, face channels)
     let cases = [
         (EMOTES[0], 15, 1026, 1.7, 0),
@@ -123,6 +161,9 @@ fn catalog_emote_curves_read() {
 
 #[test]
 fn catalog_emotes_import_as_clips() {
+    if !present(&ALL) {
+        return;
+    }
     for file in EMOTES {
         let clip = clip_from_model(&fixture(file), "Emote").unwrap();
         assert!(clip.joints().len() >= 11, "{file}");
@@ -141,6 +182,9 @@ fn catalog_emotes_import_as_clips() {
 /// 26 `Keyframe`s at distinct times per `waveydump`.
 #[test]
 fn a_later_published_walk_with_face_poses_imports() {
+    if !present(&ALL) {
+        return;
+    }
     let bytes = fixture("walk_913402848.rbxm");
     assert!(bytes.starts_with(b"<roblox!"));
     let clip = clip_from_model(&bytes, "").unwrap();

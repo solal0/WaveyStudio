@@ -12,9 +12,27 @@ use wavey_animation::curve::{
 use wavey_animation::{Frame, Marker, Priority, Rig};
 use wavey_dom::{Ref, Variant, WeakDom};
 
+/// Roblox's own files, never committed: whoever has them keeps them in
+/// `roblox-fixtures/` at the workspace root. Without them the test skips.
+fn fixture_path(name: &str) -> String {
+    format!("{}/../../roblox-fixtures/{name}", env!("CARGO_MANIFEST_DIR"))
+}
+
 fn fixture(name: &str) -> Vec<u8> {
-    let path = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
+    let path = fixture_path(name);
     std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
+}
+
+/// Whether every one of `names` is there; says so when not.
+fn present(names: &[&str]) -> bool {
+    let missing: Vec<_> = names
+        .iter()
+        .filter(|n| !std::path::Path::new(&fixture_path(n)).exists())
+        .collect();
+    if !missing.is_empty() {
+        println!("skipped: {missing:?} not in roblox-fixtures/ (Roblox's files, not committed)");
+    }
+    missing.is_empty()
 }
 
 const EMOTES: [&str; 3] = [
@@ -163,6 +181,9 @@ fn assert_near(a: f32, b: f32, what: &str) {
 
 #[test]
 fn emotes_survive_write_serialize_and_read() {
+    if !present(&EMOTES) {
+        return;
+    }
     let mut found = 0;
     for file_name in EMOTES {
         let dom = wavey_binary::deserialize(&fixture(file_name)).unwrap();
@@ -243,6 +264,9 @@ fn from_curve_keeps_set_tangents_and_flags_them() {
 /// are not compared (`to_curve` ignores them on read anyway).
 #[test]
 fn every_fixture_curve_rebuilds_its_bytes() {
+    if !present(&EMOTES) {
+        return;
+    }
     let mut total = 0;
     let mut matched = 0;
     for file_name in EMOTES {

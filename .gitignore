@@ -34,3 +34,7 @@ docs/redesign/
 __pycache__/
 *.pyc
 *.log
+
+# Roblox's own files some tests read (downloaded assets, captures of
+# the real client). Never committed: whoever has them keeps them here.
+/roblox-fixtures/
