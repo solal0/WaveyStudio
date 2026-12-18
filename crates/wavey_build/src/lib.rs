@@ -411,11 +411,13 @@ impl Run<'_> {
             ));
         }
         if !kept.ids.is_empty() || !kept.native.is_empty() {
-            self.diags.push(Diagnostic::info(
+            // wavey: a warning, not a note: whoever shares the build shares
+            // Roblox's files, which Wavey itself never ships.
+            self.diags.push(Diagnostic::warning(
                 "roblox-content",
                 "",
                 format!(
-                    "carries {} Roblox file(s), {} KiB, so it plays offline (see data/game.wavepack's ROBLOX-CONTENT.txt)",
+                    "carries {} Roblox file(s), {} KiB, so it plays offline (listed in data/game.wavepack's ROBLOX-CONTENT.txt). They are Roblox's, not yours: sharing this build shares them, under Roblox's Terms of Use. To leave them out, set the profile's contentPolicy.robloxContent to \"download\" (players then download them at first run, if they can)",
                     kept.ids.len() + kept.native.len(),
                     kept.bytes() / 1024
                 ),
