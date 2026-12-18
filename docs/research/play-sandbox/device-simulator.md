@@ -139,8 +139,7 @@ from outside, not of the probe.
   leave presses on the game's own buttons alone, and stand down if a real
   touch ever makes `PreferredInput` Touch. **Verified** (live, Xephyr):
   the stick walks the character with Roblox's knob and trail, the button
-  jumps it, and the layout follows rotation
-  (`play-touch-controls-landscape.png`, `play-touch-controls-portrait.png`).
+  jumps it, and the layout follows rotation.
   Roblox's own UI still picks by the real `PreferredInput`, such as the
   hotbar's desktop number labels.
 - **Game code that listens for touches never hears one.** **Built: a
@@ -228,9 +227,6 @@ from outside, not of the probe.
   - under Shift Lock and in first person, a click lands where it was
     clicked, not at the centre.
 
-  See `play-touch-input-events.png` and `play-touch-input-gui.png` for the
-  demo's log, newest event first.
-
   Limits:
   - a stand-in touch is a table. `type` says so, and an engine function
     that takes an Instance rejects it (none of the input APIs take one);
@@ -254,9 +250,7 @@ from outside, not of the probe.
   reads it as an Xbox 360 Controller with every press, and Roblox's app
   screen navigates with its D-pad. A client left in its own window (when
   embedding fails) still loses the pad while the emulator is used.
-  Screenshot: `controller-emulator/play-focus-lend.png` (top: focus
-  elsewhere, before and after the presses; bottom: the same with
-  `lend_focus`).
+
 - **The keyboard cover is ours, not the device's.** The real
   `OnScreenKeyboardVisible` stays false and `OnScreenKeyboardSize` 0, so
   Roblox's own UI does not move out of its way. **Built:** game scripts are
@@ -265,11 +259,6 @@ from outside, not of the probe.
   (€, emoji) waits 0.3 s while Sober picks up the remapped key.
 - **Android back is Escape.** It opens Roblox's menu, as on a phone, but a
   game sees it as `KeyCode.Escape`, not a distinct back key.
-
-Screenshots: `device-simulator/play-iphone15pro-portrait.png`,
-`play-pixel8-keyboard.png`, `play-iphone15pro-chat-keyboard.png`,
-`play-pixel8-back.png`,
-`play-ipadpro-doesnt-fit.png`.
 
 ## 2. Input modes on Windows: not possible from outside the client
 
@@ -389,7 +378,7 @@ screen looks, so that is what was built.
   `OnScreenKeyboardSize` as Vector2s, with `Changed` and
   `GetPropertyChangedSignal` firing for each one that changed.
   **Verified** in Roblox's engine (Studio playtest, the stand-in switched
-  on, `device-simulator/studio-keyboard-report.png`): the values read back,
+  on): the values read back,
   both signals fire, and a cover going down reads (0, 0). Not yet run end to end through
   Sober: Play needs a working Open Cloud key, which this machine lacked on
   2026-10-28. Roblox's own UI still does not move out of the cover's way.
@@ -401,13 +390,9 @@ screen looks, so that is what was built.
 
 ![Keyboard cover: AZERTY letters, 123 and emoji pages](device-simulator/keyboard-pages.png)
 
-![Play: the chat bar focused raises the cover](device-simulator/play-iphone15pro-chat-keyboard.png)
-
 ![iPhone landscape, iPad and Pixel 8 keyboards](device-simulator/keyboard-styles.png)
 
 ![Pixel 8, portrait](device-simulator/keyboard-pixel8-portrait.png)
-
-![Play: "Sa😂🙏€" typed on the cover and sent](device-simulator/play-typed-from-cover.png)
 
 ### Android back button
 

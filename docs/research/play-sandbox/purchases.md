@@ -77,10 +77,6 @@ Studio's own prompt was dumped the same way for each of these.
 ## Screenshots
 All taken in real Studio from `examples/market_place.rs --demo`.
 
-Reference (left) and ours (right), same item:
-
-![Reference and ours](purchases/reference-vs-ours.png)
-
 The Buy delay wipe, the idle dialog, then "Purchase completed":
 
 ![Pass flow](purchases/pass-flow.png)
@@ -92,12 +88,6 @@ A developer product, a catalog item and a bundle:
 A subscription, its completed view, and the Error view:
 
 ![Subscription and error](purchases/subscription-and-error.png)
-
-In a real sandbox session, in waveystudio with Sober embedded:
-
-![Play session through Sober](purchases/sober-session.png)
-
-![Every kind in Sober](purchases/sober-kinds.png)
 
 ## Verified
 - The dialog was rendered in Studio from the module and compared with the
