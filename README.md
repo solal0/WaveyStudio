@@ -20,9 +20,10 @@
     <br/>
 </div>
 
-Wavey Studio is a Roblox Studio replacement for Linux, Windows and macOS,
-written from scratch in Rust. It reads and writes place and model files
-(binary and XML), renders them with wgpu, runs Luau, and the editor tries to look and feel as close to Studio as I can get it.
+Wavey Studio is an independent game editor for Linux, Windows and macOS,
+written from scratch in Rust. It reads and writes Roblox place and model
+files (binary and XML), renders them with wgpu, runs Luau, and its editor is
+laid out the way people who know Roblox Studio expect.
 It can also play your game on its own runtime, no Roblox client needed and
 no internet either.
 
