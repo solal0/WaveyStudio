@@ -13,7 +13,7 @@ wavey-texture-save-asset-action = L’enregistrement comme ressource
 
 wavey-assets-roblox = Depuis Roblox…
 wavey-assets-roblox-title = Importer une ressource Roblox
-wavey-assets-roblox-describe = Son identifiant, ou un lien vers elle. Le fichier est téléchargé dans le dossier assets du projet et reçoit une référence waveyasset://.
+wavey-assets-roblox-describe = Son id, ou un lien vers elle.
 wavey-assets-roblox-placeholder = 1818 ou rbxassetid://1818
 wavey-assets-roblox-action = L’import d’une ressource Roblox
 wavey-assets-roblox-bad-id = « { $text } » n’est pas un identifiant de ressource.

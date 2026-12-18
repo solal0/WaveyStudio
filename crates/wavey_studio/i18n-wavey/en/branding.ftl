@@ -8,4 +8,4 @@ settingswindow-about-source-describe = Wavey Studio is built on rbx-native by ch
 wavey-about-licence = Licence
 wavey-about-licence-describe = Wavey is open source under the MIT licence. The LICENSE file keeps rbx-native’s copyright notice beside Wavey’s.
 wavey-about-roblox = Roblox account
-wavey-about-roblox-describe = Wavey never signs in to Roblox: asset and avatar downloads are anonymous, and nothing a game does in Local Run (saving an avatar, outfits, favourites) touches a real account.
+wavey-about-roblox-describe = Wavey doesn’t sign in to Roblox, and Local Run never touches a real account.

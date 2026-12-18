@@ -27,7 +27,7 @@ wavey-build-not-running = No build is running.
 
 # Game Settings › Build
 wavey-gs-tab-build = Build
-wavey-gs-tab-build-subtitle = What the built game is called and looks like. Kept in the project's wavey.project.json.
+wavey-gs-tab-build-subtitle = What the built game is called and looks like.
 wavey-gs-build-section = Game build
 wavey-gs-build-badge = wavey.project.json
 wavey-gs-build-section-line = Used by File › Build. Changes here don't touch the place.
@@ -70,7 +70,7 @@ wavey-assets-import-prompt = Import into the project
 wavey-gs-build-hide-roblox-ui = Hide Roblox's default interface
 wavey-gs-build-hide-roblox-ui-describe = No top bar, chat, player list, health bar, backpack, loading screen or escape menu, and none of their keys. CoreGui stays yours: put your own menus there or in PlayerGui.
 wavey-gs-build-hide-roblox-assets = Hide Roblox assets
-wavey-gs-build-hide-roblox-assets-describe = The project shows and ships none of Roblox’s files: asset IDs load nothing, and built-in content uses Wavey’s stand-ins. Your places keep their IDs, so turning it off brings them back. Reopen the place to see the change.
+wavey-gs-build-hide-roblox-assets-describe = The editor and builds use none of Roblox’s files; Wavey’s stand-ins replace the built-in ones. Reopen the place to see it.
 wavey-gs-tab-roblox = Roblox content
 wavey-gs-tab-roblox-subtitle = What this game uses that belongs to Roblox.
 wavey-gs-roblox-terms-section = Terms

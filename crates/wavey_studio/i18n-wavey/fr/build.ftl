@@ -27,7 +27,7 @@ wavey-build-not-running = Aucune compilation n’est en cours.
 
 # Paramètres du jeu › Compilation
 wavey-gs-tab-build = Compilation
-wavey-gs-tab-build-subtitle = Le nom et l’apparence du jeu compilé. Enregistrés dans le wavey.project.json du projet.
+wavey-gs-tab-build-subtitle = Le nom et l’apparence du jeu compilé.
 wavey-gs-build-section = Jeu compilé
 wavey-gs-build-badge = wavey.project.json
 wavey-gs-build-section-line = Utilisé par Fichier › Compiler. Ces réglages ne modifient pas le lieu.
@@ -70,7 +70,7 @@ wavey-assets-import-prompt = Importer dans le projet
 wavey-gs-build-hide-roblox-ui = Masquer l’interface par défaut de Roblox
 wavey-gs-build-hide-roblox-ui-describe = Pas de barre du haut, de chat, de liste des joueurs, de barre de vie, de sac, d’écran de chargement ni de menu Échap, ni leurs touches. CoreGui reste à vous : mettez-y vos propres menus, ou dans PlayerGui.
 wavey-gs-build-hide-roblox-assets = Masquer les ressources Roblox
-wavey-gs-build-hide-roblox-assets-describe = Le projet n’affiche et n’inclut aucun fichier de Roblox : les ID de ressources ne chargent rien, et le contenu intégré utilise les remplaçants de Wavey. Vos places gardent leurs ID, donc le désactiver les fait revenir. Rouvrez la place pour voir le changement.
+wavey-gs-build-hide-roblox-assets-describe = L’éditeur et les versions n’utilisent aucun fichier de Roblox ; les remplaçants de Wavey prennent la place du contenu intégré. Rouvrez la place pour le voir.
 wavey-gs-tab-roblox = Contenu Roblox
 wavey-gs-tab-roblox-subtitle = Ce que ce jeu utilise et qui appartient à Roblox.
 wavey-gs-roblox-terms-section = Conditions

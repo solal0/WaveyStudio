@@ -13,7 +13,7 @@ wavey-texture-save-asset-action = Saving as an asset
 
 wavey-assets-roblox = From Roblox…
 wavey-assets-roblox-title = Import a Roblox asset
-wavey-assets-roblox-describe = Its id, or a link to it. The file is downloaded into the project’s assets folder and gets a waveyasset:// reference.
+wavey-assets-roblox-describe = Its id, or a link to it.
 wavey-assets-roblox-placeholder = 1818 or rbxassetid://1818
 wavey-assets-roblox-action = Importing a Roblox asset
 wavey-assets-roblox-bad-id = “{ $text }” isn’t an asset id.
