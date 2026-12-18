@@ -21,6 +21,7 @@ mod build_tab;
 mod catalog;
 mod inputs;
 mod model;
+mod roblox_tab;
 mod save;
 mod view;
 
@@ -57,13 +58,26 @@ pub(crate) struct GameSettingsWindow {
     reseed: bool,
     focus: FocusHandle,
     scroll: ScrollHandle,
+    /// wavey: the project's copies of Roblox files (Roblox content page).
+    roblox_copies: Vec<roblox_tab::Copy>,
     _subscriptions: Vec<Subscription>,
 }
+
+/// wavey: set by a Build that needs Roblox's terms accepted; an open
+/// window turns to its Roblox content page at the editor's next change.
+static SHOW_ROBLOX: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 impl Shell {
     /// Brings Game Settings forward, opening it if it isn't.
     pub(crate) fn open_game_settings(&mut self, cx: &mut Context<Self>) {
         self.show_game_settings(Tab::Communication, cx);
+    }
+
+    /// wavey: Game Settings on its Roblox content page, opened or turned to.
+    pub(crate) fn show_roblox_content(&mut self, cx: &mut Context<Self>) {
+        SHOW_ROBLOX.store(true, std::sync::atomic::Ordering::Relaxed);
+        self.show_game_settings(Tab::Roblox, cx);
+        cx.notify();
     }
 
     /// Game Settings on the page `page` asks for.
@@ -125,6 +139,10 @@ impl GameSettingsWindow {
 
     fn new(shell: Entity<Shell>, tab: Tab, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let mut subscriptions = vec![cx.observe(&shell, |this, shell, cx| {
+            if SHOW_ROBLOX.swap(false, std::sync::atomic::Ordering::Relaxed) {
+                this.tab = Tab::Roblox;
+                cx.notify();
+            }
             // Undo, redo and the Properties panel change the place under us.
             let fresh = {
                 let s = shell.read(cx);
@@ -151,6 +169,8 @@ impl GameSettingsWindow {
                 Tab::ALL.into_iter().find(|t| format!("{t:?}") == name)
             })
             .unwrap_or(tab);
+        SHOW_ROBLOX.store(false, std::sync::atomic::Ordering::Relaxed);
+        cx.defer_in(window, |this: &mut Self, _, cx| this.refresh_roblox_copies(cx));
         GameSettingsWindow {
             shell,
             tab,
@@ -164,6 +184,7 @@ impl GameSettingsWindow {
             reseed: true,
             focus,
             scroll: ScrollHandle::new(),
+            roblox_copies: Vec::new(),
             _subscriptions: subscriptions,
         }
     }

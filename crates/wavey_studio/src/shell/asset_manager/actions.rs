@@ -56,6 +56,49 @@ pub(super) fn shared_rows(cache: &AssetCache) -> Vec<AssetRow> {
         .collect()
 }
 
+/// One Roblox file a place names: its reference, the first
+/// `Instance.Property` that names it, its kind and how many values do.
+#[derive(Clone, Debug, PartialEq)]
+pub(in crate::shell) struct RobloxUse {
+    pub(in crate::shell) uri: String,
+    pub(in crate::shell) name: String,
+    pub(in crate::shell) kind: &'static str,
+    pub(in crate::shell) uses: usize,
+}
+
+/// Every Roblox file (`rbxassetid://`, Roblox asset links, `rbxasset://`)
+/// the place's content values name, each once, in reference order.
+pub(in crate::shell) fn roblox_uses(dom: &WeakDom) -> Vec<RobloxUse> {
+    let mut found: std::collections::BTreeMap<String, RobloxUse> = Default::default();
+    for r in dom.all_refs() {
+        let Some(instance) = dom.get(r) else { continue };
+        for (property, value) in instance.properties() {
+            let text = match value {
+                wavey_dom::Variant::Content(wavey_dom::Content::Uri(uri)) => uri.as_str(),
+                wavey_dom::Variant::String(uri) if property.as_str() != "Source" => uri.as_str(),
+                _ => continue,
+            };
+            let uri = match super::asset_id(text) {
+                Some(id) => format!("rbxassetid://{id}"),
+                None => match super::roblox::native_path(text) {
+                    Some(path) if !path.is_empty() => format!("rbxasset://{path}"),
+                    _ => continue,
+                },
+            };
+            found
+                .entry(uri.clone())
+                .or_insert_with(|| RobloxUse {
+                    uri,
+                    name: format!("{}.{property}", instance.name()),
+                    kind: super::kind_of(property),
+                    uses: 0,
+                })
+                .uses += 1;
+        }
+    }
+    found.into_values().collect()
+}
+
 /// Where a content value goes on the instance a double-click makes.
 fn set_content(dom: &mut WeakDom, r: Ref, property: &str, uri: &str) {
     let _ = crate::properties::edit::commit(dom, ReflectionDatabase::shared(), r, property, uri);
@@ -197,6 +240,81 @@ impl Shell {
         );
     }
 
+    /// Make all Wavey assets: every Roblox file the place names copied into
+    /// the project's `assets` and its uses repointed, one file at a time;
+    /// Output lists each that couldn't be, and why.
+    pub(in crate::shell) fn convert_all_roblox(&mut self, cx: &mut Context<Self>) {
+        if !self.require_project(t!("wavey-assets-roblox-action"), Shell::convert_all_roblox, cx) {
+            return;
+        }
+        let uris: Vec<String> = roblox_uses(&self.dom).into_iter().map(|u| u.uri).collect();
+        let source = crate::shell::insert_file::SOURCE;
+        if uris.is_empty() {
+            self.output.push(source, crate::command_bar::Feedback::Output(t!("wavey-roblox-none").to_owned()));
+            cx.notify();
+            return;
+        }
+        self.output.push(
+            source,
+            crate::command_bar::Feedback::Output(t!("wavey-roblox-converting", count = uris.len())),
+        );
+        let place = self.path.clone();
+        cx.spawn(async move |shell, cx| {
+            let results = cx
+                .background_spawn(async move {
+                    let open = crate::wavey::project::of_place(&place)
+                        .ok_or_else(|| t!("waveyproject-not-open").to_owned())?;
+                    let convert = |uri: &str| -> Result<String, String> {
+                        let file = super::roblox::downloaded_file(uri)?;
+                        let summary = open.import_once(&[file], "assets")?;
+                        if let Some((_, why)) = summary.failed.first() {
+                            return Err(why.clone());
+                        }
+                        let path = summary
+                            .imported
+                            .first()
+                            .map(|item| item.path.clone())
+                            .or_else(|| summary.referenced.first().map(|(_, path)| path.clone()))
+                            .ok_or_else(|| t!("wavey-roblox-not-imported").to_owned())?;
+                        let meta = open.with(|project| project.set_roblox_origin(&path, Some(uri)))?;
+                        Ok(meta.guid)
+                    };
+                    Ok::<_, String>(uris.iter().map(|uri| (uri.clone(), convert(uri))).collect::<Vec<_>>())
+                })
+                .await;
+            let _ = shell.update(cx, |shell, cx| {
+                let results = match results {
+                    Ok(results) => results,
+                    Err(why) => {
+                        shell.output.push(source, crate::command_bar::Feedback::Error(why));
+                        cx.notify();
+                        return;
+                    }
+                };
+                let mut done = 0;
+                for (uri, result) in &results {
+                    match result {
+                        Ok(guid) => {
+                            shell.repoint_roblox_uses(uri, &wavey_assets::project::uri(guid, None), cx);
+                            done += 1;
+                        }
+                        Err(why) => shell.output.push(
+                            source,
+                            crate::command_bar::Feedback::Error(t!("wavey-assets-roblox-failed", id = uri.clone(), why = why.clone())),
+                        ),
+                    }
+                }
+                shell.output.push(
+                    source,
+                    crate::command_bar::Feedback::Output(t!("wavey-roblox-converted", done = done, count = results.len())),
+                );
+                shell.refresh_project_files(cx);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     /// Show in folder for a Roblox row: its kept copy, when there is one.
     pub(super) fn reveal_roblox_file(&mut self, uri: &str, cx: &mut Context<Self>) {
         let file = AssetRef::parse(uri)
@@ -210,7 +328,25 @@ impl Shell {
 
 #[cfg(test)]
 mod tests {
-    use super::shared_rows;
+    use super::{roblox_uses, shared_rows};
+    use wavey_dom::{Content, Variant, WeakDom};
+
+    #[test]
+    fn roblox_uses_lists_ids_and_built_in_files_once_each() {
+        let mut dom = WeakDom::new();
+        let a = dom.new_instance("Decal", "A", None);
+        let b = dom.new_instance("Decal", "B", None);
+        let uri = |text: &str| Variant::Content(Content::Uri(text.to_owned()));
+        let _ = dom.set_property(a, "Texture", uri("rbxassetid://5"));
+        let _ = dom.set_property(b, "Texture", uri("http://www.roblox.com/asset/?id=5"));
+        let _ = dom.set_property(b, "Image", uri("rbxasset://textures/face.png"));
+        let _ = dom.set_property(a, "Image", uri("waveyasset://01234567-89ab-cdef-0123-456789abcdef"));
+        let uses = roblox_uses(&dom);
+        assert_eq!(uses.len(), 2);
+        assert_eq!(uses[0].uri, "rbxasset://textures/face.png");
+        assert_eq!(uses[1].uri, "rbxassetid://5");
+        assert_eq!(uses[1].uses, 2);
+    }
 
     #[test]
     fn shared_rows_name_and_sort_what_the_cache_keeps() {

@@ -28,9 +28,12 @@ pub(in crate::shell) fn fetch_id(id: u64) -> Result<Vec<u8>, String> {
 }
 
 /// The `rbxasset://` path `text` names, lower-case, `None` for anything else.
-fn native_path(text: &str) -> Option<String> {
-    let lower = text.to_ascii_lowercase();
-    wavey_dom::scheme::strip(&lower, "rbxasset").map(|p| p.trim_start_matches('/').to_owned())
+pub(super) fn native_path(text: &str) -> Option<String> {
+    // Through the parser: `waveyasset://<guid>` is a project file, not one.
+    match wavey_assets::AssetRef::parse(text).ok()? {
+        wavey_assets::AssetRef::Native(path) => Some(path.trim_start_matches('/').to_ascii_lowercase()),
+        _ => None,
+    }
 }
 
 /// Whether content value `text` names the same Roblox file as `uri`

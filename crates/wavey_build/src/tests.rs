@@ -19,9 +19,27 @@ fn project(dir: &Path, template: Template) -> PathBuf {
                 "development": {"smokeTest": {"enabled": false}},
                 "release": {"smokeTest": {"enabled": false}},
             });
+            m.capabilities["roblox"] = json!({"termsAccepted": true});
         })
         .unwrap();
     root
+}
+
+/// wavey: Roblox's files go in a build only once their terms are accepted;
+/// with Hide Roblox assets on, there is nothing of Roblox's to accept.
+#[test]
+fn roblox_files_need_the_terms_accepted() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = project(dir.path(), Template::RawData);
+    let edit = |caps: serde_json::Value| {
+        let (mut project, _) = wavey_project::Project::open(&root).unwrap();
+        project.edit_manifest(|m| m.capabilities["roblox"] = caps).unwrap();
+    };
+    edit(json!({}));
+    let failure = build(&options(&root, "development"), &|_| {}).expect_err("refused");
+    assert!(failure.diagnostics.iter().any(|d| d.rule == "roblox-terms"));
+    edit(json!({"hideAssets": true}));
+    built(&root, "development");
 }
 
 fn options(root: &Path, profile: &str) -> Options {

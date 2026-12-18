@@ -187,6 +187,12 @@ impl Manifest {
         self.capabilities["roblox"]["hideAssets"].as_bool() == Some(true)
     }
 
+    /// Game Settings › Roblox content: the owner accepted Roblox's terms
+    /// for builds that include Roblox files.
+    pub fn accepts_roblox_terms(&self) -> bool {
+        self.capabilities["roblox"]["termsAccepted"].as_bool() == Some(true)
+    }
+
     pub fn load(path: &Path) -> Result<Manifest, Error> {
         let manifest = Manifest::parse_any(path)?;
         if manifest.format_version > FORMAT_VERSION {

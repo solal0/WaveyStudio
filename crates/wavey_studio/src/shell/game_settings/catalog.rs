@@ -13,15 +13,18 @@ pub(super) enum Tab {
     Security,
     /// wavey: the Game Build's name, icon and identity (`build_tab`).
     Build,
+    /// wavey: what of Roblox's the game uses, and its terms (`roblox_tab`).
+    Roblox,
 }
 
 impl Tab {
-    pub(super) const ALL: [Tab; 5] = [
+    pub(super) const ALL: [Tab; 6] = [
         Tab::Communication,
         Tab::Permissions,
         Tab::Avatar,
         Tab::Security,
         Tab::Build,
+        Tab::Roblox,
     ];
 
     pub(super) fn title(self) -> &'static str {
@@ -31,6 +34,7 @@ impl Tab {
             Tab::Avatar => t!("gamesettings-tab-avatar"),
             Tab::Security => t!("gamesettings-tab-security"),
             Tab::Build => t!("wavey-gs-tab-build"),
+            Tab::Roblox => t!("wavey-gs-tab-roblox"),
         }
     }
 
@@ -42,6 +46,7 @@ impl Tab {
             Tab::Avatar => "person-standing",
             Tab::Security => "shield",
             Tab::Build => "hammer",
+            Tab::Roblox => "copyright",
         }
     }
 
@@ -52,6 +57,7 @@ impl Tab {
             Tab::Avatar => t!("gamesettings-tab-avatar-subtitle"),
             Tab::Security => t!("gamesettings-tab-security-subtitle"),
             Tab::Build => t!("wavey-gs-tab-build-subtitle"),
+            Tab::Roblox => t!("wavey-gs-tab-roblox-subtitle"),
         }
     }
 }

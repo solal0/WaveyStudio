@@ -132,6 +132,19 @@ impl Shell {
         else {
             return;
         };
+        // wavey: Roblox's files need their terms accepted first: the page
+        // that says so opens instead of a build that would be refused.
+        let manifest = wavey_project::manifest::Manifest::load(&project.join(wavey_project::MANIFEST));
+        let open = crate::wavey::project::of_place(&self.path);
+        if let (Ok(manifest), Some(open)) = (manifest, open) {
+            if wavey_build::roblox_terms_needed(&manifest, open.project().library())
+                && !manifest.accepts_roblox_terms()
+            {
+                self.build_error(t!("wavey-build-roblox-terms").to_owned(), cx);
+                self.show_roblox_content(cx);
+                return;
+            }
+        }
         if let Err(why) = self.save_in_place(cx) {
             self.build_error(t!("wavey-build-not-saved", reason = why), cx);
             return;

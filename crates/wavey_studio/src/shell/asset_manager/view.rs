@@ -50,6 +50,10 @@ impl Shell {
                 menu::item(t!("assetmanager-refresh"))
                     .icon(IconName::RefreshCw)
                     .on_click(|shell, cx| shell.refresh_assets(cx)),
+                // wavey: an imported Roblox game's files, all at once.
+                menu::item(t!("wavey-gs-roblox-convert-all"))
+                    .icon(IconName::PackagePlus)
+                    .on_click(|shell, cx| shell.convert_all_roblox(cx)),
                 menu::separator(),
             ]
             .into_iter()

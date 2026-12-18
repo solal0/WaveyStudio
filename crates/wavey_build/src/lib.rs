@@ -412,6 +412,13 @@ impl Run<'_> {
                 Diagnostic::warning("bad-gameid", "wavey.project.json", message)
             });
         }
+        if roblox_terms_needed(project.manifest(), project.library()) && !project.manifest().accepts_roblox_terms() {
+            self.diags.push(Diagnostic::error(
+                "roblox-terms",
+                "wavey.project.json",
+                "This game uses Roblox files. Accept Roblox's terms in Game Settings › Roblox content, or turn on Hide Roblox assets.".to_owned(),
+            ));
+        }
         if !kept.missing.is_empty() {
             self.diags.push(Diagnostic::warning(
                 "roblox-content-missing",
@@ -510,6 +517,17 @@ pub fn last_output(project: &Path, profile: &str) -> Option<(PathBuf, PathBuf)> 
         .map(|e| e.path())
         .find(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")))?;
     Some((dir, program))
+}
+
+/// wavey: whether a build of `project` includes anything of Roblox's, so
+/// needs Roblox's terms accepted (Game Settings › Roblox content): always,
+/// unless Hide Roblox assets is on and no project file is a copy of one.
+pub fn roblox_terms_needed(manifest: &wavey_project::manifest::Manifest, library: &wavey_project::Library) -> bool {
+    !manifest.hides_roblox_assets()
+        || library
+            .records()
+            .iter()
+            .any(|(_, meta)| meta.roblox_origin().is_some())
 }
 
 /// wavey: every Roblox file Wavey's own templates and Play need (the
